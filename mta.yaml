@@ -27,6 +27,9 @@ modules:
     requires:
       - name: esourcing-auth
       - name: esourcing-db
+      - name: esourcing-cloud-logging
+      - name: esourcing-destination
+      - name: esourcing-connectivity
 
   - name: esourcing-srv-approuter
     type: approuter.nodejs
@@ -43,6 +46,8 @@ modules:
           url: ~{srv-url}
           forwardAuthToken: true
       - name: esourcing-auth
+      - name: esourcing-cloud-logging
+      - name: esourcing-destination
     provides:
       - name: app-api
         properties:
@@ -72,3 +77,21 @@ resources:
     parameters:
       service: hana
       service-plan: hdi-shared
+  - name: esourcing-cloud-logging
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: cloud-logging
+      service-plan: standard
+      config:
+        ingest_otlp:
+          enabled: true
+  - name: esourcing-destination
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: destination
+      service-plan: lite
+  - name: esourcing-connectivity
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: connectivity
+      service-plan: lite
