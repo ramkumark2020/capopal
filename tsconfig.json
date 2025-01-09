@@ -9,10 +9,18 @@
     "skipLibCheck": true,
     "sourceMap": true,
     "allowJs": true,
+    "strictNullChecks": true,
+    "strictPropertyInitialization": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
     "paths": {
       "#cds-models/*": [
         "./@cds-models/*"
       ]
     }
-  }
+  },
+  "include": [
+    "srv"
+  ],
+  "exclude": [],
 }

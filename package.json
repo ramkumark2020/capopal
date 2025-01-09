@@ -8,7 +8,8 @@
   "dependencies": {
     "@cap-js/hana": "^1",
     "@sap/cds": "^8",
-    "@sap/xssec": "^4",
+    "@sap/xsenv": "^5.4",
+    "@sap/xssec": "^4.2",
     "express": "^4"
   },
   "devDependencies": {
@@ -18,12 +19,15 @@
     "@sap/cds-dk": "^8",
     "@sap/eslint-plugin-cds": "^3.1.2",
     "@types/node": "^22.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.19.1",
+    "@typescript-eslint/parser": "^8.19.1",
     "eslint": "^9.17.0",
     "typescript": "^5"
   },
   "scripts": {
     "start": "cds-serve",
-    "watch": "cds-tsx w"
+    "watch": "cds-tsx w",
+    "lint": "npx eslint ."
   },
   "cds": {
     "requires": {
