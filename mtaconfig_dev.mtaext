@@ -1,0 +1,10 @@
+_schema-version: "3.1"
+ID: opal-esourcing-dev
+extends: opal-esourcing
+parameters:
+  opal-esourcing-srv_memory: 1G
+  opal-esourcing-srv_disk: 2G
+  opal-esourcing-srv_instances: 1
+  opal-esourcing-srv_health_check_timeout: 150
+properties:
+  ENV_TYPE: development
