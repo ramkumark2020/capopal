@@ -15,7 +15,7 @@ definitions:
               caches:
                   - sonar
               script:
-                  - pipe: sonarsource/sonarcloud-scan:2.0.0
+                  - pipe: sonarsource/sonarcloud-scan:3.0.0
               services:
                   - docker
         - step: &check-quality-gate-sonarcloud
