@@ -35,7 +35,7 @@
     "start": "cds-serve",
     "watch": "cds-tsx w",
     "lint": "npx eslint .",
-    "deploy:dev": "mbt build && cf deploy mta_archives/opal-esourcing_1.0.0.mtar --retries 1"
+    "deploy:dev": "mbt build && cf deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1"
   },
   "cds": {
     "requires": {
@@ -45,7 +45,7 @@
       "connectivity": true
     },
     "swagger": {
-      "basePath": "/$api-docs",
+      "basePath": "/api-docs",
       "apiPath": "/",
       "diagram": true,
       "odataVersion": "4.0"

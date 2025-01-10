@@ -34,11 +34,11 @@ modules:
     requires:
       - name: esourcing-auth
       - name: esourcing-db
-      - name: esourcing-cloud-logging
+      # - name: esourcing-cloud-logging
       - name: esourcing-destination
       - name: esourcing-connectivity
-      - name: esourcing-autoscaler
-      - name: esourcing-jobscheduler
+      # - name: esourcing-autoscaler
+      # - name: esourcing-jobscheduler
 
   - name: esourcing-srv-approuter
     type: approuter.nodejs
@@ -59,7 +59,7 @@ modules:
           url: ~{srv-url}
           forwardAuthToken: true
       - name: esourcing-auth
-      - name: esourcing-cloud-logging
+      # - name: esourcing-cloud-logging
       - name: esourcing-destination
     provides:
       - name: app-api
@@ -93,14 +93,14 @@ resources:
       service: hana
       service-plan: hdi-shared
 # --------------------- Cloud Logging Service -------
-  - name: esourcing-cloud-logging
-    type: org.cloudfoundry.managed-service
-    parameters:
-      service: cloud-logging
-      service-plan: standard
-      config:
-        ingest_otlp:
-          enabled: true
+  # - name: esourcing-cloud-logging
+  #   type: org.cloudfoundry.managed-service
+  #   parameters:
+  #     service: cloud-logging
+  #     service-plan: standard
+  #     config:
+  #       ingest_otlp:
+  #         enabled: true
   # --------------------- Destination Service ---------------
   - name: esourcing-destination
     type: org.cloudfoundry.managed-service
@@ -114,17 +114,17 @@ resources:
       service: connectivity
       service-plan: lite
   # ---------------------Autoscaler---------------------
-  - name: esourcing-autoscaler
-    type: org.cloudfoundry.managed-service
-    parameters:
-      service: autoscaler
-      service-plan: lite
-      path: ./autoscaler.json
+  # - name: esourcing-autoscaler
+  #   type: org.cloudfoundry.managed-service
+  #   parameters:
+  #     service: autoscaler
+  #     service-plan: lite
+  #     path: ./autoscaler.json
   # ---------------------Job Scheduler---------------------
-  - name: esourcing-jobscheduler
-    type: com.sap.xs.job-scheduler
-    parameters:
-        service: jobscheduler
-        service-plan: standard
-        config:
-            enable-xsuaa-support: true
+  # - name: esourcing-jobscheduler
+  #   type: com.sap.xs.job-scheduler
+  #   parameters:
+  #       service: jobscheduler
+  #       service-plan: standard
+  #       config:
+  #           enable-xsuaa-support: true
