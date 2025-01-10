@@ -37,6 +37,7 @@ modules:
       # - name: esourcing-cloud-logging
       - name: esourcing-destination
       - name: esourcing-connectivity
+      - name: esourcing-cloud-logging
       # - name: esourcing-autoscaler
       # - name: esourcing-jobscheduler
 
@@ -61,6 +62,7 @@ modules:
       - name: esourcing-auth
       # - name: esourcing-cloud-logging
       - name: esourcing-destination
+      - name: esourcing-cloud-logging
     provides:
       - name: app-api
         properties:
@@ -76,7 +78,7 @@ modules:
       - name: esourcing-db
 
 resources:
-# --------------------- XSUAA Service ---------------------
+  # --------------------- XSUAA Service ---------------------
   - name: esourcing-auth
     type: org.cloudfoundry.managed-service
     parameters:
@@ -86,13 +88,13 @@ resources:
       config:
         xsappname: esourcing-${org}-${space}
         tenant-mode: dedicated
-# --------------------- HDI Container ---------------------
+  # --------------------- HDI Container ---------------------
   - name: esourcing-db
     type: com.sap.xs.hdi-container
     parameters:
       service: hana
       service-plan: hdi-shared
-# --------------------- Cloud Logging Service -------
+  # --------------------- Cloud Logging Service -------
   # - name: esourcing-cloud-logging
   #   type: org.cloudfoundry.managed-service
   #   parameters:
@@ -113,6 +115,14 @@ resources:
     parameters:
       service: connectivity
       service-plan: lite
+  - name: esourcing-cloud-logging
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: cloud-logging
+      service-plan: standard
+      config:
+        ingest_otlp:
+          enabled: true
   # ---------------------Autoscaler---------------------
   # - name: esourcing-autoscaler
   #   type: org.cloudfoundry.managed-service

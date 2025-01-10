@@ -1,15 +1,25 @@
 {
     "root": true,
-    "parser": "@typescript-eslint/parser",
+    "parser": "@babel/eslint-parse",
     "plugins": [
-        "@typescript-eslint"
+        "@typescript-eslint",
+        "@sap/eslint-plugin-cds"
+    ],
+    "overrides": [
+        {
+            "files": [
+                "srv/**/*.ts",
+                "srv/**/*.cds",
+                "srv/**/*.csn"
+            ]
+        }
     ],
     "extends": [
         "eslint:recommended",
         "plugin:@typescript-eslint/eslint-recommended",
-        "plugin:@typescript-eslint/recommended"
+        "plugin:@typescript-eslint/recommended",
+        "@sap/eslint-plugin-cds/recommended"
     ],
-    // Rules: 0=OFF,1=WARN,2=ERROR
     "rules": {
         "no-console": 2
     },

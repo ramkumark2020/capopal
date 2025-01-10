@@ -18,6 +18,10 @@
     "morgan": "^1.10.0"
   },
   "devDependencies": {
+    "@babel/core": "^7.26.0",
+    "@babel/eslint-parser": "^7.25.9",
+    "@babel/preset-env": "^7.26.0",
+    "@babel/preset-typescript": "^7.26.0",
     "@cap-js/cds-typer": ">=0.1",
     "@cap-js/cds-types": "^0.8.0",
     "@cap-js/sqlite": "^1",
@@ -29,13 +33,25 @@
     "@typescript-eslint/parser": "^8.19.1",
     "cds-swagger-ui-express": "^0.10.0",
     "eslint": "^9.17.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.2.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.3.0",
     "typescript": "^5"
   },
   "scripts": {
     "start": "cds-serve",
     "watch": "cds-tsx w",
-    "lint": "npx eslint .",
-    "deploy:dev": "mbt build && cf deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1"
+    "lint": "eslint",
+    "pre-commit": "npm run lint && npx lint-staged",
+    "deploy:dev": "mbt build && cf deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.ts": [
+      "eslint",
+      "prettier --check --config .prettierrc --write"
+    ]
   },
   "cds": {
     "requires": {
