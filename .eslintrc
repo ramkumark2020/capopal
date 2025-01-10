@@ -21,10 +21,29 @@
         "@sap/eslint-plugin-cds/recommended"
     ],
     "rules": {
-        "no-console": 2
+        "no-console": 1
     },
     "ignores": [
         "node_modules/*",
         "dist/*"
-    ]
+    ],
+    "env": {
+        "es2022": true,
+        "node": true,
+        "jest": true,
+        "mocha": true
+    },
+    "globals": {
+        "SELECT": true,
+        "INSERT": true,
+        "UPSERT": true,
+        "UPDATE": true,
+        "DELETE": true,
+        "CREATE": true,
+        "DROP": true,
+        "CDL": true,
+        "CQL": true,
+        "CXL": true,
+        "cds": true
+    },
 }
