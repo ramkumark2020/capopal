@@ -12,11 +12,16 @@
     "@sap/xsenv": "^5.4",
     "@sap/xssec": "^4.2",
     "@types/cors": "^2.8.17",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
+    "csrf": "^3.1.0",
+    "csurf": "^1.10.0",
     "express": "^4",
     "helmet": "^8.0.0",
+    "i": "^0.3.7",
     "moment": "^2.30.1",
-    "morgan": "^1.10.0"
+    "morgan": "^1.10.0",
+    "npm": "^11.0.0"
   },
   "devDependencies": {
     "@babel/core": "^7.26.0",
@@ -28,6 +33,8 @@
     "@cap-js/sqlite": "^1",
     "@sap/cds-dk": "^8",
     "@sap/eslint-plugin-cds": "^3.1.2",
+    "@types/cookie-parser": "^1.4.8",
+    "@types/csurf": "^1.11.5",
     "@types/moment": "^2.11.29",
     "@types/morgan": "^1.9.9",
     "@types/node": "^22.0.0",
