@@ -1,7 +1,5 @@
-namespace opal.esourcing;
-
-entity Books {
-  key ID    : Integer;
-      title : String;
-      stock : Integer;
-}
+using from './models/contracts/contracts-model';
+using from './models/vendormanagement/vendormanagement-model';
+using from './models/common/common-aspects';
+using from './models/common/common-types';
+using from './models/common/common-tables';

@@ -11,11 +11,14 @@ export abstract class CSRF {
             }).send();
         });
 
-        app.post("*", parseForm, csrfProtection, (_req: Request, _res: Response, next: NextFunction) => next()).use(
-            (err: any, _req: Request, res: Response, next: NextFunction) => {
-                if (err.code !== "EBADCSRFTOKEN") return next(err);
-                res.status(403).set("X-CSRF-Token", "required").send();
-            }
-        );
+        app.post("*", parseForm, csrfProtection, (_req: Request, _res: Response, next: NextFunction) => next());
+        app.put("*", parseForm, csrfProtection, (_req: Request, _res: Response, next: NextFunction) => next());
+        app.patch("*", parseForm, csrfProtection, (_req: Request, _res: Response, next: NextFunction) => next());
+        app.delete("*", parseForm, csrfProtection, (_req: Request, _res: Response, next: NextFunction) => next());
+
+        app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
+            if (err.code !== "EBADCSRFTOKEN") return next(err);
+            res.status(403).set("X-CSRF-Token", "required").send("CSRF token is required");
+        });
     }
 }
