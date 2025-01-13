@@ -1,24 +1,34 @@
 import csrf from "csrf";
 import express, { Application, NextFunction, Request, Response } from "express";
+const ONE_HOUR = 60 * 60 * 1000;
 export abstract class CSRF {
     public static async init(app: Application) {
         // Create a CSRF token generator
         const csrfTokens = new csrf();
 
         // Secret for CSRF token generation
-        const csrfSecret = csrfTokens.secretSync();
+        let currentSecret = csrfTokens.secretSync();
+        let previousSecret: string = "";
+
+        // Rotate the CSRF secret periodically (e.g., every hour)
+        setInterval(() => {
+            previousSecret = currentSecret;
+            currentSecret = csrfTokens.secretSync();
+        }, ONE_HOUR);
 
         // Middleware to generate and set CSRF token
         const generateCsrfToken = () => {
-            return csrfTokens.create(csrfSecret);
+            return csrfTokens.create(currentSecret);
         };
 
         // Middleware to verify CSRF token
         const verifyCsrfToken = (req: Request, res: Response, next: NextFunction) => {
             const csrfToken = req.body?._csrf || req.headers["x-csrf-token"] || req.query?._csrf;
-
-            if (!csrfToken || !csrfTokens.verify(csrfSecret, csrfToken)) {
-                return res.status(403).send("Invalid CSRF token. Ensure x-csrf-token header is present with valid token.");
+            if (!csrfToken) {
+                return res.status(403).send("CSRF token is missing");
+            }
+            if (!csrfTokens.verify(currentSecret, csrfToken) && (!previousSecret || !csrfTokens.verify(previousSecret, csrfToken))) {
+                return res.status(403).send("Ensure x-csrf-token header is present with valid token");
             }
             next();
         };
