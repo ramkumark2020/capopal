@@ -4,7 +4,7 @@ using opal.esourcing as db from '../db/schema';
     'authenticated-user',
     'system-user'
 ])
-@(path: 'catalog-service')
-service CatalogService {
-    entity Books as projection on db.Books;
+@(path: 'vendor-management')
+service VendorManagementService {
+    entity Vendors as projection on db.Vendors;
 }

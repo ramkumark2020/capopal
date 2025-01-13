@@ -13,6 +13,15 @@
     "strictPropertyInitialization": true,
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
+    "noImplicitAny": true,
+    "checkJs": true,
+    "outDir": "./gen/srv",
+    "rootDir": "./",
+    "rootDirs": [
+      "src",
+      "tests"
+    ],
+    "baseUrl": "./",
     "paths": {
       "#cds-models/*": [
         "./@cds-models/*"
@@ -22,5 +31,7 @@
   "include": [
     "srv"
   ],
-  "exclude": [],
+  "exclude": [
+    "node_modules"
+  ]
 }
