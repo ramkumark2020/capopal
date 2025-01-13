@@ -16,5 +16,5 @@ entity Contracts : cuid {
     isConfidential : Boolean;
     copyFrom       : Association to Contracts;
     //Contract Details
-    contractType   : String(50)
+    contractType   : db.ContractType;
 }
