@@ -1,15 +1,11 @@
+import { utils } from "@sap/cds";
 import moment from "moment";
-
-export class Utils {
+export default class Utils {
     /**
      * Generate a random UUID (Version 4)
      */
     static generateUUID(): string {
-        return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (char) => {
-            const random = (Math.random() * 16) | 0;
-            const value = char === "x" ? random : (random & 0x3) | 0x8;
-            return value.toString(16);
-        });
+        return utils.uuid();
     }
 
     /**
@@ -40,7 +36,7 @@ export class Utils {
      * @param email - Email to validate
      */
     static isValidEmail(email: string): boolean {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
         return emailRegex.test(email);
     }
 
@@ -115,14 +111,5 @@ export class Utils {
      */
     static removeDuplicates<T>(arr: T[]): T[] {
         return Array.from(new Set(arr));
-    }
-
-    /**
-     * Generate a random integer within a range
-     * @param min - Minimum value (inclusive)
-     * @param max - Maximum value (inclusive)
-     */
-    static getRandomInt(min: number, max: number): number {
-        return Math.floor(Math.random() * (max - min + 1)) + min;
     }
 }
