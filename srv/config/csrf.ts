@@ -1,3 +1,4 @@
+import logger from "cf-nodejs-logging-support";
 import csrf from "csrf";
 import express, { Application, NextFunction, Request, Response } from "express";
 const ONE_HOUR = 60 * 60 * 1000;
@@ -10,7 +11,7 @@ export abstract class CSRF {
         let currentSecret = csrfTokens.secretSync();
         let previousSecret: string = "";
 
-        // Rotate the CSRF secret periodically (e.g., every hour)
+        // Rotate the CSRF secret
         setInterval(() => {
             previousSecret = currentSecret;
             currentSecret = csrfTokens.secretSync();
@@ -44,6 +45,7 @@ export abstract class CSRF {
                     "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate"
                 }).send();
             } catch (error) {
+                logger.error("Error generating CSRF token", error);
                 res.status(500).send("An error occurred generating CSRF token");
             }
         });

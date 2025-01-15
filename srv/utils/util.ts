@@ -24,6 +24,7 @@ export class Utils {
      * Check if a value is empty (null, undefined, empty string, or empty array)
      * @param value - Value to check
      */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     static isEmpty(value: any): boolean {
         return (
             value === null ||
@@ -97,35 +98,6 @@ export class Utils {
      */
     static isValidDate(date: string, format?: string): boolean {
         return format ? moment(date, format, true).isValid() : moment(date).isValid();
-    }
-
-    /**
-     * Debounce a function (delay its execution)
-     * @param func - Function to debounce
-     * @param wait - Delay in milliseconds
-     */
-    static debounce<T extends (...args: any[]) => void>(func: T, wait: number): (...args: Parameters<T>) => void {
-        let timeout: NodeJS.Timeout;
-        return (...args: Parameters<T>) => {
-            clearTimeout(timeout);
-            timeout = setTimeout(() => func(...args), wait);
-        };
-    }
-
-    /**
-     * Throttle a function (limit its execution frequency)
-     * @param func - Function to throttle
-     * @param limit - Time limit in milliseconds
-     */
-    static throttle<T extends (...args: any[]) => void>(func: T, limit: number): (...args: Parameters<T>) => void {
-        let lastCall = 0;
-        return (...args: Parameters<T>) => {
-            const now = Date.now();
-            if (now - lastCall >= limit) {
-                lastCall = now;
-                func(...args);
-            }
-        };
     }
 
     /**

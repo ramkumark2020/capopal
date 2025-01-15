@@ -99,7 +99,7 @@ resources:
     type: org.cloudfoundry.managed-service
     parameters:
       service: cloud-logging
-      service-plan: standard
+      service-plan: dev
       config:
         ingest_otlp:
           enabled: true
@@ -134,7 +134,7 @@ resources:
   - name: esourcing-jobscheduler
     type: com.sap.xs.job-scheduler
     parameters:
-        service: jobscheduler
-        service-plan: standard
-        config:
-            enable-xsuaa-support: true
+      service: jobscheduler
+      service-plan: standard
+      config:
+        enable-xsuaa-support: true

@@ -1,10 +1,10 @@
-import { NextFunction, Request, Response } from "express";
+import { Application, NextFunction, Request, Response } from "express";
 
 export abstract class InterceptorService {
-  public static async init(app: any) {
-    app.use("/", async (req: Request, res: Response, next: () => NextFunction) => {
-      // write any interceptor logic here
-      return next();
-    });
-  }
+    public static async init(app: Application) {
+        app.use("/", async (_req: Request, _res: Response, next: NextFunction) => {
+            // write any interceptor logic here
+            return next();
+        });
+    }
 }

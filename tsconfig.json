@@ -10,7 +10,7 @@
     "sourceMap": true,
     "allowJs": true,
     "strictNullChecks": true,
-    "strictPropertyInitialization": true,
+    "strictPropertyInitialization": false,
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
     "noImplicitAny": true,
@@ -18,20 +18,22 @@
     "outDir": "./gen/srv",
     "rootDir": "./",
     "rootDirs": [
-      "src",
-      "tests"
+      ".",
     ],
     "baseUrl": "./",
     "paths": {
       "#cds-models/*": [
         "./@cds-models/*"
       ]
-    }
+    },
+    "typeRoots": [
+      "./node_modules/@types"
+    ]
   },
   "include": [
-    "srv"
+    "./**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules/**/*"
   ]
 }

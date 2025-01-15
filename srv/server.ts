@@ -2,6 +2,7 @@ import cds from "@sap/cds";
 import cookieParser from "cookie-parser";
 import { Application } from "express";
 import morgan from "morgan";
+import "reflect-metadata";
 import { CSRF } from "./config/csrf";
 import { HeaderSecurity } from "./config/header-security";
 import { InterceptorService } from "./config/interceptor-service";

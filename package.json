@@ -1,86 +1,96 @@
 {
-  "name": "esourcing",
-  "version": "1.0.0",
-  "description": "A simple CAP project.",
-  "repository": "<Add your repository here>",
-  "license": "UNLICENSED",
-  "private": true,
-  "dependencies": {
-    "@cap-js/hana": "^1",
-    "@sap/cds": "^8",
-    "@sap/textbundle": "^5.3.0",
-    "@sap/xsenv": "^5.4",
-    "@sap/xssec": "^4.2",
-    "@types/cors": "^2.8.17",
-    "cookie-parser": "^1.4.7",
-    "cors": "^2.8.5",
-    "csrf": "^3.1.0",
-    "csurf": "^1.10.0",
-    "express": "^4",
-    "helmet": "^8.0.0",
-    "i": "^0.3.7",
-    "moment": "^2.30.1",
-    "morgan": "^1.10.0",
-    "npm": "^11.0.0"
-  },
-  "devDependencies": {
-    "@babel/core": "^7.26.0",
-    "@babel/eslint-parser": "^7.25.9",
-    "@babel/preset-env": "^7.26.0",
-    "@babel/preset-typescript": "^7.26.0",
-    "@cap-js/cds-typer": ">=0.1",
-    "@cap-js/cds-types": "^0.8.0",
-    "@cap-js/sqlite": "^1",
-    "@sap/cds-dk": "^8",
-    "@sap/eslint-plugin-cds": "^3.1.2",
-    "@types/cookie-parser": "^1.4.8",
-    "@types/csurf": "^1.11.5",
-    "@types/moment": "^2.11.29",
-    "@types/morgan": "^1.9.9",
-    "@types/node": "^22.0.0",
-    "@typescript-eslint/eslint-plugin": "^8.19.1",
-    "@typescript-eslint/parser": "^8.19.1",
-    "cds-swagger-ui-express": "^0.10.0",
-    "eslint": "^9.17.0",
-    "eslint-config-prettier": "^9.1.0",
-    "eslint-plugin-prettier": "^5.2.1",
-    "husky": "^9.1.7",
-    "lint-staged": "^15.3.0",
-    "tsx": "^4.19.2",
-    "typescript": "^5.7.3"
-  },
-  "scripts": {
-    "start": "cds-serve",
-    "watch": "cds-tsx w",
-    "lint": "eslint",
-    "pre-commit": "npm run lint && npx lint-staged",
-    "deploy:dev": "mbt build && cf deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1",
-    "prepare": "husky"
-  },
-  "lint-staged": {
-    "*.ts": [
-      "eslint",
-      "prettier --check --config .prettierrc --write"
-    ]
-  },
-  "cds": {
-    "requires": {
-      "auth": "xsuaa",
-      "cloud-logging": true,
-      "destinations": true,
-      "connectivity": true
+    "name": "esourcing",
+    "version": "1.0.0",
+    "description": "A simple CAP project.",
+    "repository": "<Add your repository here>",
+    "license": "UNLICENSED",
+    "private": true,
+    "type": "commonjs",
+    "dependencies": {
+        "@cap-js/hana": "^1",
+        "@sap-cloud-sdk/connectivity": "^3.25.0",
+        "@sap-cloud-sdk/http-client": "^3.25.0",
+        "@sap/cds": "^8.6.1",
+        "@sap/textbundle": "^5.3.0",
+        "@sap/xsenv": "^5.4",
+        "@sap/xssec": "^4.2",
+        "@types/cors": "^2.8.17",
+        "cookie-parser": "^1.4.7",
+        "cors": "^2.8.5",
+        "csrf": "^3.1.0",
+        "csurf": "^1.10.0",
+        "express": "^4",
+        "helmet": "^8.0.0",
+        "i": "^0.3.7",
+        "moment": "^2.30.1",
+        "morgan": "^1.10.0",
+        "npm": "^11.0.0",
+        "reflect-metadata": "^0.2.2",
+        "sap-cf-axios": "^1.0.2",
+        "tsyringe": "^4.8.0",
+        "typedi": "^0.10.0"
     },
-    "swagger": {
-      "basePath": "/api-docs",
-      "apiPath": "/",
-      "diagram": true,
-      "odataVersion": "4.0"
+    "devDependencies": {
+        "@babel/core": "^7.26.0",
+        "@babel/eslint-parser": "^7.25.9",
+        "@babel/preset-env": "^7.26.0",
+        "@babel/preset-typescript": "^7.26.0",
+        "@cap-js/cds-typer": ">=0.1",
+        "@cap-js/cds-types": "^0.8.0",
+        "@cap-js/sqlite": "^1",
+        "@eslint/js": "^9.18.0",
+        "@microsoft/microsoft-graph-types": "^2.40.0",
+        "@sap/cds-dk": "^8",
+        "@sap/eslint-plugin-cds": "^3.1.2",
+        "@types/cookie-parser": "^1.4.8",
+        "@types/csurf": "^1.11.5",
+        "@types/moment": "^2.11.29",
+        "@types/morgan": "^1.9.9",
+        "@types/node": "^22.0.0",
+        "@typescript-eslint/eslint-plugin": "^8.20.0",
+        "@typescript-eslint/parser": "^8.20.0",
+        "cds-swagger-ui-express": "^0.10.0",
+        "eslint": "^9.18.0",
+        "eslint-config-prettier": "^9.1.0",
+        "eslint-plugin-prettier": "^5.2.1",
+        "husky": "^9.1.7",
+        "lint-staged": "^15.3.0",
+        "tsx": "^4.19.2",
+        "typescript": "^5.7.3",
+        "typescript-eslint": "^8.20.0"
     },
-    "sql": {
-      "native_hana_associations": false
+    "scripts": {
+        "start": "cds-serve",
+        "watch": "cds-tsx w",
+        "lint": "eslint ./srv",
+        "pre-commit": "npm run lint && npx lint-staged",
+        "deploy:dev": "mbt build && cf deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1",
+        "prepare": "husky"
+    },
+    "lint-staged": {
+        "*.ts": [
+            "eslint",
+            "prettier --check --config .prettierrc --write"
+        ]
+    },
+    "cds": {
+        "requires": {
+            "auth": "xsuaa",
+            "cloud-logging": true,
+            "destinations": true,
+            "connectivity": true
+        },
+        "swagger": {
+            "basePath": "/api-docs",
+            "apiPath": "/",
+            "diagram": true,
+            "odataVersion": "4.0"
+        },
+        "sql": {
+            "native_hana_associations": false
+        }
+    },
+    "imports": {
+        "#cds-models/*": "./@cds-models/*/index.js"
     }
-  },
-  "imports": {
-    "#cds-models/*": "./@cds-models/*/index.js"
-  }
 }
