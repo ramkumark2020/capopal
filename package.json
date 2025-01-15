@@ -63,6 +63,7 @@
         "start": "cds-serve",
         "watch": "cds-tsx w",
         "lint": "eslint ./srv",
+        "format": "prettier --write ./srv",
         "pre-commit": "npx lint-staged",
         "deploy:dev": "mbt build && cf deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1",
         "prepare": "husky",
@@ -74,7 +75,7 @@
     },
     "lint-staged": {
         "*.ts": [
-            "eslint",
+            "eslint --fix",
             "prettier --check --config .prettierrc --write"
         ]
     },
