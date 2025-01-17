@@ -66,7 +66,6 @@
         "format": "prettier --write ./srv",
         "pre-commit": "npx lint-staged",
         "deploy:dev": "mbt build && cf deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1",
-        "prepare": "husky",
         "cf-login": "cf login -a https://api.cf.ap20.hana.ondemand.com --sso",
         "ssh-tunnel": "cf ssh esourcing-srv -L 20003:10.0.4.5:20003",
         "fetch:defaultEnv": "cf de esourcing-srv",

@@ -91,8 +91,6 @@ resources:
     parameters:
       service: hana
       service-plan: hdi-shared
-      config:
-        database_id: c3ece8ad-34f7-440c-bc58-a6209072f042
   # --------------------- Cloud Logging Service -------
   - name: esourcing-cloud-logging
     type: org.cloudfoundry.managed-service

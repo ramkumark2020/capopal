@@ -36,7 +36,7 @@ export abstract class CSRF {
 
         const parseForm = express.urlencoded({ extended: false });
         //Head method to generate CSRF tokens
-        app.head("/odata/*", (req: Request, res: Response, next: NextFunction) => {
+        app.head("*", (req: Request, res: Response, next: NextFunction) => {
             const tokenHeader = req?.headers["x-csrf-token"] as string;
             if (tokenHeader?.toLowerCase() !== "fetch") next();
             try {
