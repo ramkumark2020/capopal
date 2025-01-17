@@ -4,3 +4,7 @@
 //     PUT = "PUT",
 //     DELETE = "DELETE"
 // }
+
+export enum TimeZone {
+    AU = "SYDNEYTIMEZONE"
+}
