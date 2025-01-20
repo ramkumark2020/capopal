@@ -1,0 +1,127 @@
+using {opal.esourcing as db} from '../db/schema.cds';
+
+@(path: 'master-data-service')
+service ManageMasterDataService {
+
+    action importBulk(data : array of MasterData);
+
+    @(Capabilities: {
+        InsertRestrictions.Insertable: true,
+        UpdateRestrictions.Updatable : true,
+        DeleteRestrictions.Deletable : true
+    })
+    entity MasterData as projection on db.MasterData;
+
+}
+
+annotate ManageMasterDataService.MasterData with @UI: {
+    SelectionFields           : [
+        category,
+        code,
+        active
+    ],
+    SelectionVariant          : {
+        $Type     : 'UI.SelectionVariantType',
+        Parameters: [{
+            $Type        : 'UI.Parameter',
+            PropertyName : active,
+            PropertyValue: true
+        }],
+
+    },
+    PresentationVariant       : {
+        $Type    : 'UI.PresentationVariantType',
+        GroupBy  : [category],
+        SortOrder: [
+            {
+                $Type   : 'Common.SortOrderType',
+                Property: category,
+            },
+            {
+                $Type   : 'Common.SortOrderType',
+                Property: code,
+            },
+        ],
+    },
+    FieldGroup #GeneratedGroup: {
+        $Type: 'UI.FieldGroupType',
+        Data : [
+            {
+                $Type: 'UI.DataField',
+                Value: category,
+            },
+            {
+                $Type                : 'UI.DataField',
+                Value                : categoryDescription,
+                ![@HTML5.CssDefaults]: {width: '100%'},
+            },
+            {
+                $Type: 'UI.DataField',
+                Value: code,
+            },
+            {
+                $Type                : 'UI.DataField',
+                Value                : description,
+                ![@HTML5.CssDefaults]: {width: '100%'}
+            },
+            {
+                $Type: 'UI.DataField',
+                Value: parent_code,
+            },
+            {
+                $Type: 'UI.DataField',
+                Value: parent_category,
+            },
+            {
+                $Type: 'UI.DataField',
+                Value: active,
+            }
+        ],
+    },
+    Facets                    : [{
+        $Type : 'UI.ReferenceFacet',
+        ID    : 'GeneratedFacet1',
+        Label : 'Data Set Details',
+        Target: '@UI.FieldGroup#GeneratedGroup',
+    }],
+    LineItem                  : [
+        {
+            $Type                  : 'UI.DataField',
+            Value                  : category,
+            ![@Common.FieldControl]: #Mandatory,
+        },
+        {
+            $Type                  : 'UI.DataField',
+            Value                  : categoryDescription,
+            ![@Common.FieldControl]: #Mandatory,
+            ![@HTML5.CssDefaults]  : {width: '100%'}
+
+        },
+        {
+            $Type                  : 'UI.DataField',
+            Value                  : code,
+            ![@Common.FieldControl]: #Mandatory,
+        },
+        {
+            $Type                  : 'UI.DataField',
+            Value                  : description,
+            ![@Common.FieldControl]: #Mandatory,
+            ![@HTML5.CssDefaults]  : {width: '100%'}
+        },
+        {
+            $Type: 'UI.DataField',
+            Label: 'Parent Code',
+            Value: parent_code,
+        },
+        {
+            $Type: 'UI.DataField',
+            Label: 'Parent Category',
+            Value: parent_category,
+        },
+        {
+            $Type                  : 'UI.DataField',
+            Value                  : active,
+            ![@Common.FieldControl]: #Mandatory,
+        }
+    ]
+};
