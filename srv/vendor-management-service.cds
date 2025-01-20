@@ -7,7 +7,8 @@ using opal.esourcing as db from '../db/schema';
 @(path: 'vendor-management')
 service VendorManagementService {
     entity Vendors                as projection on db.Vendors;
-
+    entity Users                  as projection on db.Users;
+    entity Attachments                   as projection on db.Attachments;
    
 
 
@@ -15,7 +16,7 @@ service VendorManagementService {
     @readonly
     entity ProcurementCategory    as
         projection on db.MasterData {
-            code,
+            key code,
             description
         }
         where
@@ -25,7 +26,7 @@ service VendorManagementService {
     @readonly
     entity BusinessUnit           as
         projection on db.MasterData {
-            code,
+            key code,
             description
         }
         where
@@ -35,7 +36,7 @@ service VendorManagementService {
     @readonly
     entity Region                 as
         projection on db.MasterData {
-            code,
+            key code,
             description
         }
         where
@@ -46,7 +47,7 @@ service VendorManagementService {
     @readonly
     entity PrequalificationStatus as
         projection on db.MasterData {
-            code,
+            key code,
             description
         }
         where
@@ -56,7 +57,7 @@ service VendorManagementService {
     @readonly
     entity PreferredSupplier      as
         projection on db.MasterData {
-            code,
+            key code,
             description
         }
         where
@@ -66,7 +67,7 @@ service VendorManagementService {
     @readonly
     entity FinancialRating        as
         projection on db.MasterData {
-            code,
+            key code,
             description
         }
         where
@@ -76,7 +77,7 @@ service VendorManagementService {
     @readonly
     entity EstAnnualSupplierSpend as
         projection on db.MasterData {
-            code,
+            key code,
             description
         }
         where
@@ -86,7 +87,7 @@ service VendorManagementService {
     @readonly
     entity CerticateType          as
         projection on db.MasterData {
-            code,
+            key code,
             description
         }
         where
@@ -96,7 +97,7 @@ service VendorManagementService {
     @readonly
     entity ContactType            as
         projection on db.MasterData {
-            code,
+            key code,
             description
         }
         where
@@ -106,7 +107,7 @@ service VendorManagementService {
     @readonly
     entity EmployeeRole           as
         projection on db.MasterData {
-            code,
+            key code,
             description
         }
         where
@@ -116,7 +117,7 @@ service VendorManagementService {
     @readonly
     entity ContractType           as
         projection on db.MasterData {
-            code,
+            key code,
             description
         }
         where
@@ -126,7 +127,7 @@ service VendorManagementService {
     @readonly
     entity ContractStatus         as
         projection on db.MasterData {
-            code,
+            key code,
             description
         }
         where
@@ -136,7 +137,7 @@ service VendorManagementService {
     @readonly
     entity ContractSize           as
         projection on db.MasterData {
-            code,
+            key code,
             description
         }
         where
@@ -146,7 +147,7 @@ service VendorManagementService {
     @readonly
     entity PriceReviewFrequency   as
         projection on db.MasterData {
-            code,
+            key code,
             description
         }
         where
@@ -156,7 +157,7 @@ service VendorManagementService {
     @readonly
     entity Parties                as
         projection on db.MasterData {
-            code,
+            key code,
             description
         }
         where
@@ -166,7 +167,7 @@ service VendorManagementService {
     @readonly
     entity RebateReviewFrequency  as 
         projection on db.MasterData {
-            code,
+            key code,
             description
         }
         where
