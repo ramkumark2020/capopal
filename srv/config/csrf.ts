@@ -34,7 +34,6 @@ export abstract class CSRF {
             next();
         };
 
-        const parseForm = express.urlencoded({ extended: false });
         //Head method to generate CSRF tokens
         app.head("*", (req: Request, res: Response, next: NextFunction) => {
             const tokenHeader = req?.headers["x-csrf-token"] as string;
@@ -49,10 +48,25 @@ export abstract class CSRF {
                 res.status(500).send("An error occurred generating CSRF token");
             }
         });
-        //Require CSRF tokens on following methods
-        app.post("*", parseForm, verifyCsrfToken, (_req: Request, _res: Response, next: NextFunction) => next());
-        app.put("*", parseForm, verifyCsrfToken, (_req: Request, _res: Response, next: NextFunction) => next());
-        app.patch("*", parseForm, verifyCsrfToken, (_req: Request, _res: Response, next: NextFunction) => next());
-        app.delete("*", parseForm, verifyCsrfToken, (_req: Request, _res: Response, next: NextFunction) => next());
+        // Set up body parsing middleware
+        const jsonParser = express.json();
+        const urlEncodedParser = express.urlencoded({ extended: false });
+        // Route-specific middleware for handling different content types
+        const conditionalParser = (req: Request, res: Response, next: NextFunction) => {
+            const contentType = req.headers["content-type"];
+            if (contentType === "application/json") {
+                jsonParser(req, res, next);
+            } else if (contentType === "application/x-www-form-urlencoded") {
+                urlEncodedParser(req, res, next);
+            } else {
+                next(); // No parsing needed
+            }
+        };
+
+        // Apply CSRF token verification and conditionally parse body based on Content-Type
+        app.post("*", conditionalParser, verifyCsrfToken, (_req: Request, _res: Response, next: NextFunction) => next());
+        app.put("*", conditionalParser, verifyCsrfToken, (_req: Request, _res: Response, next: NextFunction) => next());
+        app.patch("*", conditionalParser, verifyCsrfToken, (_req: Request, _res: Response, next: NextFunction) => next());
+        app.delete("*", conditionalParser, verifyCsrfToken, (_req: Request, _res: Response, next: NextFunction) => next());
     }
 }

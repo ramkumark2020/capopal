@@ -10,6 +10,8 @@ entity Users : cuid {
     lastName : db.LastName;
     title : db.Title;   
     phoneNumber : db.PhoneNumber;
+    parentId : UUID;
+    userType : db.UserType;
 }
 
 

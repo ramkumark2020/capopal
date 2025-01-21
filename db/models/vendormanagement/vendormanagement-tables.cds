@@ -21,12 +21,14 @@ entity Vendors : cuid {
     sites : String (100);
     materialGroup : String (100);
     preferredSupplier : db.PreferredSupplierTier;
-    strategicSourcingManager : Association to one db.Users;
+    strategicSourcingManager : Composition[1,1] of db.Users 
+                               on strategicSourcingManager.parentId = ID
+                               and strategicSourcingManager.userType = 'Sourcing Manager';
     estAnnualSupplierSpend : String(100);
     financialRating : String(100);
     secondarySapNumber : String (100);
     @cds.autoexpose contacts : Composition[1,*] of VendorContacts 
-                    on contacts.vendor = $self;        
+                    on contacts.vendor = $self ;        
     @cds.autoexpose contracts : Composition[1,*] of  db.Contracts
                     on contracts.vendor = $self;
     @cds.autoexpose certificates : Composition[1,*] of VendorCertificates
@@ -34,7 +36,9 @@ entity Vendors : cuid {
     @cds.autoexpose questionnaire : Composition[1,*] of VendorQuestionnaire
                     on questionnaire.vendor = $self;
     @cascade
-    users : Association to db.Users;
+    users : Composition[1,*] of db.Users
+            on users.parentId = ID 
+            and users.userType = 'Vendor Users';
     @cascade
     additionalDocuments : Association to many db.Attachments
                     on ID = additionalDocuments.parentId  ;
@@ -45,18 +49,6 @@ entity VendorContacts : cuid {
     vendor : Association to Vendors;
     contactType : String(100);    
     fullName : db.UserName;
-    title : String (20);
-    email : db.Email;
-    phoneNumber : db.PhoneNumber;
-}
-
-
-@assert.unique: {email: [email]}
-entity VendorUsers : cuid {
-    vendor : Association to Vendors;
-    role : String(100);    
-    firstName : db.FirstName;
-    lastName : db.LastName;
     title : String (20);
     email : db.Email;
     phoneNumber : db.PhoneNumber;

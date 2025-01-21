@@ -4,11 +4,19 @@ type VendorName   : String(100);
 type UserName   : String(100);
 type FirstName   : String(80);
 type LastName   : String(80);
-type Email        : String(255) @assert.format : 'email';
+type Email        : String(255) @assert.format: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$';
 type PhoneNumber : String (30);
 type Title : String(20);
 type QuestionnaireName : String (100);
 type QuestionnaireVersion : String(10);
+
+@assert.range
+type UserType : String enum {
+    ![SourcingManager] = 'Sourcing Manager';
+    ![Lawyer] = 'Lawyer';
+    ![VendorUsers] = 'Vendor Users'
+}
+
 
 @assert.range
 type Region : String enum {
