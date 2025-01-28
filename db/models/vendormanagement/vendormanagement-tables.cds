@@ -11,22 +11,37 @@ entity Vendors : cuid {
     name      : db.VendorName;   
     country : String(100);
     abnNumber : String (20);
-    address : String(300);
+    address : String(100);
+    city : String(50);
+    state : String (50);
+    postalCode : String (10);
+    erpAddress : String(100);
+    erpCity : String(50);
+    erpState : String (50);
+    erpPostalCode : String (10);
     phoneNumber : db.PhoneNumber;
     fax : String(20);
-    procurementCategory : String(100);
+    procurementCategory : Composition[1,*] of ProcurementCategory 
+                          on procurementCategory.parent = $self;
     businessUnit : String(100);
     businessUnitManager : db.UserName;
     region : db.Region;
-    sites : String (100);
+    sites : String (100); 
     materialGroup : String (100);
     preferredSupplier : db.PreferredSupplierTier;
+    environmentRating : db.Rating;
+    laborHumanRightsRating :  db.Rating;
+    ethicsRating :  db.Rating;
+    sustainableProcurementRating :  db.Rating;
+    overallRating :  db.Rating;
     strategicSourcingManager : Composition[1,1] of db.Users 
                                on strategicSourcingManager.parentId = ID
                                and strategicSourcingManager.userType = 'Sourcing Manager';
     estAnnualSupplierSpend : String(100);
-    financialRating : String(100);
-    secondarySapNumber : String (100);
+    financialRating : String(100); 
+    secondarySapNumber : String (100);    
+    sapVendorID : String (50);
+    preQualificationStatus : db.PrequalificationStatus default 'Not Invited';
     @cds.autoexpose contacts : Composition[1,*] of VendorContacts 
                     on contacts.vendor = $self ;        
     @cds.autoexpose contracts : Composition[1,*] of  db.Contracts
@@ -41,8 +56,16 @@ entity Vendors : cuid {
             and users.userType = 'Vendor Users';
     @cascade
     additionalDocuments : Association to many db.Attachments
-                    on ID = additionalDocuments.parentId  ;
+                    on additionalDocuments.parentId  = ID;
 }
+
+entity ProcurementCategory {
+    key code : db.Code;
+    key parent : Association to one Vendors;
+    description : db.Description;
+   
+}
+
 
 @assert.unique: {email: [email]}
 entity VendorContacts : cuid {
@@ -79,4 +102,3 @@ entity VendorCertificates : cuid {
     attachments : Association to many db.Attachments
                     on ID = attachments.parentId  ;
 }   
-

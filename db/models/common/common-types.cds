@@ -9,6 +9,14 @@ type PhoneNumber : String (30);
 type Title : String(20);
 type QuestionnaireName : String (100);
 type QuestionnaireVersion : String(10);
+type Rating :  Integer @assert.range: [0, 100];
+type Code : String(20);
+type Description : String(100);
+
+type MultiSelect {
+    code : Code;
+    description : Description;
+}
 
 @assert.range
 type UserType : String enum {
@@ -47,7 +55,7 @@ type PrequalificationStatus : String enum {
     ![Expired] = 'Expiring' ;
     ![Prequalified] = 'Prequalified';
     ![Rejected] = 'Rejected';
-    ![PendingApproval] = 'Pending Approval';
+    ![PendingApproval] = 'PendingApproval';
     ![Draft] = 'Draft';
 }
 
@@ -57,7 +65,7 @@ type CertificationStatus : String enum {
     ![Expired] = 'Expiring' ;
     ![Valid] = 'Valid';
     ![Rejected] = 'Rejected';
-    ![PendingApproval] = 'Pending Approval';
+    ![PendingApproval] = 'PendingApproval';
     ![Draft] = 'Draft';
 }
 
