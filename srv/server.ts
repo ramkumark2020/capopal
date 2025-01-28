@@ -7,6 +7,7 @@ import { CSRF } from "./config/csrf";
 import { HeaderSecurity } from "./config/header-security";
 import { InterceptorService } from "./config/interceptor-service";
 import { I18n } from "./i18n/i18n";
+import cov2ap from "@sap/cds-odata-v2-adapter-proxy";
 cds.on("bootstrap", (app: Application) => {
     // Middleware for parsing cookies
     app.use(cookieParser());
@@ -19,6 +20,8 @@ cds.on("bootstrap", (app: Application) => {
     InterceptorService.init(app);
     //initialise i18n
     I18n.initialize();
+    //odata v2 support
+    app.use(cov2ap({ path: "v2" }));
 });
 
 module.exports = cds.server;

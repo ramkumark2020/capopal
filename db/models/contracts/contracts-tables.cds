@@ -8,13 +8,10 @@ using {
 using {opal.esourcing as db} from '../../schema';
 
 entity Contracts : cuid {
-    vendor         : Association to db.Vendors;
-    //Other Tracking Info
+    vendor         : Association to db.Vendors;    
     isExtended     : Boolean;
-    extendedOn     : DateTime;
-    //General Info
+    extendedOn     : DateTime;    
     isConfidential : Boolean;
-    copyFrom       : Association to Contracts;
-    //Contract Details
-    contractType   : db.ContractType;
+    copyFrom       : Association to Contracts;    
+    contractType   : String(100);
 }
