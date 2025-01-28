@@ -30,10 +30,11 @@ annotate ManageMasterDataService.MasterData with @UI: {
 
     },
     PresentationVariant       : {
-        $Type    : 'UI.PresentationVariantType',
-        MaxItems : 1000,
-        GroupBy  : [category],
-        SortOrder: [
+        $Type         : 'UI.PresentationVariantType',
+        MaxItems      : 1000,
+        Visualizations: ['@UI.LineItem'],
+        GroupBy       : [category],
+        SortOrder     : [
             {
                 $Type   : 'Common.SortOrderType',
                 Property: category,
