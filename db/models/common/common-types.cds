@@ -13,23 +13,12 @@ type Rating :  Integer @assert.range: [0, 100];
 type Code : String(20);
 type Description : String(100);
 
-type MultiSelect {
-    code : Code;
-    description : Description;
-}
 
 @assert.range
 type UserType : String enum {
     ![SourcingManager] = 'Sourcing Manager';
     ![Lawyer] = 'Lawyer';
     ![VendorUsers] = 'Vendor Users'
-}
-
-
-@assert.range
-type Region : String enum {
-    ![Australia] = 'Australia';
-    ![NewZealand] = 'New Zealand';
 }
 
 @assert.range
@@ -63,7 +52,7 @@ type PrequalificationStatus : String enum {
 @asset.range
 type CertificationStatus : String enum {            
     ![Expired] = 'Expiring' ;
-    ![Valid] = 'Valid';
+    ![Active] = 'Active';
     ![Rejected] = 'Rejected';
     ![PendingApproval] = 'PendingApproval';
     ![Draft] = 'Draft';

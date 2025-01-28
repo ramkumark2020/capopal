@@ -23,7 +23,7 @@ view VendorCertficatesStatus as select from db.VendorCertificates {
     case 
         when expiryDate < CURRENT_DATE then 'Expired'
         when expiryDate < add_days(CURRENT_DATE, 14) then 'Expiring'
-        else 'Valid'
+        else 'Active'
     end as status : String(50)
 };
 

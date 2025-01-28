@@ -5,24 +5,40 @@ import cds, { Request } from "@sap/cds";
 import { autoInjectable, container } from "tsyringe";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
-import { VendorOverview } from "#cds-models/VendorManagementService";
+import { VendorCertificateWithStatus, VendorOverview } from "#cds-models/VendorManagementService";
 import { CertificateStatusPriorities } from "../literals/enums";
+/**
+ * A helper class for managing vendor-management handlers
+ */
 @autoInjectable()
 export class VendorManagementHelper {
     dmsService: DMSService = container.resolve(DMSService);
+
+    /**
+     * Updates the status for a single vendor or an array of vendors.
+     * @param results The vendor or array of vendors to update.
+     * @returns The vendor(s) with updated statuses.
+     */
     public async addVendorOverviewStatuses(results: VendorOverview) {
-        //  // Check if results is an array (multiple vendors) or a single object (one vendor)
-        //  if (Array.isArray(results)) {
-        //     // Handle multiple vendors
-        //     return Promise.all(results.map(async vendor => {
-        //         return await this.appendLowestStatus(vendor);
-        //     }));
-        // } else if (results) {
-        //     // Handle single vendor
-        //     return await this.appendLowestStatus(results);
-        // }
+        // Check if results is an array (multiple vendors) or a single object (one vendor)
+        if (Array.isArray(results)) {
+            // Handle multiple vendors
+            return Promise.all(
+                results.map(async (vendor) => {
+                    return await this.appendStatuses(vendor);
+                })
+            );
+        } else if (results) {
+            // Handle single vendor
+            return await this.appendStatuses(results);
+        }
         return results;
     }
+    /**
+     * Checks the file type before uploading to ensure it is not illegal.
+     * @param req The request object containing the file data.
+     * @returns An error message if the file type is illegal, otherwise proceeds with the upload.
+     */
     public async checkFileBeforeUpload(req: Request) {
         try {
             if (await AttachmentUtils.isFileTypeIllegal(req.data)) {
@@ -45,6 +61,11 @@ export class VendorManagementHelper {
             return req.error(500, SERVERMESSAGES.UNEXPECTED_ERROR);
         }
     }
+
+    /**
+     * Retrieves attachment data and returns it to the client.
+     * @param req The request object containing the attachment ID.
+     */
     public async readAttachment(req: Request) {
         const { data } = req;
         const db = await cds.connect.to("db");
@@ -73,6 +94,10 @@ export class VendorManagementHelper {
             body: fileContent.content
         });
     }
+    /**
+     * Creates a new attachment in the DMS from a request payload.
+     * @param req The request object containing the attachment details.
+     */
     public async createAttachment(req: Request) {
         try {
             const db = await cds.connect.to("db");
@@ -111,6 +136,40 @@ export class VendorManagementHelper {
 
     /** PRIVATE METHODS */
 
+    /**
+     * Appends the certificate status to a vendor object.
+     * @param vendor The vendor to update.
+     * @returns The updated vendor object.
+     */
+    private async appendStatuses(vendor: VendorOverview) {
+        const status = await this.determineCertificateStatus(vendor);
+        vendor.certificateStatus = status || ""; // Provide a default value in case of null or undefined
+        return vendor;
+    }
+    /**
+     * Determines the certificate status based on the vendor's certificates.
+     * @param vendor The vendor whose certificates are to be checked.
+     * @returns The status of the certificates.
+     */
+    private async determineCertificateStatus(vendor: VendorOverview) {
+        const certificates = await SELECT.from(VendorCertificateWithStatus).where({ vendor_ID: vendor.ID });
+        if (certificates.length > 0) {
+            // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
+            const lowestStatus = certificates.reduce((min, certificate) => {
+                const currentPriority = this.getStatusPriority(certificate.status);
+                const minPriority = this.getStatusPriority(min.status);
+                return currentPriority < minPriority ? certificate : min;
+            }, certificates[0]);
+            return lowestStatus.status;
+        } else {
+            return "No Certificates"; // or some default value
+        }
+    }
+    /**
+     * Maps a certificate status to its priority level for comparison purposes.
+     * @param status The status to convert.
+     * @returns The priority level of the status.
+     */
     private getStatusPriority(status: string | undefined | null): number {
         return CertificateStatusPriorities[status as keyof typeof CertificateStatusPriorities] ?? CertificateStatusPriorities.NoCertificates;
     }

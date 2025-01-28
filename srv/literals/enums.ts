@@ -45,11 +45,9 @@ export enum AllowedExtensions {
 }
 
 export enum CertificateStatusPriorities {
-    Valid = 1,
+    Active = 1,
     Expiring = 2,
     Expired = 3,
-    PendingApproval = 4,
-    Rejected = 5,
     NoCertificates = 999
 }
 

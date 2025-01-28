@@ -23,10 +23,13 @@ entity Vendors : cuid {
     fax : String(20);
     procurementCategory : Composition[1,*] of ProcurementCategory 
                           on procurementCategory.parent = $self;
-    businessUnit : String(100);
+    businessUnit : Composition[1,*] of BusinessUnit 
+                          on businessUnit.parent = $self;
     businessUnitManager : db.UserName;
-    region : db.Region;
-    sites : String (100); 
+    region : Composition[1,*] of Region 
+                          on region.parent = $self;
+    sites : Composition[1,*] of Sites 
+                          on sites.parent = $self;
     materialGroup : String (100);
     preferredSupplier : db.PreferredSupplierTier;
     environmentRating : db.Rating;
@@ -59,13 +62,18 @@ entity Vendors : cuid {
                     on additionalDocuments.parentId  = ID;
 }
 
-entity ProcurementCategory {
+aspect MultiSelect {
     key code : db.Code;
     key parent : Association to one Vendors;
     description : db.Description;
-   
 }
+entity ProcurementCategory : MultiSelect {}
 
+entity BusinessUnit: MultiSelect {}
+
+entity Region : MultiSelect {}
+
+entity Sites : MultiSelect {}
 
 @assert.unique: {email: [email]}
 entity VendorContacts : cuid {

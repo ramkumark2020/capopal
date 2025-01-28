@@ -125,5 +125,6 @@ resources:
     parameters:
       service: jobscheduler
       service-plan: standard
+      service-name: jobscheduler
       config:
         enable-xsuaa-support: true

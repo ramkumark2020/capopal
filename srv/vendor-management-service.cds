@@ -10,15 +10,15 @@ service VendorManagementService {
     entity Users                  as projection on db.Users;
     entity Attachments                   as projection on db.Attachments;
           
-    @cds.redirection.target
-    entity VendorCertficates as projection on db.VendorCertficatesStatus;
+    
+    entity VendorCertificateWithStatus as projection on db.VendorCertficatesStatus;
     
     @cds.redirection.target
     entity VendorOverview as 
             projection on db.Vendors {
                 *,
                 'Expiring' as contractStatus : String,
-                'Valid' as certificateStatus : String,                
+                'Active' as certificateStatus : String,                
             }excluding {
                 createdAt,
                 createdBy,
