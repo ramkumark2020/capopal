@@ -16,6 +16,7 @@ target/
 # MTA
 *_mta_build_tmp
 *.mtar
+Makefile_*.mta
 mta_archives/
 
 # Other

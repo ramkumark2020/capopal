@@ -31,7 +31,7 @@ export abstract class CSRF {
             if (!csrfTokens.verify(currentSecret, csrfToken) && (!previousSecret || !csrfTokens.verify(previousSecret, csrfToken))) {
                 return res.status(403).send("Ensure x-csrf-token header is present with valid token");
             }
-            next();
+            return next();
         };
 
         const parseForm = express.urlencoded({ extended: false });
@@ -50,9 +50,17 @@ export abstract class CSRF {
             }
         });
         //Require CSRF tokens on following methods
-        app.post("*", parseForm, verifyCsrfToken, (_req: Request, _res: Response, next: NextFunction) => next());
-        app.put("*", parseForm, verifyCsrfToken, (_req: Request, _res: Response, next: NextFunction) => next());
-        app.patch("*", parseForm, verifyCsrfToken, (_req: Request, _res: Response, next: NextFunction) => next());
-        app.delete("*", parseForm, verifyCsrfToken, (_req: Request, _res: Response, next: NextFunction) => next());
+        app.post("*", parseForm, (req: Request, res: Response, next: NextFunction) => {
+            verifyCsrfToken(req, res, next);
+        });
+        app.put("*", parseForm, (req: Request, res: Response, next: NextFunction) => {
+            verifyCsrfToken(req, res, next);
+        });
+        app.patch("*", parseForm, (req: Request, res: Response, next: NextFunction) => {
+            verifyCsrfToken(req, res, next);
+        });
+        app.delete("*", parseForm, (req: Request, res: Response, next: NextFunction) => {
+            verifyCsrfToken(req, res, next);
+        });
     }
 }
