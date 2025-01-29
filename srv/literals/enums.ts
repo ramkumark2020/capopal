@@ -52,8 +52,13 @@ export enum CertificateStatusPriorities {
 }
 
 export enum ContractStatusPriorities {
-    Closed = 1,
-    Executed = 2,
-    Approved = 3,
-    PendingApproval = 4
+    DELETED = 1,
+    CLOSED = 2,
+    EXPIRED = 3,
+    EXPIRING = 4,
+    EXECUTED = 5,
+    PENDINGAPPROVAL = 6,
+    DRAFT = 7,
+    APPROVED = 8,
+    NOCONTRACTS = 999
 }

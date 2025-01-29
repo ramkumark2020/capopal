@@ -5,8 +5,8 @@ import cds, { Request } from "@sap/cds";
 import { autoInjectable, container } from "tsyringe";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
-import { VendorCertificateWithStatus, VendorOverview } from "#cds-models/VendorManagementService";
-import { CertificateStatusPriorities } from "../literals/enums";
+import { Contracts, ContractStatusVH, VendorCertificateWithStatus, VendorOverview } from "#cds-models/VendorManagementService";
+import { CertificateStatusPriorities, ContractStatusPriorities } from "../literals/enums";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -143,8 +143,30 @@ export class VendorManagementHelper {
      */
     private async appendStatuses(vendor: VendorOverview) {
         const status = await this.determineCertificateStatus(vendor);
-        vendor.certificateStatus = status || ""; // Provide a default value in case of null or undefined
+        vendor.certificateStatus = status ?? ""; // Provide a default value in case of null or undefined
+        const contractStatus = await this.determineContractStatus(vendor);
+        const contractStatusText = contractStatus && (await SELECT.one(ContractStatusVH).where({ code: contractStatus }));
+        vendor.contractStatus = contractStatusText?.description ?? "";
         return vendor;
+    }
+    /**
+     * Determines the contract status based on the vendor's contract.
+     * @param vendor The vendor whose contracts are to be checked.
+     * @returns The status of the contracts.
+     */
+    private async determineContractStatus(vendor: VendorOverview) {
+        const contracts = await SELECT.from(Contracts).where({ vendor_ID: vendor.ID });
+        if (contracts.length > 0) {
+            // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
+            const lowestStatus = contracts.reduce((min, contract) => {
+                const currentPriority = this.getContractStatusPriority(contract.status);
+                const minPriority = this.getContractStatusPriority(min.status);
+                return currentPriority < minPriority ? contract : min;
+            }, contracts[0]);
+            return lowestStatus.status;
+        } else {
+            return "No Certificates"; // or some default value
+        }
     }
     /**
      * Determines the certificate status based on the vendor's certificates.
@@ -153,11 +175,12 @@ export class VendorManagementHelper {
      */
     private async determineCertificateStatus(vendor: VendorOverview) {
         const certificates = await SELECT.from(VendorCertificateWithStatus).where({ vendor_ID: vendor.ID });
+        await SELECT.from(Contracts);
         if (certificates.length > 0) {
             // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
             const lowestStatus = certificates.reduce((min, certificate) => {
-                const currentPriority = this.getStatusPriority(certificate.status);
-                const minPriority = this.getStatusPriority(min.status);
+                const currentPriority = this.getCertificateStatusPriority(certificate.status);
+                const minPriority = this.getCertificateStatusPriority(min.status);
                 return currentPriority < minPriority ? certificate : min;
             }, certificates[0]);
             return lowestStatus.status;
@@ -170,7 +193,15 @@ export class VendorManagementHelper {
      * @param status The status to convert.
      * @returns The priority level of the status.
      */
-    private getStatusPriority(status: string | undefined | null): number {
+    private getCertificateStatusPriority(status: string | undefined | null): number {
         return CertificateStatusPriorities[status as keyof typeof CertificateStatusPriorities] ?? CertificateStatusPriorities.NoCertificates;
+    }
+    /**
+     * Maps a contract status to its priority level for comparison purposes.
+     * @param status The status to convert.
+     * @returns The priority level of the status.
+     */
+    private getContractStatusPriority(status: string | undefined | null): number {
+        return ContractStatusPriorities[status as keyof typeof ContractStatusPriorities] ?? ContractStatusPriorities.NOCONTRACTS;
     }
 }

@@ -1,7 +1,7 @@
 namespace opal.esourcing;
 
 type VendorName   : String(100);
-type UserName   : String(100);
+type UserName   : String(160);
 type FirstName   : String(80);
 type LastName   : String(80);
 type Email        : String(255) @assert.format: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$';
@@ -37,25 +37,35 @@ type FinancialRatings : String enum {
 
 @asset.range
 type PrequalificationStatus : String enum {
-    ![Notinvited] = 'Not Invited';
-    ![Invited] = 'Invited';
-    ![Cancelled] = 'Cancelled';
-    ![Disabled] = 'Disabled';
-    ![Expired] = 'Expiring' ;
-    ![Prequalified] = 'Prequalified';
-    ![Rejected] = 'Rejected';
-    ![PendingApproval] = 'PendingApproval';
-    ![Draft] = 'Draft';
+    ![NOTINVITED] = 'NOTINVITED';
+    ![INVITED] = 'INVITED';
+    ![CANCELLED] = 'CANCELLED';
+    ![DISABLED] = 'DISABLED';
+    ![EXPIRED] = 'EXPIRED' ;
+    ![PREQUALIFIED] = 'PREQUALIFIED';
+    ![REJECTED] = 'REJECTED';
+    ![PENDINGAPPROVAL] = 'PENDINGAPPROVAL';
+    ![DRAFT] = 'DRAFT';
+    ![EXPIRING]='EXPIRING'
+}
+
+@asset.range
+type ContractStatus : String enum {
+    ![DELETED] = 'DELETED';
+    ![EXPIRED] = 'EXPIRED';
+    ![EXPIRING] = 'EXPIRING';
+    ![DRAFT] = 'DRAFT';
+    ![PENDINGAPPROVAL] = 'PENDINGAPPROVAL' ;
+    ![EXECUTED] = 'EXECUTED';
+    ![CLOSED] = 'CLOSED';    
 }
 
 
 @asset.range
 type CertificationStatus : String enum {            
-    ![Expired] = 'Expiring' ;
-    ![Active] = 'Active';
-    ![Rejected] = 'Rejected';
-    ![PendingApproval] = 'PendingApproval';
-    ![Draft] = 'Draft';
+   ![EXPIRED] = 'EXPIRED';
+   ![EXPIRING] = 'EXPIRING';
+   ![ACTIVE] = 'ACTIVE';  
 }
 
 @asset.range

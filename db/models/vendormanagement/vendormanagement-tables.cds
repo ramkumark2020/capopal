@@ -37,14 +37,14 @@ entity Vendors : cuid {
     ethicsRating :  db.Rating;
     sustainableProcurementRating :  db.Rating;
     overallRating :  db.Rating;
-    strategicSourcingManager : Composition[1,1] of db.Users 
+    strategicSourcingManager : Composition[1,*] of db.Users 
                                on strategicSourcingManager.parentId = ID
                                and strategicSourcingManager.userType = 'Sourcing Manager';
     estAnnualSupplierSpend : String(100);
     financialRating : String(100); 
     secondarySapNumber : String (100);    
     sapVendorID : String (50);
-    preQualificationStatus : db.PrequalificationStatus default 'Not Invited';
+    preQualificationStatus : db.PrequalificationStatus default 'NOTINVITED';
     @cds.autoexpose contacts : Composition[1,*] of VendorContacts 
                     on contacts.vendor = $self ;        
     @cds.autoexpose contracts : Composition[1,*] of  db.Contracts
