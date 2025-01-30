@@ -25,7 +25,7 @@ entity Vendors : cuid {
                           on procurementCategory.parent = $self;
     businessUnit : Composition[1,*] of BusinessUnit 
                           on businessUnit.parent = $self;
-    businessUnitManager : db.UserName;
+    businessUnitManager : db.DisplayName;
     region : Composition[1,*] of Region 
                           on region.parent = $self;
     sites : Composition[1,*] of Sites 
@@ -64,16 +64,23 @@ entity Vendors : cuid {
 
 aspect MultiSelect {
     key code : db.Code;
-    key parent : Association to one Vendors;
-    description : db.Description;
+    key parent : Association to one Vendors;  
 }
-entity ProcurementCategory : MultiSelect {}
+entity ProcurementCategory : MultiSelect {
+     description : Association to one db.ProcurementCategoryVH on description.code = code;
+}
 
-entity BusinessUnit: MultiSelect {}
+entity BusinessUnit: MultiSelect {
+    description : Association to one db.BusinessUnitVH on description.code = code;
+}
 
-entity Region : MultiSelect {}
+entity Region : MultiSelect {
+    description : Association to one db.RegionVH on description.code = code;
+}
 
-entity Sites : MultiSelect {}
+entity Sites : MultiSelect {
+    description : String(255);
+}
 
 @assert.unique: {email: [email]}
 entity VendorContacts : cuid {

@@ -8,7 +8,7 @@ using opal.esourcing as db from '../db/schema';
 service VendorManagementService {
     entity Vendors                as projection on db.Vendors {
       *,
-      questionnaire : redirected to db.VendorQuestionnaire
+      questionnaire : redirected to db.VendorQuestionnaire,
     };
     @cds.redirection.target
     entity Users                  as projection on db.Users;
@@ -17,6 +17,29 @@ service VendorManagementService {
     
     entity VendorCertificateWithStatus as projection on db.VendorCertficatesStatus;
         
+    @cds.redirection.target
+    entity ProcurementCategory as projection on db.ProcurementCategory {
+      parent,
+      code,
+      description.description
+    };
+
+     @cds.redirection.target
+    entity BusinessUnit as projection on db.BusinessUnit {
+      parent,
+      code,
+      description.description
+    };
+
+    @cds.redirection.target
+    entity Region as projection on db.Region {
+      parent,
+      code,
+      description.description
+    };
+
+
+
     @cds.redirection.target
     entity VendorOverview as 
             projection on db.VendorOverview {
@@ -50,6 +73,9 @@ service VendorManagementService {
     entity SourcingManagerVH as projection on db.SourcingManagerVH;
     entity BusinessUnitManagerVH as projection on db.BusinessUnitManagerVH;
     entity QuestionnaireTypeVH as projection on db.QuestionnaireTypeVH;
+    entity CountriesVH as projection on db.CountriesVH;
+    @cds.redirection.target
+    entity StatesVH as projection on db.StatesVH;
     
     action updateStatusesAndSendNotification()
 }

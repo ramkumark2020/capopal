@@ -1,7 +1,16 @@
 namespace opal.esourcing;
 
 type VendorName   : String(100);
-type UserName   : String(160);
+type UserName {
+    givenName  : String;
+    familyName : String;
+}
+type UserID         : String(7);
+type UserTypeLength : String(25);
+type RoleID         : String(50);
+type RoleName       : String(255);
+type DisplayName    : String(100);
+
 type FirstName   : String(80);
 type LastName   : String(80);
 type Email        : String(255) @assert.format: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$';
@@ -14,12 +23,45 @@ type Code : String(20);
 type Description : String(100);
 
 
+type UserDetails {
+    ID          : UUID;
+    email       : String;
+    name        : UserName;
+    displayName : String;
+    active      : Boolean;
+    emails      : String;
+    phone       : String;
+    addresses   : String;
+}
+
+type IASUsers               : array of IASUserEmail;
+
+type IASUser {
+    email       : String;
+    name        : IASUserName;
+    displayName : String;
+    userType    : String;
+    active      : Boolean;
+    emails      : array of IASUserEmail;
+}
+type IASUserEmail {
+    value   : String;
+    primary : Boolean;
+}
+
+type IASUserName {
+    familyName : String;
+    givenName  : String;
+}
+
+
 @assert.range
 type UserType : String enum {
     ![SourcingManager] = 'Sourcing Manager';
     ![Lawyer] = 'Lawyer';
     ![VendorUsers] = 'Vendor Users'
 }
+
 
 @assert.range
 type PreferredSupplierTier : String enum {
