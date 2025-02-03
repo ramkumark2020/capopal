@@ -70,10 +70,10 @@
         "remote-debug:start": "cf ssh -N -L 9229:127.0.0.1:9229 esourcing-srv"
     },
     "lint-staged": {
-        "*.{ts,tsx}": [
+        "srv/**/*.{ts,tsx}": [
             "eslint --quiet --fix"
         ],
-        "*.{json,ts,tsx,html}": [
+        "srv/**/*.{json,ts,tsx,html}": [
             "prettier --write --ignore-unknown"
         ]
     },
