@@ -6,5 +6,9 @@
     "csv (semicolon)",
     "tsv",
     "tab"
-  ]
+  ],
+  "sonarlint.connectedMode.project": {
+    "connectionId": "bournedigitalaustralia-1",
+    "projectKey": "bournedigitalaustralia_cap-opal-esourcing"
+  }
 }
