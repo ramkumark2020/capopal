@@ -1,10 +1,122 @@
 namespace opal.esourcing;
 
 type VendorName   : String(100);
-type Email        : String(50);
+type UserName {
+    givenName  : String;
+    familyName : String;
+}
+type UserID         : String(7);
+type UserTypeLength : String(25);
+type RoleID         : String(50);
+type RoleName       : String(255);
+type DisplayName    : String(100);
+
+type FirstName   : String(80);
+type LastName   : String(80);
+type Email        : String(255) @assert.format: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$';
+type PhoneNumber : String (30);
+type Title : String(20);
+type QuestionnaireName : String (100);
+type QuestionnaireVersion : String(10);
+type Rating :  Integer @assert.range: [0, 100];
+type Code : String(20);
+type Description : String(100);
+
+
+type UserDetails {
+    ID          : UUID;
+    email       : String;
+    name        : UserName;
+    displayName : String;
+    active      : Boolean;
+    emails      : String;
+    phone       : String;
+    addresses   : String;
+}
+
+type IASUsers               : array of IASUserEmail;
+
+type IASUser {
+    email       : String;
+    name        : IASUserName;
+    displayName : String;
+    userType    : String;
+    active      : Boolean;
+    emails      : array of IASUserEmail;
+}
+type IASUserEmail {
+    value   : String;
+    primary : Boolean;
+}
+
+type IASUserName {
+    familyName : String;
+    givenName  : String;
+}
+
 
 @assert.range
-type ContractType : String enum { //TODO fix the values, sample only
-    ![TypeA] = 'TypeA';
-    ![TypeB] = 'TypeB';
+type UserType : String enum {
+    ![SourcingManager] = 'Sourcing Manager';
+    ![Lawyer] = 'Lawyer';
+    ![VendorUsers] = 'Vendor Users'
+}
+
+
+@assert.range
+type PreferredSupplierTier : String enum {
+    ![Tier1] = 'Tier 1';
+    ![Tier2] = 'Tier 2';
+    ![Tier3] = 'Tier 3';
+}
+
+@assert.range 
+type FinancialRatings : String enum {
+    ![Low] = 'Low';
+    ![Medium] = 'Medium';
+    ![High] = 'High';
+}
+
+@asset.range
+type PrequalificationStatus : String enum {
+    ![NOTINVITED] = 'NOTINVITED';
+    ![INVITED] = 'INVITED';
+    ![CANCELLED] = 'CANCELLED';
+    ![DISABLED] = 'DISABLED';
+    ![EXPIRED] = 'EXPIRED' ;
+    ![PREQUALIFIED] = 'PREQUALIFIED';
+    ![REJECTED] = 'REJECTED';
+    ![PENDINGAPPROVAL] = 'PENDINGAPPROVAL';
+    ![DRAFT] = 'DRAFT';
+    ![EXPIRING]='EXPIRING'
+}
+
+@asset.range
+type ContractStatus : String enum {
+    ![DELETED] = 'DELETED';
+    ![EXPIRED] = 'EXPIRED';
+    ![EXPIRING] = 'EXPIRING';
+    ![DRAFT] = 'DRAFT';
+    ![PENDINGAPPROVAL] = 'PENDINGAPPROVAL' ;
+    ![EXECUTED] = 'EXECUTED';
+    ![CLOSED] = 'CLOSED';    
+}
+
+
+@asset.range
+type CertificationStatus : String enum {            
+   ![EXPIRED] = 'EXPIRED';
+   ![EXPIRING] = 'EXPIRING';
+   ![ACTIVE] = 'ACTIVE';  
+}
+
+@asset.range
+type CertificationType : String enum {            
+    ![QMS] = 'Quality Management System' ;
+    ![SMS] = 'Safety Management System';
+    ![EMS] = 'Environment Management System';
+    ![PLI] = 'Public Liability Insurance';
+    ![PII] = 'Professional Indemnity Insurance';
+    ![WCI] = 'Workers Compensation Insurance';
+    ![LHL] = 'Labour Hire Licence';
 }

@@ -11,7 +11,9 @@ export class DestinationService {
     public async getSAPGatewayDestination() {
         return await this.getDestination(DESTINATIONS.SAP_GATEWAY);
     }
-
+    public async getDMSDestination() {
+        return await this.getDestination(DESTINATIONS.DMS);
+    }
     private async getDestination(destinationName: string): Promise<DestinationType> {
         const axios = cfAxios(DESTINATIONS.DEST);
         const url = `/destination-configuration/v1/destinations/${destinationName}`;

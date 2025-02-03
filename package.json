@@ -11,6 +11,7 @@
         "@sap-cloud-sdk/connectivity": "^3.25.0",
         "@sap-cloud-sdk/http-client": "^3.25.0",
         "@sap/cds": "^8.6.1",
+        "@sap/cds-odata-v2-adapter-proxy": "^1.9.21",
         "@sap/textbundle": "^5.3.0",
         "@sap/xsenv": "^5.4",
         "@sap/xssec": "^4.2",
@@ -33,8 +34,7 @@
         "@babel/eslint-parser": "^7.25.9",
         "@babel/preset-env": "^7.26.0",
         "@babel/preset-typescript": "^7.26.0",
-        "@cap-js/cds-typer": "^0.31.0",
-        "@cap-js/cds-types": "^0.8.0",
+        "@cap-js/cds-typer": "^0.30.0",
         "@cap-js/sqlite": "^1",
         "@eslint/js": "^9.18.0",
         "@microsoft/microsoft-graph-types": "^2.40.0",
@@ -62,8 +62,7 @@
         "watch": "cds-tsx w",
         "lint": "eslint ./srv",
         "format": "prettier --write ./srv",
-        "pre-commit": "npx lint-staged",
-        "deploy:dev": "mbt build && cf deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1",
+        "deploy:dev": "cf target -o opaldev -s dev && mbt build && cf deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1",
         "cf-login": "cf login -a https://api.cf.ap20.hana.ondemand.com --sso",
         "ssh-tunnel": "cf ssh esourcing-srv -L 20003:10.0.4.5:20003",
         "fetch:defaultEnv": "cf de esourcing-srv",
@@ -71,9 +70,11 @@
         "remote-debug:start": "cf ssh -N -L 9229:127.0.0.1:9229 esourcing-srv"
     },
     "lint-staged": {
-        "*.ts": [
-            "eslint --fix",
-            "prettier --check --config .prettierrc --write"
+        "srv/**/*.{ts,tsx}": [
+            "eslint --quiet --fix"
+        ],
+        "srv/**/*.{json,ts,tsx,html}": [
+            "prettier --write --ignore-unknown"
         ]
     },
     "cds": {
