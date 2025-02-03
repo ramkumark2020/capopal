@@ -31,7 +31,7 @@ export abstract class CSRF {
             if (!csrfTokens.verify(currentSecret, csrfToken) && (!previousSecret || !csrfTokens.verify(previousSecret, csrfToken))) {
                 return res.status(403).send("Ensure x-csrf-token header is present with valid token");
             }
-            next();
+            return next();
         };
 
         //Head method to generate CSRF tokens
