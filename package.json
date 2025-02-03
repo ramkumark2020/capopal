@@ -71,7 +71,7 @@
         "remote-debug:start": "cf ssh -N -L 9229:127.0.0.1:9229 esourcing-srv"
     },
     "lint-staged": {
-        "**/*.ts": [
+        "srv**/*.{ts,js,json}": [
             "eslint --fix",
             "prettier --check --config .prettierrc --write"
         ]
