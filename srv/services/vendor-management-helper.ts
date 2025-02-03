@@ -1,0 +1,207 @@
+import AttachmentUtils from "../utils/attachment-utils";
+import { SERVERMESSAGES } from "../literals/constants";
+import logger from "cf-nodejs-logging-support";
+import cds, { Request } from "@sap/cds";
+import { autoInjectable, container } from "tsyringe";
+import { I18n } from "../i18n/i18n";
+import { DMSService } from "../integrations/dms-service";
+import { Contracts, ContractStatusVH, VendorCertificateWithStatus, VendorOverview } from "#cds-models/VendorManagementService";
+import { CertificateStatusPriorities, ContractStatusPriorities } from "../literals/enums";
+/**
+ * A helper class for managing vendor-management handlers
+ */
+@autoInjectable()
+export class VendorManagementHelper {
+    dmsService: DMSService = container.resolve(DMSService);
+
+    /**
+     * Updates the status for a single vendor or an array of vendors.
+     * @param results The vendor or array of vendors to update.
+     * @returns The vendor(s) with updated statuses.
+     */
+    public async addVendorOverviewStatuses(results: VendorOverview) {
+        // Check if results is an array (multiple vendors) or a single object (one vendor)
+        if (Array.isArray(results)) {
+            // Handle multiple vendors
+            return Promise.all(
+                results.map(async (vendor) => {
+                    return await this.appendStatuses(vendor);
+                })
+            );
+        } else if (results) {
+            // Handle single vendor
+            return await this.appendStatuses(results);
+        }
+        return results;
+    }
+    /**
+     * Checks the file type before uploading to ensure it is not illegal.
+     * @param req The request object containing the file data.
+     * @returns An error message if the file type is illegal, otherwise proceeds with the upload.
+     */
+    public async checkFileBeforeUpload(req: Request) {
+        try {
+            if (await AttachmentUtils.isFileTypeIllegal(req.data)) {
+                logger.info(SERVERMESSAGES.ILLEGAL_ATTACHMENT);
+                return req.error(403, SERVERMESSAGES.ILLEGAL_ATTACHMENT);
+            }
+        } catch (error: unknown) {
+            // Assume error is an object with potential code and message properties
+            const errorCode =
+                typeof error === "object" && error !== null && "code" in error && typeof (error as { code: unknown }).code === "number"
+                    ? (error as { code: number }).code
+                    : 500;
+
+            const errorMessage =
+                typeof error === "object" && error !== null && "message" in error && typeof (error as { message: unknown }).message === "string"
+                    ? (error as { message: string }).message
+                    : SERVERMESSAGES.UNEXPECTED_ERROR;
+
+            logger.info(`Error Code: ${errorCode}, Error Message: ${errorMessage}`, error);
+            return req.error(500, SERVERMESSAGES.UNEXPECTED_ERROR);
+        }
+    }
+
+    /**
+     * Retrieves attachment data and returns it to the client.
+     * @param req The request object containing the attachment ID.
+     */
+    public async readAttachment(req: Request) {
+        const { data } = req;
+        const db = await cds.connect.to("db");
+        const { Attachments } = db.entities;
+        const attachmentID = data.ID;
+        const attachmentData = await SELECT.one.from(Attachments).where({ id: attachmentID });
+        if (!attachmentData) {
+            const message = await I18n.getTextfromi18n("NO_ATTACHMENT_FOUND", [attachmentID]);
+            return req.reject(404, message);
+        }
+        if (!attachmentData.dmsID) return req.reject(404, SERVERMESSAGES.DMS_NO_FILE);
+        const fileContent = await this.dmsService.getFileById(attachmentData.dmsID);
+        if (!fileContent) return req.reject(404, SERVERMESSAGES.DMS_NO_FILE);
+
+        // req.res.setHeader("Content-Type", fileContent.mediaType);
+        // req.res.setHeader("Content-Disposition", "inline;filename=" + contentDisposition(`"${fileContent.fileName}"`));
+        // return {
+        //     value: Readable.from(fileContent.content),
+        //   }
+        const headers = {
+            "Content-Type": fileContent.mediaType,
+            "Content-Disposition": `inline; filename="${fileContent.fileName}"`
+        };
+        req.reply({
+            headers: headers,
+            body: fileContent.content
+        });
+    }
+    /**
+     * Creates a new attachment in the DMS from a request payload.
+     * @param req The request object containing the attachment details.
+     */
+    public async createAttachment(req: Request) {
+        try {
+            const db = await cds.connect.to("db");
+            const { Attachments } = db.entities;
+            const attachmentID = req.data.ID;
+            const attachmentData = await SELECT.one.from(Attachments).where({ id: attachmentID });
+            if (!attachmentData) {
+                const message = await I18n.getTextfromi18n("NO_ATTACHMENT_FOUND", [attachmentID]);
+                return req.reject(404, message);
+            }
+            const fileBuffer = await AttachmentUtils.getFileBufferFromHTTPReq(req.data.content);
+            const dmsFileID = await this.dmsService.createAttachment(attachmentData.fileName, attachmentData.mimeType, fileBuffer);
+            if (!dmsFileID) return req.reject(404, SERVERMESSAGES.DMS_UPLOAD_FAIL);
+            attachmentData.dmsID = dmsFileID;
+            // Update with dms id
+            return await UPDATE(Attachments, { ID: attachmentData.ID }).with(attachmentData);
+        } catch (error: unknown) {
+            // Assume error is an object with potential code and message properties
+            const errorCode =
+                typeof error === "object" && error !== null && "code" in error && typeof (error as { code: unknown }).code === "number"
+                    ? (error as { code: number }).code
+                    : 500;
+
+            const errorMessage =
+                typeof error === "object" && error !== null && "message" in error && typeof (error as { message: unknown }).message === "string"
+                    ? (error as { message: string }).message
+                    : SERVERMESSAGES.UNEXPECTED_ERROR;
+
+            logger.info(`Error Code: ${errorCode}, Error Message: ${errorMessage}`, error);
+            return req.error(500, SERVERMESSAGES.UNEXPECTED_ERROR);
+        }
+    }
+    public async updateStatusesAndSendNotification() {
+        //Update Certificate Statuses
+    }
+
+    /** PRIVATE METHODS */
+
+    /**
+     * Appends the certificate status to a vendor object.
+     * @param vendor The vendor to update.
+     * @returns The updated vendor object.
+     */
+    private async appendStatuses(vendor: VendorOverview) {
+        const status = await this.determineCertificateStatus(vendor);
+        vendor.certificateStatus = status ?? ""; // Provide a default value in case of null or undefined
+        const contractStatus = await this.determineContractStatus(vendor);
+        const contractStatusText = contractStatus && (await SELECT.one(ContractStatusVH).where({ code: contractStatus }));
+        vendor.contractStatus = contractStatusText?.description ?? "";
+        return vendor;
+    }
+    /**
+     * Determines the contract status based on the vendor's contract.
+     * @param vendor The vendor whose contracts are to be checked.
+     * @returns The status of the contracts.
+     */
+    private async determineContractStatus(vendor: VendorOverview) {
+        const contracts = await SELECT.from(Contracts).where({ vendor_ID: vendor.ID });
+        if (contracts.length > 0) {
+            // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
+            const lowestStatus = contracts.reduce((min, contract) => {
+                const currentPriority = this.getContractStatusPriority(contract.status);
+                const minPriority = this.getContractStatusPriority(min.status);
+                return currentPriority < minPriority ? contract : min;
+            }, contracts[0]);
+            return lowestStatus.status;
+        } else {
+            return "No Certificates"; // or some default value
+        }
+    }
+    /**
+     * Determines the certificate status based on the vendor's certificates.
+     * @param vendor The vendor whose certificates are to be checked.
+     * @returns The status of the certificates.
+     */
+    private async determineCertificateStatus(vendor: VendorOverview) {
+        const certificates = await SELECT.from(VendorCertificateWithStatus).where({ vendor_ID: vendor.ID });
+        await SELECT.from(Contracts);
+        if (certificates.length > 0) {
+            // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
+            const lowestStatus = certificates.reduce((min, certificate) => {
+                const currentPriority = this.getCertificateStatusPriority(certificate.status);
+                const minPriority = this.getCertificateStatusPriority(min.status);
+                return currentPriority < minPriority ? certificate : min;
+            }, certificates[0]);
+            return lowestStatus.status;
+        } else {
+            return "No Certificates"; // or some default value
+        }
+    }
+    /**
+     * Maps a certificate status to its priority level for comparison purposes.
+     * @param status The status to convert.
+     * @returns The priority level of the status.
+     */
+    private getCertificateStatusPriority(status: string | undefined | null): number {
+        return CertificateStatusPriorities[status as keyof typeof CertificateStatusPriorities] ?? CertificateStatusPriorities.NoCertificates;
+    }
+    /**
+     * Maps a contract status to its priority level for comparison purposes.
+     * @param status The status to convert.
+     * @returns The priority level of the status.
+     */
+    private getContractStatusPriority(status: string | undefined | null): number {
+        return ContractStatusPriorities[status as keyof typeof ContractStatusPriorities] ?? ContractStatusPriorities.NOCONTRACTS;
+    }
+}

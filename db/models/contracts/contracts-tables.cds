@@ -14,4 +14,5 @@ entity Contracts : cuid {
     isConfidential : Boolean;
     copyFrom       : Association to Contracts;    
     contractType   : String(100);
+    status : db.ContractStatus default 'DRAFT';
 }

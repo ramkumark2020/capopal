@@ -1,7 +1,16 @@
 namespace opal.esourcing;
 
 type VendorName   : String(100);
-type UserName   : String(100);
+type UserName {
+    givenName  : String;
+    familyName : String;
+}
+type UserID         : String(7);
+type UserTypeLength : String(25);
+type RoleID         : String(50);
+type RoleName       : String(255);
+type DisplayName    : String(100);
+
 type FirstName   : String(80);
 type LastName   : String(80);
 type Email        : String(255) @assert.format: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$';
@@ -9,6 +18,42 @@ type PhoneNumber : String (30);
 type Title : String(20);
 type QuestionnaireName : String (100);
 type QuestionnaireVersion : String(10);
+type Rating :  Integer @assert.range: [0, 100];
+type Code : String(20);
+type Description : String(100);
+
+
+type UserDetails {
+    ID          : UUID;
+    email       : String;
+    name        : UserName;
+    displayName : String;
+    active      : Boolean;
+    emails      : String;
+    phone       : String;
+    addresses   : String;
+}
+
+type IASUsers               : array of IASUserEmail;
+
+type IASUser {
+    email       : String;
+    name        : IASUserName;
+    displayName : String;
+    userType    : String;
+    active      : Boolean;
+    emails      : array of IASUserEmail;
+}
+type IASUserEmail {
+    value   : String;
+    primary : Boolean;
+}
+
+type IASUserName {
+    familyName : String;
+    givenName  : String;
+}
+
 
 @assert.range
 type UserType : String enum {
@@ -17,12 +62,6 @@ type UserType : String enum {
     ![VendorUsers] = 'Vendor Users'
 }
 
-
-@assert.range
-type Region : String enum {
-    ![Australia] = 'Australia';
-    ![NewZealand] = 'New Zealand';
-}
 
 @assert.range
 type PreferredSupplierTier : String enum {
@@ -40,25 +79,35 @@ type FinancialRatings : String enum {
 
 @asset.range
 type PrequalificationStatus : String enum {
-    ![Notinvited] = 'Not Invited';
-    ![Invited] = 'Invited';
-    ![Cancelled] = 'Cancelled';
-    ![Disabled] = 'Disabled';
-    ![Expired] = 'Expiring' ;
-    ![Prequalified] = 'Prequalified';
-    ![Rejected] = 'Rejected';
-    ![PendingApproval] = 'Pending Approval';
-    ![Draft] = 'Draft';
+    ![NOTINVITED] = 'NOTINVITED';
+    ![INVITED] = 'INVITED';
+    ![CANCELLED] = 'CANCELLED';
+    ![DISABLED] = 'DISABLED';
+    ![EXPIRED] = 'EXPIRED' ;
+    ![PREQUALIFIED] = 'PREQUALIFIED';
+    ![REJECTED] = 'REJECTED';
+    ![PENDINGAPPROVAL] = 'PENDINGAPPROVAL';
+    ![DRAFT] = 'DRAFT';
+    ![EXPIRING]='EXPIRING'
+}
+
+@asset.range
+type ContractStatus : String enum {
+    ![DELETED] = 'DELETED';
+    ![EXPIRED] = 'EXPIRED';
+    ![EXPIRING] = 'EXPIRING';
+    ![DRAFT] = 'DRAFT';
+    ![PENDINGAPPROVAL] = 'PENDINGAPPROVAL' ;
+    ![EXECUTED] = 'EXECUTED';
+    ![CLOSED] = 'CLOSED';    
 }
 
 
 @asset.range
 type CertificationStatus : String enum {            
-    ![Expired] = 'Expiring' ;
-    ![Valid] = 'Valid';
-    ![Rejected] = 'Rejected';
-    ![PendingApproval] = 'Pending Approval';
-    ![Draft] = 'Draft';
+   ![EXPIRED] = 'EXPIRED';
+   ![EXPIRING] = 'EXPIRING';
+   ![ACTIVE] = 'ACTIVE';  
 }
 
 @asset.range

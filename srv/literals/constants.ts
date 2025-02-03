@@ -4,6 +4,7 @@ export abstract class DESTINATIONS {
     static readonly OKTA = "OKTAAPIs";
     static readonly SAP_GATEWAY = "SAPGateway";
     static readonly MSGRAPH = "MSGraphAPIs";
+    static readonly DMS = "DocumentManagementService";
 }
 
 export abstract class HTTPMETHOD {
@@ -27,4 +28,13 @@ export abstract class SYSTEM {
         "e3ed3683-2465-4e6c-ba1c-801f1a2fa13f": "QAS",
         "ffe96fcd-1f32-42a6-b6e5-b71da4b807c1": "PROD"
     };
+}
+export abstract class SERVERMESSAGES {
+    static readonly UNEXPECTED_ERROR = "An expected error occurred, please try again. if the issue persists, contact support team.";
+    static readonly FORBIDDEN = "Forbidden";
+    static readonly UNKNOWN_ERROR = "Unknown Error";
+    static readonly NO_AUTH = "You don't have enough authorization to process further";
+    static readonly ILLEGAL_ATTACHMENT = "Illegal Attachment";
+    static readonly DMS_UPLOAD_FAIL = "Failed to upload file";
+    static readonly DMS_NO_FILE = "File not exist in DMS";
 }

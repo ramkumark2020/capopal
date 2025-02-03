@@ -16,10 +16,12 @@ entity Users : cuid {
 
 
 entity Attachments : cuid, managed {
+    @mandatory
+    dmsID                  : String(50);
     @Core.MediaType                  : mediaType
     @Core.ContentDisposition.Filename: fileName
     @Core.Computed                   : false
-    content         : LargeBinary @stream;
+    virtual content         : LargeBinary @stream;
 
     @Core.IsMediaType                : true
     mediaType       : String;
