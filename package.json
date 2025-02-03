@@ -62,7 +62,6 @@
         "watch": "cds-tsx w",
         "lint": "eslint ./srv",
         "format": "prettier --write ./srv",
-        "pre-commit": "npx lint-staged",
         "deploy:dev": "cf target -o opaldev -s dev && mbt build && cf deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1",
         "cf-login": "cf login -a https://api.cf.ap20.hana.ondemand.com --sso",
         "ssh-tunnel": "cf ssh esourcing-srv -L 20003:10.0.4.5:20003",
@@ -71,9 +70,11 @@
         "remote-debug:start": "cf ssh -N -L 9229:127.0.0.1:9229 esourcing-srv"
     },
     "lint-staged": {
-        "srv**/*.{ts,js,json}": [
-            "eslint --fix",
-            "prettier --check --config .prettierrc --write"
+        "*.{ts,tsx}": [
+            "eslint --quiet --fix"
+        ],
+        "*.{json,ts,tsx,html}": [
+            "prettier --write --ignore-unknown"
         ]
     },
     "cds": {
