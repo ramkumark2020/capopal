@@ -1,35 +1,35 @@
 {
-  "xsappname": "ESourcing",
-  "tenant-mode": "dedicated",
-  "scopes": [
-    {
-      "name": "uaa.user",
-      "description": "UAA"
-    },   
-    {
-      "name": "$XSAPPNAME.SchedulerJob",
-      "description": "Scope to grant access to esourcing for the job scheduler service",
-      "grant-as-authority-to-apps": [
-        "$XSSERVICENAME(jobscheduler)"
-      ]
+    "xsappname": "ESourcing",
+    "tenant-mode": "dedicated",
+    "scopes": [
+        {
+            "name": "uaa.user",
+            "description": "UAA"
+        },
+        {
+            "name": "$XSAPPNAME.SchedulerJob",
+            "description": "Scope to grant access to esourcing for the job scheduler service",
+            "grant-as-authority-to-apps": ["$XSSERVICENAME(jobscheduler)"]
+        }
+    ],
+    "attributes": [],
+    "role-templates": [
+        {
+            "name": "Token_Exchange",
+            "description": "UAA",
+            "scope-references": ["uaa.user"]
+        }
+    ],
+    "oauth2-configuration": {
+        "token-validity": 43200,
+        "refresh-token-validity": 1800,
+        "redirect-uris": [
+            "https://**.cfapps.ap20.hana.ondemand.com/**",
+            "https://**.ap20.applicationstudio.cloud.sap/**",
+            "https://**.authentication.ap20.hana.ondemand.com/**",
+            "http://localhost:5000/login/callback",
+            "https://oauth.pstmn.io/v1/browser-callback",
+            "https://oauth.pstmn.io/v1/callback"
+        ]
     }
-  ],
-  "attributes": [],
-  "role-templates": [
-    {
-      "name": "Token_Exchange",
-      "description": "UAA",
-      "scope-references": [
-        "uaa.user"
-      ]
-    }
-  ],
-  "oauth2-configuration": {
-    "token-validity": 43200,
-    "refresh-token-validity": 1800,
-    "redirect-uris": [
-      "https://**.hana.ondemand.com/**",
-      "https://**.applicationstudio.cloud.sap/**"      
-    ]
-  }
 }
