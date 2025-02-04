@@ -5,14 +5,32 @@ import cds, { Request } from "@sap/cds";
 import { autoInjectable, container } from "tsyringe";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
-import { Contracts, ContractStatusVH, VendorCertificateWithStatus, VendorOverview } from "#cds-models/VendorManagementService";
+import { Contracts, ContractStatusVH, Vendor, VendorCertificateWithStatus, VendorOverview } from "#cds-models/VendorManagementService";
 import { CertificateStatusPriorities, ContractStatusPriorities } from "../literals/enums";
 /**
  * A helper class for managing vendor-management handlers
  */
 @autoInjectable()
-export class VendorManagementHelper {
+export class VendorService {
     dmsService: DMSService = container.resolve(DMSService);
+
+    /**
+     * Blocks a vendor by setting their isActive status to false.
+     * @param vendorID The unique identifier of the vendor, either as a string or an object.
+     * @returns A promise that resolves when the vendor is successfully blocked.
+     */
+    public async blockVendor(vendorID: string | object) {
+        await UPDATE(Vendor).byKey(vendorID).set({ isActive: false });
+    }
+
+    /**
+     * UN Blocks a vendor by setting their isActive status to true.
+     * @param vendorID The unique identifier of the vendor, either as a string or an object.
+     * @returns A promise that resolves when the vendor is successfully blocked.
+     */
+    public async unBlockVendor(vendorID: string | object) {
+        await UPDATE(Vendor).byKey(vendorID).set({ isActive: true });
+    }
 
     /**
      * Updates the status for a single vendor or an array of vendors.
@@ -202,6 +220,6 @@ export class VendorManagementHelper {
      * @returns The priority level of the status.
      */
     private getContractStatusPriority(status: string | undefined | null): number {
-        return ContractStatusPriorities[status as keyof typeof ContractStatusPriorities] ?? ContractStatusPriorities.NOCONTRACTS;
+        return ContractStatusPriorities[status as keyof typeof ContractStatusPriorities] ?? ContractStatusPriorities["No Contracts"];
     }
 }
