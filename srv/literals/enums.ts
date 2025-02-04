@@ -52,13 +52,13 @@ export enum CertificateStatusPriorities {
 }
 
 export enum ContractStatusPriorities {
-    DELETED = 1,
-    CLOSED = 2,
-    EXPIRED = 3,
-    EXPIRING = 4,
-    EXECUTED = 5,
-    PENDINGAPPROVAL = 6,
-    DRAFT = 7,
-    APPROVED = 8,
-    NOCONTRACTS = 999
+    Deleted = 1,
+    Closed = 2,
+    Expired = 3,
+    Expiring = 4,
+    Executed = 5,
+    "Pending Approval" = 6,
+    Draft = 7,
+    Approved = 8,
+    "No Contracts" = 999
 }
