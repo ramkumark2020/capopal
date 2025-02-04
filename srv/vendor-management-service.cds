@@ -13,6 +13,7 @@ service VendorManagementService {
     }
     actions {
       action blockVendor();
+      action unBlockVendor();
     };
 
   @cds.redirection.target

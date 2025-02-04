@@ -34,6 +34,14 @@ export class VendorManagementService extends cds.ApplicationService {
             }
         });
 
+        this.on("unBlockVendor", async (req) => {
+            try {
+                return await this.vendorManagementService.unBlockVendor(req?.params[0]);
+            } catch (oError) {
+                await GenericErrorHandler.handleError(oError, req);
+            }
+        });
+
         this.on("updateStatusesAndSendNotification", this.vendorManagementService.updateStatusesAndSendNotification);
         return super.init();
     }

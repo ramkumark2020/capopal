@@ -14,8 +14,22 @@ import { CertificateStatusPriorities, ContractStatusPriorities } from "../litera
 export class VendorService {
     dmsService: DMSService = container.resolve(DMSService);
 
+    /**
+     * Blocks a vendor by setting their isActive status to false.
+     * @param vendorID The unique identifier of the vendor, either as a string or an object.
+     * @returns A promise that resolves when the vendor is successfully blocked.
+     */
     public async blockVendor(vendorID: string | object) {
         await UPDATE(Vendor).byKey(vendorID).set({ isActive: false });
+    }
+
+    /**
+     * UN Blocks a vendor by setting their isActive status to true.
+     * @param vendorID The unique identifier of the vendor, either as a string or an object.
+     * @returns A promise that resolves when the vendor is successfully blocked.
+     */
+    public async unBlockVendor(vendorID: string | object) {
+        await UPDATE(Vendor).byKey(vendorID).set({ isActive: true });
     }
 
     /**
