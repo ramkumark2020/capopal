@@ -6,12 +6,32 @@
     "license": "UNLICENSED",
     "private": true,
     "type": "commonjs",
+    "scripts": {
+        "start": "cds-serve",
+        "watch": "cds-tsx w",
+        "lint": "eslint ./srv",
+        "format": "prettier --write ./srv",
+        "deploy:dev": "cf target -o opaldev -s dev && mbt build && cf deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1",
+        "cf-login": "cf login -a https://api.cf.ap20.hana.ondemand.com --sso",
+        "ssh-tunnel": "cf ssh esourcing-srv -L 20003:10.0.4.5:20003",
+        "fetch:defaultEnv": "cf de esourcing-srv",
+        "remote-debug:nodeKill": "cf ssh esourcing-srv",
+        "remote-debug:start": "cf ssh -N -L 9229:127.0.0.1:9229 esourcing-srv"
+    },
+    "lint-staged": {
+        "srv/**/*.{ts,tsx}": [
+            "eslint --quiet --fix"
+        ],
+        "srv/**/*.{json,ts,tsx,html}": [
+            "prettier --write --ignore-unknown"
+        ]
+    },
     "dependencies": {
+        "@cap-js-community/odata-v2-adapter": "^1.14.0",
         "@cap-js/hana": "^1",
         "@sap-cloud-sdk/connectivity": "^3.25.0",
         "@sap-cloud-sdk/http-client": "^3.25.0",
         "@sap/cds": "^8.6.1",
-        "@sap/cds-odata-v2-adapter-proxy": "^1.9.21",
         "@sap/textbundle": "^5.3.0",
         "@sap/xsenv": "^5.4",
         "@sap/xssec": "^4.2",
@@ -57,32 +77,36 @@
         "typescript": "^5.7.3",
         "typescript-eslint": "^8.20.0"
     },
-    "scripts": {
-        "start": "cds-serve",
-        "watch": "cds-tsx w",
-        "lint": "eslint ./srv",
-        "format": "prettier --write ./srv",
-        "deploy:dev": "cf target -o opaldev -s dev && mbt build && cf deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1",
-        "cf-login": "cf login -a https://api.cf.ap20.hana.ondemand.com --sso",
-        "ssh-tunnel": "cf ssh esourcing-srv -L 20003:10.0.4.5:20003",
-        "fetch:defaultEnv": "cf de esourcing-srv",
-        "remote-debug:nodeKill": "cf ssh esourcing-srv",
-        "remote-debug:start": "cf ssh -N -L 9229:127.0.0.1:9229 esourcing-srv"
-    },
-    "lint-staged": {
-        "srv/**/*.{ts,tsx}": [
-            "eslint --quiet --fix"
-        ],
-        "srv/**/*.{json,ts,tsx,html}": [
-            "prettier --write --ignore-unknown"
-        ]
-    },
     "cds": {
         "requires": {
+            "db": {
+                "kind": "hana-cloud",
+                "pool": {
+                    "acquireTimeoutMillis": 5000,
+                    "min": 0,
+                    "max": 1000
+                }
+            },
             "auth": "xsuaa",
             "cloud-logging": true,
             "destinations": true,
             "connectivity": true
+        },
+        "auth": {
+            "passport": {
+                "strategy": "JWT",
+                "restrict_all_services": false
+            }
+        },
+        "hana": {
+            "deploy-format": "hdbtable",
+            "syntax": "hdi"
+        },
+        "features": {
+            "kibana_formatter": true
+        },
+        "log": {
+            "user": true
         },
         "swagger": {
             "basePath": "/api-docs",

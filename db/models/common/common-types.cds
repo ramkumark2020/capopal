@@ -9,6 +9,7 @@ type UserName {
 }
 
 type UserID                 : String(7);
+type DollarValue            : Decimal(19, 2);
 type UserTypeLength         : String(25);
 type RoleID                 : String(50);
 type RoleName               : String(255);
