@@ -43,6 +43,8 @@ export class VendorManagementService extends cds.ApplicationService {
         });
 
         this.on("updateStatusesAndSendNotification", this.vendorManagementService.updateStatusesAndSendNotification);
+
+        this.on("fetchIASUsers", this.vendorManagementService.fetchAndUpdateIASUsers);
         return super.init();
     }
 }

@@ -1,9 +1,5 @@
 namespace opal.esourcing;
 
-using {
-    cuid,
-    managed,
-} from '@sap/cds/common';
 
 using {opal.esourcing as db} from '../../schema';
 
@@ -49,3 +45,21 @@ view VendorOverview as
         null                as qaExpirationDate  : Date,
         null                as qaEffectiveDate   : Date,
     }
+
+view SourcingManagers as
+    select from db.Users as u {
+        *,
+        concat(
+            concat(
+                u.firstName, ' '
+            ), u.lastName
+        ) as name : db.DisplayName,
+    }
+    excluding {
+        createdAt,
+        createdBy,
+        modifiedAt,
+        modifiedBy
+    }
+    where
+        u.userType = 'Sourcing Manager';

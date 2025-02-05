@@ -1,4 +1,8 @@
+import { UUID } from "crypto";
 import { Readable } from "stream";
+import { DateTime } from "luxon/src/datetime";
+import { BTPIASUser } from "#cds-models/VendorManagementService";
+import { BTPIASUsersGroup, BTPIASUsersGroups } from "#cds-models/opal/esourcing";
 
 export type DestinationType = {
     owner: {
@@ -56,4 +60,121 @@ export type Payload = {
      * Data to be upserted. Can be a single record or an array of records.
      */
     data: Record<string, unknown> | Array<Record<string, unknown>>;
+};
+
+interface SAPUserExtension {
+    mailVerified: boolean;
+    loginTime: DateTime;
+}
+
+export interface UserAndGroups {
+    btpIASUsers: BTPIASUser[];
+    btpIASUsersGroups: BTPIASUsersGroup[];
+}
+
+export interface UserAndGroup {
+    btpIASUsers: BTPIASUser;
+    btpIASUsersGroups: BTPIASUsersGroups;
+}
+export type IASUser = {
+    "urn:ietf:params:scim:schemas:extension:sap:2.0:User": SAPUserExtension;
+    id: UUID;
+    email: string;
+    name: IASUserName;
+    displayName: string;
+    userType: string;
+    userId: string;
+    active: boolean;
+    organization: string;
+    createdOn: DateTime;
+    phoneNumbers: IASUserPhone[];
+    emails: IASUserEmail[];
+    groups: IASUserGroups[];
+    addresses: string[];
+    emailVerified: boolean;
+    lastLogin: string;
+    meta: IASUserMeta;
+};
+
+export type UserPhones = UserPhone;
+
+export interface RoleType {
+    roleName?: string;
+    technicalName?: string;
+    roleCategory?: string;
+    userType?: string;
+    RoleName?: string;
+    TechnicalName?: string;
+    RoleCategory?: string;
+    UserType?: string;
+    roleID?: string;
+    RoleID?: string;
+}
+export interface UserAddress {
+    primary: boolean;
+    streetAddress: string;
+    locality: string;
+    postalCode: string;
+    country: string;
+    type: string;
+}
+
+export type UserAddresses = UserAddress;
+export type IASGroup = {
+    id: UUID;
+    displayName: string;
+    members: IASGroupMember[];
+};
+export interface IASUserEmail {
+    value: string;
+    primary: boolean;
+}
+export interface IASUserGroups {
+    value: string;
+    display: string;
+}
+export interface IASUserMeta {
+    "groups.cnt": number;
+    created: DateTime;
+}
+
+export interface IASUserPhone {
+    value: string;
+    primary: boolean;
+    type: string;
+}
+
+export type IASGroupMember = {
+    id: UUID;
+    name: IASUserName;
+    displayName: string;
+    members: string;
+};
+
+export interface IASUserName {
+    familyName: string;
+    givenName: string;
+}
+
+export interface UserName {
+    givenName: string;
+    familyName: string;
+}
+
+export interface UserEmail {
+    value: string;
+    primary: boolean;
+}
+
+export interface UserPhone {
+    value: string;
+    primary: boolean;
+    type: string;
+}
+
+export type UserEmails = UserEmail;
+
+export type MyError = {
+    code?: string;
+    message?: string;
 };
