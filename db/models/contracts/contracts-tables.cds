@@ -18,6 +18,13 @@ entity Contracts : cuid, managed {
     contractName        : String(40);
     contractHierarchy   : String(10);
     procurementCategory : String(10);
-    sites               : String(10);
+    sites               : Association to many ContractSites
+                              on sites.contract = $self;
     contractValue       : db.DollarValue;
+}
+
+entity ContractSites : managed {
+    key contract    : Association to Contracts;
+    key code        : db.Code;
+        description : String(255);
 }
