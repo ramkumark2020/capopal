@@ -16,9 +16,6 @@ service VendorManagementService {
       action unBlockVendor();
     };
 
-  @cds.redirection.target
-  entity Users                       as projection on db.Users;
-
   entity Attachments                 as projection on db.Attachments;
   entity VendorCertificateWithStatus as projection on db.VendorCertficatesStatus;
 
@@ -51,7 +48,8 @@ service VendorManagementService {
   entity VendorOverview              as
     projection on db.VendorOverview {
       *,
-      questionnaire : redirected to db.VendorQuestionnaire
+      questionnaire            : redirected to db.VendorQuestionnaire,
+      strategicSourcingManager : redirected to db.SourcingManagers
     }
     excluding {
       createdAt,
@@ -82,6 +80,10 @@ service VendorManagementService {
   entity BusinessUnitManagerVH       as projection on db.BusinessUnitManagerVH;
   entity QuestionnaireTypeVH         as projection on db.QuestionnaireTypeVH;
   entity CountriesVH                 as projection on db.CountriesVH;
+  entity SourcingManager             as projection on db.SourcingManagers;
+
+  @readonly
+  entity BTPIASUsers                 as projection on db.BTPIASUsers;
 
   @cds.redirection.target
   entity StatesVH                    as projection on db.StatesVH;
@@ -92,7 +94,8 @@ service VendorManagementService {
       DepartmentID
     };
 
-  action updateStatusesAndSendNotification()
+  action updateStatusesAndSendNotification();
+  action fetchIASUsers()
 }
 
 @(path: 'job-scheduler')
@@ -103,4 +106,5 @@ service VendorManagementService {
 }])
 service jobscheduler {
   action updateStatusesAndSendNotification();
+  action fetchIASUsers();
 }
