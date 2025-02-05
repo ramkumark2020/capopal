@@ -16,7 +16,8 @@
         "ssh-tunnel": "cf ssh esourcing-srv -L 20003:10.0.4.5:20003",
         "fetch:defaultEnv": "cf de esourcing-srv",
         "remote-debug:nodeKill": "cf ssh esourcing-srv",
-        "remote-debug:start": "cf ssh -N -L 9229:127.0.0.1:9229 esourcing-srv"
+        "remote-debug:start": "cf ssh -N -L 9229:127.0.0.1:9229 esourcing-srv",
+        "add:remote-ecc-service": "cds import sap-gateway.xml"
     },
     "lint-staged": {
         "srv/**/*.{ts,tsx}": [
@@ -79,6 +80,9 @@
         "typescript-eslint": "^8.20.0"
     },
     "cds": {
+        "cov2ap": {
+            "plugin": true
+        },
         "requires": {
             "db": {
                 "kind": "hana-cloud",
@@ -91,7 +95,15 @@
             "auth": "xsuaa",
             "cloud-logging": true,
             "destinations": true,
-            "connectivity": true
+            "connectivity": true,
+            "sap_gateway": {
+                "kind": "odata-v2",
+                "model": "srv/external/sap-gateway",
+                "credentials": {
+                    "destination": "SAPGatewayBasicAuth",
+                    "path": "/sap/opu/odata/SAP/ZSGS_ZM_ESOURCE_SRV"
+                }
+            }
         },
         "auth": {
             "passport": {

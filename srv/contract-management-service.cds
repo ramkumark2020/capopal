@@ -1,33 +1,49 @@
 using opal.esourcing as db from '../db/schema';
+using {sap_gateway as external} from './external/sap-gateway.csn';
 
 @(requires: ['authenticated-user'])
 @(path: 'contract-management')
 service ContractManagementService {
   @readonly
   @cds.redirection.target
-  entity Vendors             as projection on db.Vendors;
+  entity Vendors               as
+    projection on db.Vendors {
+      ID,
+      name
+    };
 
   @readonly
-  entity ContractTypeVH      as projection on db.ContractTypeVH;
+  entity ContractTypeVH        as projection on db.ContractTypeVH;
 
   @readonly
-  entity ContractStatusVH    as projection on db.ContractStatusVH;
+  entity ContractsVH           as
+    projection on db.Contracts {
+      ID,
+      contractName
+    };
 
   @readonly
-  entity ContractSizeVH      as projection on db.ContractSizeVH;
+  entity ContractStatusVH      as projection on db.ContractStatusVH;
 
   @readonly
-  entity RegionVH            as projection on db.RegionVH;
+  entity ContractSizeVH        as projection on db.ContractSizeVH;
 
   @readonly
-  entity DashboardContracts  as projection on db.DashboardContracts;
+  entity RegionVH              as projection on db.RegionVH;
+
+  @readonly
+  entity DashboardContracts    as projection on db.DashboardContracts;
+
+  @readonly
+  @cds.persistence.skip
+  entity SitesVH               as projection on external.PlantVH;
 
   @cds.redirection.target
-  entity Contracts           as projection on db.Contracts;
+  entity Contracts             as projection on db.Contracts;
 
 
   @readonly
-  entity ProcurementCategory as
+  entity ProcurementCategoryVH as
     projection on db.ProcurementCategory {
       parent,
       code,
