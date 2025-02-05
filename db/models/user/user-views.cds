@@ -6,7 +6,9 @@ using {opal.esourcing as db} from '../../schema';
 view SourcingManagersVH as
     select from db.BTPIASUsers as Users {
             concat(
-                Users.firstName, ' ', Users.lastName
+                concat(
+                    Users.firstName, ' '
+                ), Users.lastName
             ) as name : db.DisplayName,
         key Users.email
     }

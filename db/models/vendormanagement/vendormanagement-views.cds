@@ -50,7 +50,9 @@ view SourcingManagers as
     select from db.Users as u {
         *,
         concat(
-            u.firstName, ' ', u.lastName
+            concat(
+                u.firstName, ' '
+            ), u.lastName
         ) as name : db.DisplayName,
     }
     excluding {
