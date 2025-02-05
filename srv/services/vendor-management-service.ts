@@ -5,6 +5,7 @@ import cds, { Request } from "@sap/cds";
 import { autoInjectable, container } from "tsyringe";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
+import { IdentityAuthentication } from "../integrations/ias-service";
 import { Contracts, ContractStatusVH, Vendor, VendorCertificateWithStatus, VendorOverview } from "#cds-models/VendorManagementService";
 import { CertificateStatusPriorities, ContractStatusPriorities } from "../literals/enums";
 /**
@@ -148,6 +149,18 @@ export class VendorService {
             return req.error(500, SERVERMESSAGES.UNEXPECTED_ERROR);
         }
     }
+
+    public async fetchAndUpdateIASUsers() {
+        const userAndGroup = await IdentityAuthentication.getUsers();
+        const db = await cds.connect.to("db");
+        const { BTPIASUsers, BTPIASUsersGroups } = db.entities("opal.esourcing");
+
+        if (userAndGroup != undefined) {
+            await cds.run(UPSERT.into(BTPIASUsers).entries(userAndGroup?.btpIASUsers));
+            await cds.run(UPSERT.into(BTPIASUsersGroups).entries(userAndGroup?.btpIASUsersGroups));
+        }
+    }
+
     public async updateStatusesAndSendNotification() {
         //Update Certificate Statuses
     }

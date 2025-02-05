@@ -29,19 +29,24 @@ type Rating                 : Integer @assert.range: [
 type Code                   : String(20);
 type Description            : String(100);
 
-
-type UserDetails {
-    ID          : UUID;
-    email       : String;
-    name        : UserName;
-    displayName : String;
-    active      : Boolean;
-    emails      : String;
-    phone       : String;
-    addresses   : String;
+aspect UserDetails {
+    role          : String(100);
+    email         : Email;
+    firstName     : FirstName;
+    lastName      : LastName;
+    displayName   : DisplayName;
+    isActive      : Boolean;
+    title         : Title;
+    phoneNumber   : PhoneNumber;
+    parentId      : UUID;
+    userType      : UserType;
+    emailVerified : Boolean;
+    company       : String;
+    countryCode   : String(3);
 }
 
-type IASUsers               : array of IASUserEmail;
+
+type IASUsersType           : array of IASUserEmail;
 
 type IASUser {
     email       : String;
@@ -62,14 +67,14 @@ type IASUserName {
     givenName  : String;
 }
 
-
 @assert.range
 type UserType               : String enum {
     ![SourcingManager] = 'Sourcing Manager';
     ![Lawyer]          = 'Lawyer';
-    ![VendorUsers]     = 'Vendor Users'
-}
+    ![VendorUsers]     = 'Vendor Users';
+    ![VendorAdmin]     = 'Vendor Admin'
 
+}
 
 @assert.range
 type PreferredSupplierTier  : String enum {

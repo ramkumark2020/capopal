@@ -62,3 +62,8 @@ export enum ContractStatusPriorities {
     Approved = 8,
     "No Contracts" = 999
 }
+
+export enum OpalUserType {
+    internal = "internal",
+    external = "external"
+}

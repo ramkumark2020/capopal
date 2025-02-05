@@ -1,6 +1,6 @@
 export abstract class DESTINATIONS {
     static readonly DEST = "DestinationService";
-    static readonly IAS = "IASSCIMService";
+    static readonly IAS = "IAS_SCIM_Admin";
     static readonly OKTA = "OKTAAPIs";
     static readonly SAP_GATEWAY = "SAPGateway";
     static readonly MSGRAPH = "MSGraphAPIs";
@@ -21,6 +21,13 @@ export abstract class MSGRAPH {
     };
 }
 
+export abstract class CONTENTTYPES {
+    static readonly OKTA_CONTENTTYPE = "application/x-www-form-urlencoded";
+    static readonly JSON_CONTENTTYPE = "application/json";
+    static readonly IAS_CONTENTTYPE = "application/scim+json";
+    static readonly IAS_XCONTENTTYPE = "nosniff";
+    static readonly SOAP_CONTENTTYPE = "text/xml";
+}
 export abstract class SYSTEM {
     static readonly SYDNEYTIMEZONE = "Australia/Sydney";
     static readonly BTP_SUBACCOUNT_IDS: { [key: string]: string } = {

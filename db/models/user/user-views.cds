@@ -1,0 +1,14 @@
+namespace opal.esourcing;
+
+using {opal.esourcing as db} from '../../schema';
+
+@readonly
+view SourcingManagerVH as
+    select from db.BTPIASUsers as Users {
+            concat(
+                Users.firstName, Users.lastName
+            ) as name : db.DisplayName,
+        key Users.email
+    }
+    where
+        Users.userGroup.groupName = 'Sourcing Manager';
