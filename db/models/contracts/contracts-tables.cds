@@ -15,7 +15,7 @@ entity Contracts : cuid, managed {
     copyFrom            : Association to Contracts;
     contractType        : String(100);
     status              : db.ContractStatus default 'DRAFT';
-    contractName        : String(40);
+    contractName        : String(40) @title: 'Contract Name';
     contractHierarchy   : String(10);
     procurementCategory : String(10);
     sites               : Association to many ContractSites
