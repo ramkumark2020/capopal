@@ -83,6 +83,9 @@
         "cov2ap": {
             "plugin": true
         },
+        "server": {
+            "index": true
+        },
         "requires": {
             "db": {
                 "kind": "hana-cloud",
