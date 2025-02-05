@@ -38,15 +38,13 @@ service ContractManagementService {
   @cds.persistence.skip
   entity SitesVH               as projection on external.PlantVH;
 
-  @cds.redirection.target
-  entity Contracts             as projection on db.Contracts;
 
+  @cds.redirection.target
+  entity BusinessUnitVH        as projection on db.BusinessUnitVH;
 
   @readonly
-  entity ProcurementCategoryVH as
-    projection on db.ProcurementCategory {
-      parent,
-      code,
-      description.description
-    };
+  entity ProcurementCategoryVH as projection on db.ProcurementCategoryVH;
+
+  @cds.redirection.target
+  entity Contracts             as projection on db.Contracts;
 }
