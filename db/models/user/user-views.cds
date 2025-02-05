@@ -3,10 +3,10 @@ namespace opal.esourcing;
 using {opal.esourcing as db} from '../../schema';
 
 @readonly
-view SourcingManagerVH as
+view SourcingManagersVH as
     select from db.BTPIASUsers as Users {
             concat(
-                Users.firstName, Users.lastName
+                Users.firstName, ' ', Users.lastName
             ) as name : db.DisplayName,
         key Users.email
     }
