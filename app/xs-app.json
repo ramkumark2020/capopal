@@ -14,8 +14,8 @@
             "cacheControl": "no-cache, no-store, must-revalidate"
         },
         {
-            "source": "^/sap/(.*)$",
-            "target": "/sap/$1",
+            "source": "^/sap/opu/odata/SAP/ZSGS_ZM_ESOURCE_SRV/(.*)$",
+            "target": "/sap/opu/odata/SAP/ZSGS_ZM_ESOURCE_SRV",
             "destination": "SAPGatewayBasicAuth",
             "authenticationType": "xsuaa",
             "csrfProtection": false
