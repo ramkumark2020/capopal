@@ -12,7 +12,7 @@
         "watch": "cds-tsx w",
         "lint": "eslint ./srv",
         "format": "prettier --write ./srv",
-        "deploy:dev": "cf target -o opaldev -s dev && mbt build && cf deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1",
+        "deploy:dev": "cf target -o opaldev -s dev && mbt build && cf bg-deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1 --skip-testing-phase",
         "cf-login": "cf login -a https://api.cf.ap20.hana.ondemand.com --sso",
         "ssh-tunnel": "cf ssh esourcing-srv -L localhost:8081:connectivityproxy.internal.cf.ap20.hana.ondemand.com:20003",
         "fetch:defaultEnv": "cf de esourcing-srv",
