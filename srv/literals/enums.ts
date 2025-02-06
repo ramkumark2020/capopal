@@ -67,3 +67,8 @@ export enum OpalUserType {
     internal = "internal",
     external = "external"
 }
+
+export enum ExternalVendorUserRole {
+    Admin = "SourcingVendorAdmin",
+    Representative = "SourcingVendorUser"
+}

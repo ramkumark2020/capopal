@@ -76,7 +76,7 @@ export interface UserAndGroup {
     btpIASUsers: BTPIASUser;
     btpIASUsersGroups: BTPIASUsersGroups;
 }
-export type IASUser = {
+export interface IASUserType {
     "urn:ietf:params:scim:schemas:extension:sap:2.0:User": SAPUserExtension;
     id: UUID;
     email: string;
@@ -94,7 +94,7 @@ export type IASUser = {
     emailVerified: boolean;
     lastLogin: string;
     meta: IASUserMeta;
-};
+}
 
 export type UserPhones = UserPhone;
 
@@ -124,6 +124,11 @@ export type IASGroup = {
     id: UUID;
     displayName: string;
     members: IASGroupMember[];
+};
+
+export type IASGroupUsers = {
+    groupName: string;
+    userId: string;
 };
 export interface IASUserEmail {
     value: string;

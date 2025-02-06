@@ -42,7 +42,7 @@ aspect UserDetails {
     phoneNumber   : PhoneNumber;
     parentId      : UUID;
     userType      : UserType;
-    emailVerified : Boolean;
+    emailVerified : Boolean default false;
     company       : String;
     countryCode   : String(3);
 }
@@ -57,6 +57,8 @@ type IASUser {
     userType    : String;
     active      : Boolean;
     emails      : array of IASUserEmail;
+    role        : String;
+    id          : UUID;
 }
 
 type IASUserEmail {

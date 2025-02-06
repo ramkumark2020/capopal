@@ -1,19 +1,88 @@
 import AttachmentUtils from "../utils/attachment-utils";
-import { SERVERMESSAGES } from "../literals/constants";
+import { OPALCONSTANTS, SERVERMESSAGES } from "../literals/constants";
 import logger from "cf-nodejs-logging-support";
 import cds, { Request } from "@sap/cds";
 import { autoInjectable, container } from "tsyringe";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
-import { IdentityAuthentication } from "../integrations/ias-service";
 import { Contracts, ContractStatusVH, Vendor, VendorCertificateWithStatus, VendorOverview } from "#cds-models/VendorManagementService";
-import { CertificateStatusPriorities, ContractStatusPriorities } from "../literals/enums";
+import { CertificateStatusPriorities, ContractStatusPriorities, ExternalVendorUserRole } from "../literals/enums";
+import { UserManagementHelperService } from "./user-management-service";
 /**
  * A helper class for managing vendor-management handlers
  */
 @autoInjectable()
 export class VendorService {
     dmsService: DMSService = container.resolve(DMSService);
+    userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    /**
+     * Handles post-creation logic for vendors by initiating the creation of associated user accounts in an external Identity Access Management (IAM) system.
+     * This method is triggered after a new vendor record is successfully created in the database.
+     *
+     * @param data The vendor data that has just been created, including any associated user details.
+     * @param req The request object, used to pass along the context and for error handling.
+     *
+     */
+    public async onAfterVendorCreate(data: Vendor, req: Request) {
+        if (data.users && data.users?.length > 0) {
+            this.userService.createUsersInIAS(data.users, req);
+        }
+    }
+
+    /**
+     * Initiates the creation of user accounts in an external IAM system after a new user is added to a vendor.
+     * This method is triggered immediately after a user associated with a vendor is successfully created.
+     *
+     * @param data The vendor data that includes the newly created user information.
+     * @param req The request object, providing context and error handling capabilities.
+     *
+     */
+    public async onAfterUserCreate(data: Vendor, req: Request) {
+        this.userService.createUsersInIAS(data.users, req);
+    }
+
+    /**
+     * Intercepts before user data is updated to manage user roles and group memberships in an external IAM system.
+     * This method is triggered before a user's data is updated in the local database, and it adjusts the user's group
+     * memberships based on their new role, if the role has changed.
+     *
+     * @param req The request object containing the user data update.
+     *
+     * Workflow:
+     * 1. Checks if the role data is present in the request.
+     * 2. Retrieves the corresponding vendor user from the `VendorUsers` entity using the user ID from the request.
+     * 3. If the vendor user is found, fetches the corresponding BTP IAS user from the `BTPIASUsers` entity.
+     * 4. Depending on the new role specified in the request, updates the user's groups in the IAM system to reflect the new role.
+     *    - Admin role: Assigns the user to the Admin group and removes them from the Representative group.
+     *    - Representative role: Assigns the user to the Representative group and removes them from the Admin group.
+     *
+     * Error Handling:
+     * - If any database queries fail, or if the user/group update in the IAM system fails, logs the error and may throw an exception
+     *   to prevent corrupt or incomplete data updates.
+     *
+     * Note:
+     * - This method assumes that the user roles and group names are correctly configured in both the local database and the IAM system.
+     * - This method should be registered as a 'before' hook for update operations on the `VendorUsers` entity.
+     */
+    public async onBeforeUserUpdate(req: Request) {
+        const { data } = req;
+        const db = await cds.connect.to("db");
+        const { BTPIASUsers, VendorUsers } = db.entities("opal.esourcing");
+        //if there is a role change update the user group in IAS.
+        if (data.role) {
+            const vendorUser = await SELECT.one.from(VendorUsers).where({ id: data.id });
+            if (vendorUser) {
+                const btpIASUser = await SELECT.one.from(BTPIASUsers).where({ email: vendorUser.email });
+                if (btpIASUser) {
+                    if (data.role == OPALCONSTANTS.ADMIN) {
+                        this.userService.toggleUserGroups(btpIASUser.id, ExternalVendorUserRole.Admin, ExternalVendorUserRole.Representative);
+                    } else {
+                        this.userService.toggleUserGroups(btpIASUser.id, ExternalVendorUserRole.Representative, ExternalVendorUserRole.Admin);
+                    }
+                }
+            }
+        }
+    }
 
     /**
      * Blocks a vendor by setting their isActive status to false.
@@ -147,17 +216,6 @@ export class VendorService {
 
             logger.info(`Error Code: ${errorCode}, Error Message: ${errorMessage}`, error);
             return req.error(500, SERVERMESSAGES.UNEXPECTED_ERROR);
-        }
-    }
-
-    public async fetchAndUpdateIASUsers() {
-        const userAndGroup = await IdentityAuthentication.getUsers();
-        const db = await cds.connect.to("db");
-        const { BTPIASUsers, BTPIASUsersGroups } = db.entities("opal.esourcing");
-
-        if (userAndGroup != undefined) {
-            await cds.run(UPSERT.into(BTPIASUsers).entries(userAndGroup?.btpIASUsers));
-            await cds.run(UPSERT.into(BTPIASUsersGroups).entries(userAndGroup?.btpIASUsersGroups));
         }
     }
 
