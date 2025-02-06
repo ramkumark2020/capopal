@@ -45,3 +45,14 @@ export abstract class SERVERMESSAGES {
     static readonly DMS_UPLOAD_FAIL = "Failed to upload file";
     static readonly DMS_NO_FILE = "File not exist in DMS";
 }
+export abstract class OPALCONSTANTS {
+    static readonly EMAIL = "opalanz.com";
+    static readonly ADMIN = "Admin";
+    static readonly REPRESENTATIVE = "Representative";
+}
+
+export abstract class IASUSERGROUPS {
+    static readonly SOURCING_MGR = { ID: "SourcingManager", DISPLAYNAME: "Sourcing Manager" };
+    static readonly LEGAL_TEAM = { ID: "SourcingLegalTeam", DISPLAYNAME: "Legal Team" };
+    static readonly SOURCING_TEAM = { ID: "SourcingTeam", DISPLAYNAME: "Sourcing Team" };
+}

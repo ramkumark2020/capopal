@@ -5,9 +5,9 @@
 //     DELETE = "DELETE"
 // }
 
-export enum TimeZone {
-    AU = "SYDNEYTIMEZONE"
-}
+// export enum TimeZone {
+//     AU = "SYDNEYTIMEZONE"
+// }
 
 export enum AllowedMimeTypes {
     PDF = "application/pdf",
@@ -66,4 +66,9 @@ export enum ContractStatusPriorities {
 export enum OpalUserType {
     internal = "internal",
     external = "external"
+}
+
+export enum ExternalVendorUserRole {
+    Admin = "SourcingVendorAdmin",
+    Representative = "SourcingVendorUser"
 }

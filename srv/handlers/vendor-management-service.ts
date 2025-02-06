@@ -3,14 +3,32 @@ import { container } from "tsyringe";
 import { DestinationService } from "../integrations/destination-service";
 import { VendorService } from "../services/vendor-management-service";
 import { GenericErrorHandler } from "../exceptions/generic-error-handler";
+import { UserManagementHelperService } from "../services/user-management-service";
 
 export class VendorManagementService extends cds.ApplicationService {
     destService: DestinationService = container.resolve(DestinationService);
     vendorManagementService: VendorService = container.resolve(VendorService);
+    userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
     init() {
         this.on("READ", "VendorOverview", async (req, next) => {
             const results = await next();
             return this.vendorManagementService.addVendorOverviewStatuses(results);
+        });
+
+        this.after("CREATE", "Vendors", async (data, req) => {
+            return await this.vendorManagementService.onAfterVendorCreate(data, req);
+        });
+
+        this.after("UPDATE", "Vendors", async (data, req) => {
+            return await this.vendorManagementService.onAfterVendorCreate(data, req);
+        });
+
+        this.after("CREATE", "VendorUsers", async (data, req) => {
+            return await this.vendorManagementService.onAfterUserCreate(data, req);
+        });
+
+        this.before("UPDATE", "VendorUsers", async (req) => {
+            return await this.vendorManagementService.onBeforeUserUpdate(req);
         });
 
         this.before("CREATE", "Attachments", async (req) => {
@@ -44,7 +62,15 @@ export class VendorManagementService extends cds.ApplicationService {
 
         this.on("updateStatusesAndSendNotification", this.vendorManagementService.updateStatusesAndSendNotification);
 
-        this.on("fetchIASUsers", this.vendorManagementService.fetchAndUpdateIASUsers);
+        this.on("fetchIASUsers", this.userService.fetchAndUpdateIASUsers);
+
+        this.on("toggleUserStatus", async (req) => {
+            try {
+                return await UserManagementHelperService.toggleUserStatus(req?.data?.email, req?.data?.activate, req.user.id);
+            } catch (oError) {
+                await GenericErrorHandler.handleError(oError, req);
+            }
+        });
         return super.init();
     }
 }
