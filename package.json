@@ -1,4 +1,5 @@
 {
+    "$schema": "https://json.schemastore.org/package",
     "name": "esourcing",
     "version": "1.0.0",
     "description": "A simple CAP project.",
@@ -11,13 +12,13 @@
         "watch": "cds-tsx w",
         "lint": "eslint ./srv",
         "format": "prettier --write ./srv",
-        "deploy:dev": "cf target -o opaldev -s dev && mbt build && cf deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1",
+        "deploy:dev": "cf target -o opaldev -s dev && mbt build && cf bg-deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1 --skip-testing-phase",
         "cf-login": "cf login -a https://api.cf.ap20.hana.ondemand.com --sso",
-        "ssh-tunnel": "cf ssh esourcing-srv -L 20003:10.0.4.5:20003",
+        "ssh-tunnel": "cf ssh esourcing-srv -L localhost:8081:connectivityproxy.internal.cf.ap20.hana.ondemand.com:20003",
         "fetch:defaultEnv": "cf de esourcing-srv",
         "remote-debug:nodeKill": "cf ssh esourcing-srv",
         "remote-debug:start": "cf ssh -N -L 9229:127.0.0.1:9229 esourcing-srv",
-        "add:remote-ecc-service": "cds import sap-gateway.xml"
+        "add:remote-ecc-service": "cds import sap-gateway.edmx"
     },
     "lint-staged": {
         "srv/**/*.{ts,tsx}": [
@@ -32,7 +33,10 @@
         "@cap-js/hana": "^1",
         "@sap-cloud-sdk/connectivity": "^3.26.0",
         "@sap-cloud-sdk/http-client": "^3.26.0",
+        "@sap-cloud-sdk/resilience": "^3.26.0",
+        "@sap-cloud-sdk/util": "^3.26.0",
         "@sap/cds": "^8.7.1",
+        "@sap/cds-dk": "^8.7.1",
         "@sap/textbundle": "^5.3.0",
         "@sap/xsenv": "^5.4.0",
         "@sap/xssec": "^4.2.8",
@@ -60,7 +64,6 @@
         "@cap-js/sqlite": "^1",
         "@eslint/js": "^9.18.0",
         "@microsoft/microsoft-graph-types": "^2.40.0",
-        "@sap/cds-dk": "^8.7.1",
         "@sap/eslint-plugin-cds": "^3.1.2",
         "@types/cookie-parser": "^1.4.8",
         "@types/csurf": "^1.11.5",
@@ -95,16 +98,22 @@
                     "max": 1000
                 }
             },
-            "auth": "xsuaa",
-            "cloud-logging": true,
-            "destinations": true,
-            "connectivity": true,
+            "auth": {
+                "kind": "xsuaa"
+            },
+            "destination": {
+                "kind": "destination"
+            },
             "sap_gateway": {
                 "kind": "odata-v2",
                 "model": "srv/external/sap-gateway",
                 "credentials": {
                     "destination": "SAPGatewayBasicAuth",
                     "path": "/sap/opu/odata/SAP/ZSGS_ZM_ESOURCE_SRV"
+                },
+                "destinationOptions": {
+                    "selectionStrategy": "alwaysSubscriber",
+                    "useCache": true
                 }
             }
         },

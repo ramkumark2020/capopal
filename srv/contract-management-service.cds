@@ -9,11 +9,24 @@ service ContractManagementService {
   entity Vendors               as
     projection on db.Vendors {
       ID,
-      name
+      name,
+      abnNumber,
+      city,
+      country,
+      region
     };
 
   @readonly
   entity ContractTypeVH        as projection on db.ContractTypeVH;
+
+  @readonly
+  entity AssignedToTeamVH {
+    key code        : String;
+    key description : String;
+  };
+
+  @readonly
+  entity ContractHierarchyVH   as projection on db.ContractHierarchyVH;
 
   @readonly
   entity ContractsVH           as

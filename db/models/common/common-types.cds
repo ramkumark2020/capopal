@@ -14,6 +14,7 @@ type UserTypeLength         : String(25);
 type RoleID                 : String(50);
 type RoleName               : String(255);
 type DisplayName            : String(100);
+type FullName               : String(160);
 type FirstName              : String(80);
 type LastName               : String(80);
 type Email                  : String(255) @assert.format: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$';
@@ -108,7 +109,7 @@ type PrequalificationStatus : String enum {
 }
 
 @asset.range
-type ContractStatus         : String enum {
+type ContractStatus         : String(20) enum {
     Deleted            = 'Deleted';
     Expired            = 'Expired';
     Expiring           = 'Expiring';

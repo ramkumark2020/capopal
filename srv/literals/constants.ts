@@ -50,3 +50,9 @@ export abstract class OPALCONSTANTS {
     static readonly ADMIN = "Admin";
     static readonly REPRESENTATIVE = "Representative";
 }
+
+export abstract class IASUSERGROUPS {
+    static readonly SOURCING_MGR = { ID: "SourcingManager", DISPLAYNAME: "Sourcing Manager" };
+    static readonly LEGAL_TEAM = { ID: "SourcingLegalTeam", DISPLAYNAME: "Legal Team" };
+    static readonly SOURCING_TEAM = { ID: "SourcingTeam", DISPLAYNAME: "Sourcing Team" };
+}
