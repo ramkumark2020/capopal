@@ -57,6 +57,7 @@ entity Contracts : cuid, managed {
     insuranceDescription         : String(255)                       @title: 'Insurance Description';
     signOnBonus                  : Integer                           @title: 'Sign On Bonus';
     savings                      : Integer                           @title: 'Savings';
+    virtual assignedToTeam       : String;
     stakeholders                 : Association to many ContractStakeholders
                                        on stakeholders.contract = $self;
     reviewedContract             : Association to db.Attachments;
