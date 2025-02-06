@@ -126,6 +126,16 @@ view ContractTypeVH as
         and category = 'CONTRACTTYPE';
 
 @readonly
+view ContractHierarchyVH as
+    select from db.MasterData {
+        key code,
+            description
+    }
+    where
+            active   = true
+        and category = 'CONTRACTHIERARCHY';
+
+@readonly
 view ContractStatusVH as
     select from db.MasterData {
         key code,

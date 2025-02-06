@@ -16,6 +16,9 @@ service ContractManagementService {
   entity ContractTypeVH        as projection on db.ContractTypeVH;
 
   @readonly
+  entity ContractHierarchyVH   as projection on db.ContractHierarchyVH;
+
+  @readonly
   entity ContractsVH           as
     projection on db.Contracts {
       ID,
