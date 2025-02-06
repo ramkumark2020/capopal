@@ -5,9 +5,9 @@
 //     DELETE = "DELETE"
 // }
 
-export enum TimeZone {
-    AU = "SYDNEYTIMEZONE"
-}
+// export enum TimeZone {
+//     AU = "SYDNEYTIMEZONE"
+// }
 
 export enum AllowedMimeTypes {
     PDF = "application/pdf",

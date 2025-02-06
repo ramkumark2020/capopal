@@ -60,6 +60,7 @@ modules:
           forwardAuthToken: true
       - name: esourcing-auth
       - name: esourcing-destination
+      - name: esourcing-connectivity
     provides:
       - name: app-api
         properties:

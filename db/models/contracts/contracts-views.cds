@@ -10,15 +10,19 @@ using {opal.esourcing as db} from '../../schema';
 view DashboardContracts as
     select from db.Contracts {
         ID,
+        status,
         contractName,
         contractHierarchy,
         contractType,
         contractValue,
-        isConfidential,
-        isExtended,
         procurementCategory,
-        vendor.name as vendorName,
+        vendor.name as vendorName : db.VendorName @title: 'Vendor Name',
         vendor.ID   as vendorID,
         sites,
-        status
+        region,
+        businessUnit,
+        effectiveDate,
+        expirationDate,
+        contractTerm,
+        contractSize
     }
