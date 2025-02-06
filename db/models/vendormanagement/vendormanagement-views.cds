@@ -48,13 +48,18 @@ view VendorOverview as
 
 view SourcingManagers as
     select from db.Users as u {
-        key email,
+        *,
+        concat(
             concat(
-                u.firstName, u.lastName
-            ) as name : db.DisplayName,
-            u.parentId,
-            u.userType
-
+                u.firstName, ' '
+            ), u.lastName
+        ) as name : db.DisplayName,
+    }
+    excluding {
+        createdAt,
+        createdBy,
+        modifiedAt,
+        modifiedBy
     }
     where
         u.userType = 'Sourcing Manager';

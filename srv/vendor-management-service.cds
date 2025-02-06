@@ -73,11 +73,11 @@ service VendorManagementService {
   entity RebateReviewFrequencyVH     as projection on db.RebateReviewFrequencyVH;
   entity DeparmentStatusVH           as projection on db.DeparmentStatusVH;
   entity CertificationStatusVH       as projection on db.CertificationStatusVH;
-  entity SourcingManagerVH           as projection on db.SourcingManagerVH;
+  entity SourcingManagersVH          as projection on db.SourcingManagersVH;
   entity BusinessUnitManagerVH       as projection on db.BusinessUnitManagerVH;
   entity QuestionnaireTypeVH         as projection on db.QuestionnaireTypeVH;
   entity CountriesVH                 as projection on db.CountriesVH;
-  entity SourcingManager             as projection on db.SourcingManagers;
+  entity SourcingManagers            as projection on db.SourcingManagers;
 
   @readonly
   entity BTPIASUsers                 as projection on db.BTPIASUsers;
