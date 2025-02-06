@@ -15,6 +15,7 @@ service VendorManagementService {
       action unBlockVendor();
     };
 
+  entity Users                       as projection on db.Users;
   entity Attachments                 as projection on db.Attachments;
   entity VendorCertificateWithStatus as projection on db.VendorCertficatesStatus;
 
