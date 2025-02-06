@@ -1,0 +1,159 @@
+import { Users } from "#cds-models/ContractManagementService";
+import { BTPIASUsersGroup, IASUser } from "#cds-models/opal/esourcing";
+import cds, { Request } from "@sap/cds";
+import { GeneralHTTPException } from "../exceptions/custom-exceptions";
+import { GenericErrorHandler } from "../exceptions/generic-error-handler";
+import { I18n } from "../i18n/i18n";
+import { IdentityAuthentication } from "../integrations/ias-service";
+import { autoInjectable } from "tsyringe";
+import { IASGroupUsers } from "../types/common-types";
+import { ExternalVendorUserRole } from "../literals/enums";
+import { OPALCONSTANTS } from "../literals/constants";
+import { randomUUID } from "crypto";
+
+@autoInjectable()
+export class UserManagementHelperService {
+    /**
+     * Fetches users and their groups from the IAS system and updates the corresponding entries in the local database.
+     * This method handles both the retrieval of user data from an external identity service and the synchronization of that data with local database entities.
+     *
+     * Workflow:
+     * 1. Retrieves user and group data from the IAS system using the IdentityAuthentication.getUsers method.
+     * 2. Connects to the local database and accesses the relevant entities.
+     * 3. Performs an upsert operation for users and user groups, which inserts new entries and updates existing ones based on primary key constraints.
+     *
+     * @throws {Error} Throws an error if there is a problem connecting to the database or executing the database operations.
+     */
+    public async fetchAndUpdateIASUsers() {
+        const userAndGroup = await IdentityAuthentication.getUsers();
+        const db = await cds.connect.to("db");
+        const { BTPIASUsers, BTPIASUsersGroups } = db.entities("opal.esourcing");
+
+        if (userAndGroup != undefined) {
+            await cds.run(UPSERT.into(BTPIASUsers).entries(userAndGroup?.btpIASUsers));
+            await cds.run(UPSERT.into(BTPIASUsersGroups).entries(userAndGroup?.btpIASUsersGroups));
+        }
+
+        //Also update the email verified field of the Users table
+        const unverifiedUsers = await SELECT.from(Users).where({ emailVerified: false });
+        unverifiedUsers.forEach((user) => {
+            const found = userAndGroup?.btpIASUsers.find((value) => user.email == value.email);
+            user.emailVerified = found?.emailVerified;
+        });
+        await cds.run(UPSERT.into(Users).entries(unverifiedUsers));
+    }
+
+    /**
+     * Toggles the activation status of a user in the database and synchronizes this change with an external Identity Authentication Service.
+     *
+     * @param email The email address of the user whose status is to be toggled. This value is case-insensitive.
+     * @param activate A boolean indicating whether to activate (true) or deactivate (false) the user.
+     * @param loggedInUserID The user ID of the person performing the operation, used to prevent a user from deactivating themselves.
+     *
+     * @throws GeneralHTTPException Thrown if the input is invalid, the operation is unauthorized, or the user cannot be found.
+     *
+     * Workflow:
+     * 1. Validates input parameters for completeness and correctness.
+     * 2. Checks if the operation is self-targeted, which is disallowed.
+     * 3. Fetches the user's details from the database based on their email.
+     * 4. If the user exists, toggles their activation status in the database and synchronizes with the Identity Authentication Service.
+     *
+     * Note:
+     * - This operation requires that the user performing the action has the appropriate permissions to modify user statuses.
+     * - The email comparison is case-insensitive to ensure user-friendliness and prevent common errors.
+     */
+    public static async toggleUserStatus(email: string, activate: boolean, loggedInUserID: string) {
+        const targetUserName = email.toLocaleLowerCase();
+        const activation = activate;
+        if (!targetUserName || activation == null || activation === undefined) {
+            throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_BAD_REQUEST"), 400);
+        }
+        if (targetUserName === loggedInUserID) {
+            throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_UNAUTH_OPERATION"), 400);
+        }
+        const db = await cds.connect.to("db");
+        const { BTPIASUsers, Users } = db.entities("opal.esourcing");
+        const userData = await SELECT.one.from(BTPIASUsers).where({ email: email }).columns("ID", "email", "userType");
+        if (userData?.ID === undefined) throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_USER_NOT_FOUND", [email]), 400);
+        await IdentityAuthentication.toggleUserStatus(userData.ID, activation);
+        return await UPDATE(Users).where({ email: email }).set({ isActive: activation });
+    }
+
+    /**
+     * Creates one or more users in an external Identity Authentication Service based on a list of user data provided.
+     *
+     * @param vendorUsers An array of user entities to be created in IAS. If undefined, the method performs no action.
+     * @param req The request object, used for error handling context.
+     *
+     * Workflow:
+     * 1. Maps each vendor user entity into the IAS user format.
+     * 2. Depending on the number of users, calls a single user creation or a bulk user creation method in the Identity Authentication Service.
+     * 3. Handles any errors that occur during the IAS communication.
+     *
+     * Note:
+     * - This method is designed to be used with batch operations where multiple users might be created at once.
+     * - It provides robust error handling to manage partial failures or communication errors with the IAS.
+     */
+    public async createUsersInIAS(vendorUsers: Users | undefined, req: Request) {
+        const iasUsers: IASUser[] = [];
+        const iasUser: IASUser = {};
+        vendorUsers?.forEach(async (user) => {
+            iasUser.id = randomUUID();
+            iasUser.active = !!user.isActive;
+            iasUser.name = {
+                familyName: user.firstName,
+                givenName: user.lastName
+            };
+            iasUser.email = user.email;
+            iasUser.displayName = user.displayName;
+            iasUser.role = user.role == OPALCONSTANTS.ADMIN ? ExternalVendorUserRole.Admin : ExternalVendorUserRole.Representative;
+
+            iasUsers.push(iasUser);
+        });
+        try {
+            if (iasUsers.length == 1) {
+                const user = await IdentityAuthentication.createIASAccount(iasUsers[0]);
+                if (user) {
+                    const iasGroupUser: IASGroupUsers = {
+                        groupName: iasUsers[0].role ? iasUsers[0].role : "",
+                        userId: iasUsers[0].id ? iasUsers[0].id : ""
+                    };
+                    await IdentityAuthentication.addGroupsToUsers([iasGroupUser]);
+                    const btpIASUser = IdentityAuthentication.mapIASUserInfo(user);
+                    const db = await cds.connect.to("db");
+                    const { BTPIASUsers, BTPIASUsersGroups } = db.entities("opal.esourcing");
+                    await cds.run(UPSERT.into(BTPIASUsers).entries(btpIASUser));
+                    if (btpIASUser?.userGroup && btpIASUser?.userGroup?.length > 0) {
+                        const btpIASUserGroup: BTPIASUsersGroup[] = btpIASUser?.userGroup;
+                        await cds.run(UPSERT.into(BTPIASUsersGroups).entries(btpIASUserGroup));
+                    }
+                }
+            } else if (iasUsers.length > 1) {
+                await IdentityAuthentication.createIASUserInBulk(iasUsers);
+                const iasGroupUsers: IASGroupUsers[] = [];
+                iasUsers.forEach((iasUser) => {
+                    iasGroupUsers.push({
+                        groupName: iasUser.role ? iasUser.role : "",
+                        userId: iasUser.id ? iasUser.id : ""
+                    });
+                });
+                await IdentityAuthentication.addGroupsToUsers(iasGroupUsers);
+            }
+        } catch (oError) {
+            await GenericErrorHandler.handleError(oError, req);
+        }
+    }
+
+    public async toggleUserGroups(userId: string, groupToAdd: string, groupToRemove: string) {
+        const iasGroupUser: IASGroupUsers = {
+            groupName: groupToAdd,
+            userId: userId
+        };
+        await IdentityAuthentication.addGroupsToUsers([iasGroupUser]);
+        const iasGroupUserRemove: IASGroupUsers = {
+            groupName: groupToRemove,
+            userId: userId
+        };
+        await IdentityAuthentication.addGroupsToUsers([iasGroupUserRemove]);
+    }
+}

@@ -63,3 +63,21 @@ view SourcingManagers as
     }
     where
         u.userType = 'Sourcing Manager';
+
+view VendorUsers as
+    select from db.Users as u {
+        *,
+        concat(
+            concat(
+                u.firstName, ' '
+            ), u.lastName
+        ) as name : db.DisplayName,
+    }
+    excluding {
+        createdAt,
+        createdBy,
+        modifiedAt,
+        modifiedBy
+    }
+    where
+        u.userType = 'Vendor Users';

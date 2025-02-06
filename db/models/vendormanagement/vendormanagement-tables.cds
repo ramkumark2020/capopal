@@ -55,7 +55,7 @@ entity Vendors : cuid {
     @cds.autoexpose questionnaire :      Composition[1, * ] of VendorQuestionnaire
                                              on questionnaire.vendor = $self;
 
-    @cascade
+    @cds.autoexpose
     users                         :      Composition[1, * ] of db.Users
                                              on  users.parentId = ID
                                              and users.userType = 'Vendor Users';
