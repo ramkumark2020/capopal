@@ -44,6 +44,16 @@ export class VendorManagementService extends cds.ApplicationService {
             return await this.vendorManagementService.readAttachment(req);
         });
 
+        this.on("READ", "SitesVH", async (req) => {
+            const SAPGatewayService = await cds.connect.to("sap_gateway");
+            return await SAPGatewayService.run(req.query);
+        });
+
+        this.on("READ", "VendorsSAPVH", async (req) => {
+            const SAPGatewayService = await cds.connect.to("sap_gateway");
+            return await SAPGatewayService.run(req.query);
+        });
+
         this.on("blockVendor", async (req) => {
             try {
                 return await this.vendorManagementService.blockVendor(req?.params[0]);
@@ -71,6 +81,7 @@ export class VendorManagementService extends cds.ApplicationService {
                 await GenericErrorHandler.handleError(oError, req);
             }
         });
+
         return super.init();
     }
 }

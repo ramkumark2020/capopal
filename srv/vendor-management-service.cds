@@ -1,4 +1,5 @@
 using opal.esourcing as db from '../db/schema';
+using {sap_gateway as external} from './external/sap-gateway.csn';
 
 @(requires: ['authenticated-user'])
 @(path: 'vendor-management')
@@ -7,8 +8,10 @@ service VendorManagementService {
     projection on db.Vendors {
       *,
       questionnaire            : redirected to db.VendorQuestionnaire,
-      strategicSourcingManager : redirected to db.SourcingManagers,
-      users                    : redirected to db.VendorUsers
+      strategicSourcingManager : Composition[1, * ] of db.Users on strategicSourcingManager.parentId = ID
+                                 and                               strategicSourcingManager.userType = 'Sourcing Manager',
+      users                    : Composition[1, * ] of db.Users on users.parentId = ID
+                                 and                               users.userType = 'Vendor Users'
     }
     actions {
       action blockVendor();
@@ -97,6 +100,31 @@ service VendorManagementService {
       DepartmentName,
       DepartmentID
     };
+
+  @readonly
+  @cds.persistence.skip
+  entity SitesVH                     as
+    projection on external.PlantVH {
+      Plant     as code,
+      PlantDesc as description
+    };
+
+  @readonly
+  @cds.persistence.skip
+  entity VendorsSAPVH                as
+    projection on external.VendorVH {
+      Vendor      as vendorId,
+      VendorName  as vendorName,
+      PurchaseOrg as purchaseOrg,
+      ABN         as abnNumber,
+      Street      as street,
+      City        as city,
+      Region      as region,
+      PostCode    as postCode,
+      Country     as country
+
+    };
+
 
   action updateStatusesAndSendNotification();
   action fetchIASUsers();
