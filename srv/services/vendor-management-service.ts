@@ -1,12 +1,12 @@
-import AttachmentUtils from "../utils/attachment-utils";
-import { OPALCONSTANTS, SERVERMESSAGES } from "../literals/constants";
-import logger from "cf-nodejs-logging-support";
+import { Contracts, ContractStatusVH, User, Users, Vendor, VendorCertificateWithStatus, VendorOverview } from "#cds-models/VendorManagementService";
 import cds, { Request } from "@sap/cds";
+import logger from "cf-nodejs-logging-support";
 import { autoInjectable, container } from "tsyringe";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
-import { Contracts, ContractStatusVH, User, Users, Vendor, VendorCertificateWithStatus, VendorOverview } from "#cds-models/VendorManagementService";
+import { OPALCONSTANTS, SERVERMESSAGES } from "../literals/constants";
 import { CertificateStatusPriorities, ContractStatusPriorities, ExternalVendorUserRole } from "../literals/enums";
+import AttachmentUtils from "../utils/attachment-utils";
 import { UserManagementHelperService } from "./user-management-service";
 /**
  * A helper class for managing vendor-management handlers
@@ -269,8 +269,8 @@ export class VendorService {
         if (contracts.length > 0) {
             // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
             const lowestStatus = contracts.reduce((min, contract) => {
-                const currentPriority = this.getContractStatusPriority(contract.status);
-                const minPriority = this.getContractStatusPriority(min.status);
+                const currentPriority = this.getContractStatusPriority(contract.status?.code);
+                const minPriority = this.getContractStatusPriority(min.status?.code);
                 return currentPriority < minPriority ? contract : min;
             }, contracts[0]);
             return lowestStatus.status;
