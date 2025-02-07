@@ -9,19 +9,19 @@ using {opal.esourcing as db} from '../../schema';
 
 entity Contracts : cuid, managed {
     vendor                       : Association to db.Vendors not null;
-    status                       : db.ContractStatus default 'DRAFT' @title: 'Contract Status';
-    contractName                 : String(255)                       @title: 'Contract Name';
-    effectiveDate                : DateTime                          @title: 'Effective Date';
-    expirationDate               : DateTime                          @title: 'Expiration Date';
-    isConfidential               : Boolean                           @title: 'Is Confidential';
-    isExtended                   : Boolean default false             @title: 'Is Extended';
-    extendedOn                   : DateTime                          @title: 'Extended On';
+    status                       : Association to db.ContractStatusVH;
+    contractName                 : String(255)           @title: 'Contract Name';
+    effectiveDate                : DateTime              @title: 'Effective Date';
+    expirationDate               : DateTime              @title: 'Expiration Date';
+    isConfidential               : Boolean               @title: 'Is Confidential';
+    isExtended                   : Boolean default false @title: 'Is Extended';
+    extendedOn                   : DateTime              @title: 'Extended On';
     contractValue                : db.DollarValue;
-    contractTerm                 : Integer                           @title: 'Contract Term';
+    contractTerm                 : Integer               @title: 'Contract Term';
     copyFrom                     : Association to Contracts;
-    contractType                 : db.Code                           @title: 'Contract Type';
-    contractHierarchy            : db.Code                           @title: 'Contract Hierarchy';
-    procurementCategory          : db.Code                           @title: 'Procurement Category';
+    contractType                 : Association to db.ContactTypeVH;
+    contractHierarchy            : Association to db.ContractHierarchyVH;
+    procurementCategory          : Association to db.ProcurementCategoryVH;
     sites                        : Association to many ContractSites
                                        on sites.contract = $self;
 
@@ -30,33 +30,33 @@ entity Contracts : cuid, managed {
                                        on businessUnits.contract = $self;
     regions                      : Association to many ContractRegions
                                        on regions.parent = $self;
-    contractSize                 : db.Code                           @title: 'Contract Size';
-    briefDescription             : String(100)                       @title: 'Brief Description';
-    lawyerReview                 : Association to db.Users           @title: 'Lawyer Review';
-    isOpalPrecedent              : Boolean                           @title: 'Opal Precedent';
-    isDepartureFromOpalPrecedent : Boolean                           @title: 'Departure From Opal Precedent';
-    isPriceReview                : Boolean                           @title: 'Price Review';
-    priceReviewFrequency         : String(25)                        @title: 'Price Review Frequency';
-    priceReveiwMechanism         : String(25)                        @title: 'Price Review Mechanism';
-    maxPotentialLiability        : String(25)                        @title: 'Max Potential Liability';
-    isStandardIndemnityClause    : Boolean                           @title: 'Standard Indemnity Clause';
-    isCompetitiveClause          : Boolean                           @title: 'Competitive Clause';
-    isConsequentialLossExclude   : Boolean                           @title: 'Consequential Loss Exclude';
+    contractSize                 : Association to db.ContractSizeVH;
+    briefDescription             : String(100)           @title: 'Brief Description';
+    lawyerReview                 : Association to db.Users;
+    isOpalPrecedent              : Boolean               @title: 'Opal Precedent';
+    isDepartureFromOpalPrecedent : Boolean               @title: 'Departure From Opal Precedent';
+    isPriceReview                : Boolean               @title: 'Price Review';
+    priceReviewFrequency         : String(25)            @title: 'Price Review Frequency';
+    priceReveiwMechanism         : String(25)            @title: 'Price Review Mechanism';
+    maxPotentialLiability        : String(25)            @title: 'Max Potential Liability';
+    isStandardIndemnityClause    : Boolean               @title: 'Standard Indemnity Clause';
+    isCompetitiveClause          : Boolean               @title: 'Competitive Clause';
+    isConsequentialLossExclude   : Boolean               @title: 'Consequential Loss Exclude';
     consequentialLosssParties    : Association to many ContractWhichParties
                                        on consequentialLosssParties.parent = $self;
-    isBindingContract            : Boolean                           @title: 'Is Binding Contract';
-    isForceMajeure               : Boolean                           @title: 'Force Majeure';
-    isIntellectualProperty       : Boolean                           @title: 'Intellectual Property';
-    isExtensionOrRenewalClause   : Boolean                           @title: 'Extension Or Renewal Clause';
-    clauseDuration               : String(25)                        @title: 'Clause Duration';
-    isExclusiveContract          : Boolean                           @title: 'Exclusive Contract';
-    isRebate                     : Boolean                           @title: 'Rebate';
-    rebateFrequency              : String(25)                        @title: 'Rebate Frequency';
-    firstRebateDate              : Date                              @title: 'First Rebate Date';
-    isNonStandardInsuranceReq    : Boolean                           @title: 'Non Standard Insurance Requried';
-    insuranceDescription         : String(255)                       @title: 'Insurance Description';
-    signOnBonus                  : Integer                           @title: 'Sign On Bonus';
-    savings                      : Integer                           @title: 'Savings';
+    isBindingContract            : Boolean               @title: 'Is Binding Contract';
+    isForceMajeure               : Boolean               @title: 'Force Majeure';
+    isIntellectualProperty       : Boolean               @title: 'Intellectual Property';
+    isExtensionOrRenewalClause   : Boolean               @title: 'Extension Or Renewal Clause';
+    clauseDuration               : String(25)            @title: 'Clause Duration';
+    isExclusiveContract          : Boolean               @title: 'Exclusive Contract';
+    isRebate                     : Boolean               @title: 'Rebate';
+    rebateFrequency              : String(25)            @title: 'Rebate Frequency';
+    firstRebateDate              : Date                  @title: 'First Rebate Date';
+    isNonStandardInsuranceReq    : Boolean               @title: 'Non Standard Insurance Requried';
+    insuranceDescription         : String(255)           @title: 'Insurance Description';
+    signOnBonus                  : Integer               @title: 'Sign On Bonus';
+    savings                      : Integer               @title: 'Savings';
     virtual assignedToTeam       : String;
     stakeholders                 : Association to many ContractStakeholders
                                        on stakeholders.contract = $self;
@@ -73,14 +73,16 @@ entity ContractSites : managed {
 
 entity ContractBusinessUnits : managed {
     key contract    : Association to Contracts;
-    key code        : db.Code     @title: 'Business Unit Code';
-        description : String(255) @title: 'Business Unit';
+    key code        : db.Code                        @title: 'Business Unit Code';
+        description : Association to one db.BusinessUnitVH
+                          on description.code = code @title: 'Business Unit';
 }
 
 entity ContractRegions : managed {
     key parent      : Association to Contracts;
-    key code        : db.Code;
-        description : String(255);
+    key code        : db.Code                        @title: 'Region Code';
+        description : Association to one db.RegionVH
+                          on description.code = code @title: 'Region';
 }
 
 entity ContractWhichParties : managed {

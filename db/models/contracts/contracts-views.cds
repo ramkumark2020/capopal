@@ -5,15 +5,20 @@ using {opal.esourcing as db} from '../../schema';
 view DashboardContracts as
     select from db.Contracts {
         ID,
-        status,
+        status.code                     as status,
+        status.description              as statusDescription,
         contractName,
-        contractHierarchy,
-        contractType,
-        contractSize,
+        contractHierarchy.code          as contractHierarchy,
+        contractHierarchy.description   as contractHierarchyDescription,
+        contractType.code               as contractType,
+        contractType.description        as contractTypeDescription,
+        contractSize.code               as contractSize,
+        contractSize.description        as contractSizeDescription,
         contractValue,
-        procurementCategory,
-        vendor.name as vendorName     : db.VendorName @title: 'Vendor Name',
-        vendor.ID   as vendorID,
+        procurementCategory.code        as procurementCategory,
+        procurementCategory.description as procurementCategoryDescription,
+        vendor.name                     as vendorName     : db.VendorName @title: 'Vendor Name',
+        vendor.ID                       as vendorID,
         sites,
         regions,
         businessUnits,
@@ -22,17 +27,15 @@ view DashboardContracts as
         contractTerm,
         case
             when
-                status              = 'PENDINGAPPROVAL'
+                status.code         = 'PENDINGAPPROVAL'
                 and isOpalPrecedent = true
             then
                 'SourcingLegalTeam'
             when
-                status = 'PENDINGAPPROVAL'
+                status.code = 'PENDINGAPPROVAL'
             then
                 'SourcingManager'
             else
                 'SourcingTeam'
-        end         as assignedToTeam : String
-
-
+        end                             as assignedToTeam : String,
     }
