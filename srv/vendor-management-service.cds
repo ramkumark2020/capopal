@@ -1,8 +1,8 @@
 using opal.esourcing as db from '../db/schema';
 using {sap_gateway as external} from './external/sap-gateway.csn';
 
-@(requires: ['authenticated-user'])
-@(path: 'vendor-management')
+// @(requires: ['authenticated-user'])
+// @(path: 'vendor-management')
 service VendorManagementService {
   entity Vendors                     as
     projection on db.Vendors {
@@ -84,10 +84,6 @@ service VendorManagementService {
   entity BusinessUnitManagerVH       as projection on db.BusinessUnitManagerVH;
   entity QuestionnaireTypeVH         as projection on db.QuestionnaireTypeVH;
   entity CountriesVH                 as projection on db.CountriesVH;
-  entity SourcingManagers            as projection on db.SourcingManagers;
-
-  @cds.redirection.target
-  entity VendorUsers                 as projection on db.VendorUsers;
 
   @readonly
   entity BTPIASUsers                 as projection on db.BTPIASUsers;
@@ -129,6 +125,7 @@ service VendorManagementService {
   action updateStatusesAndSendNotification();
   action fetchIASUsers();
   action toggleUserStatus(activate : Boolean, email : String);
+  action sendEmail(email : String)
 }
 
 @(path: 'job-scheduler')

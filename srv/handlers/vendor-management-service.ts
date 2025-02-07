@@ -4,11 +4,14 @@ import { DestinationService } from "../integrations/destination-service";
 import { VendorService } from "../services/vendor-management-service";
 import { GenericErrorHandler } from "../exceptions/generic-error-handler";
 import { UserManagementHelperService } from "../services/user-management-service";
+import { UserTypes } from "../literals/enums";
+import { GraphService } from "../integrations/graph-service";
 
 export class VendorManagementService extends cds.ApplicationService {
     destService: DestinationService = container.resolve(DestinationService);
     vendorManagementService: VendorService = container.resolve(VendorService);
     userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    graphService: GraphService = container.resolve(GraphService);
     init() {
         this.on("READ", "VendorOverview", async (req, next) => {
             const results = await next();
@@ -23,8 +26,11 @@ export class VendorManagementService extends cds.ApplicationService {
             return await this.vendorManagementService.onAfterVendorCreate(data, req);
         });
 
-        this.after("CREATE", "VendorUsers", async (data, req) => {
-            return await this.vendorManagementService.onAfterUserCreate(data, req);
+        this.before("CREATE", "Users", async (req) => {
+            const { data } = req;
+            if (data.userType == UserTypes.VendorUsers) {
+                return await this.vendorManagementService.onBeforeUserCreate(data, req);
+            }
         });
 
         this.before("UPDATE", "VendorUsers", async (req) => {
@@ -77,6 +83,14 @@ export class VendorManagementService extends cds.ApplicationService {
         this.on("toggleUserStatus", async (req) => {
             try {
                 return await UserManagementHelperService.toggleUserStatus(req?.data?.email, req?.data?.activate, req.user.id);
+            } catch (oError) {
+                await GenericErrorHandler.handleError(oError, req);
+            }
+        });
+
+        this.on("sendEmail", async (req) => {
+            try {
+                return await this.graphService.sendEmail();
             } catch (oError) {
                 await GenericErrorHandler.handleError(oError, req);
             }
