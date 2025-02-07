@@ -54,6 +54,8 @@ view SourcingManagers as
                 u.firstName, ' '
             ), u.lastName
         ) as name : db.DisplayName,
+        u.firstName,
+        u.lastName
     }
     excluding {
         createdAt,
