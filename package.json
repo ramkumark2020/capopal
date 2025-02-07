@@ -109,11 +109,9 @@
                 "model": "srv/external/sap-gateway",
                 "credentials": {
                     "destination": "SAPGatewayBasicAuth",
-                    "path": "/sap/opu/odata/SAP/ZSGS_ZM_ESOURCE_SRV"
-                },
-                "destinationOptions": {
-                    "selectionStrategy": "alwaysSubscriber",
-                    "useCache": true
+                    "path": "/sap/opu/odata/SAP/ZSGS_ZM_ESOURCE_SRV",
+                    "requestTimeout": 80000,
+                    "forwardAuthToken": true
                 }
             }
         },
