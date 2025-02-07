@@ -1,12 +1,11 @@
 import { Users } from "#cds-models/ContractManagementService";
 import { BTPIASUsersGroup, IASUser } from "#cds-models/opal/esourcing";
-import cds, { Request } from "@sap/cds";
+import cds from "@sap/cds";
 import { GeneralHTTPException } from "../exceptions/custom-exceptions";
-import { GenericErrorHandler } from "../exceptions/generic-error-handler";
 import { I18n } from "../i18n/i18n";
 import { IdentityAuthentication } from "../integrations/ias-service";
 import { autoInjectable } from "tsyringe";
-import { IASGroupUsers } from "../types/common-types";
+import { IASGroupUsers, MyError } from "../types/common-types";
 import { ExternalVendorUserRole } from "../literals/enums";
 import { OPALCONSTANTS } from "../literals/constants";
 import { randomUUID } from "crypto";
@@ -94,7 +93,7 @@ export class UserManagementHelperService {
      * - This method is designed to be used with batch operations where multiple users might be created at once.
      * - It provides robust error handling to manage partial failures or communication errors with the IAS.
      */
-    public async createUsersInIAS(vendorUsers: Users | undefined, req: Request) {
+    public async createUsersInIAS(vendorUsers: Users | undefined) {
         const iasUsers: IASUser[] = [];
         const iasUser: IASUser = {};
         vendorUsers?.forEach(async (user) => {
@@ -139,8 +138,9 @@ export class UserManagementHelperService {
                 });
                 await IdentityAuthentication.addGroupsToUsers(iasGroupUsers);
             }
-        } catch (oError) {
-            await GenericErrorHandler.handleError(oError, req);
+        } catch (error) {
+            const e = error as MyError;
+            throw new Error(e.response.data.detail);
         }
     }
 

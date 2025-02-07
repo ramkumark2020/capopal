@@ -5,7 +5,7 @@ import cds, { Request } from "@sap/cds";
 import { autoInjectable, container } from "tsyringe";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
-import { Contracts, ContractStatusVH, Vendor, VendorCertificateWithStatus, VendorOverview } from "#cds-models/VendorManagementService";
+import { Contracts, ContractStatusVH, User, Users, Vendor, VendorCertificateWithStatus, VendorOverview } from "#cds-models/VendorManagementService";
 import { CertificateStatusPriorities, ContractStatusPriorities, ExternalVendorUserRole } from "../literals/enums";
 import { UserManagementHelperService } from "./user-management-service";
 /**
@@ -25,7 +25,12 @@ export class VendorService {
      */
     public async onAfterVendorCreate(data: Vendor, req: Request) {
         if (data.users && data.users?.length > 0) {
-            this.userService.createUsersInIAS(data.users, req);
+            try {
+                await this.userService.createUsersInIAS(data.users);
+            } catch (error) {
+                const e = error as string;
+                req.reject(400, e);
+            }
         }
     }
 
@@ -37,8 +42,24 @@ export class VendorService {
      * @param req The request object, providing context and error handling capabilities.
      *
      */
-    public async onAfterUserCreate(data: Vendor, req: Request) {
-        this.userService.createUsersInIAS(data.users, req);
+    public async onBeforeUserCreate(data: User, req: Request) {
+        //Check if the user is already exist in BTP table it means user is already exist in ias.
+        const db = await cds.connect.to("db");
+        const { BTPIASUsers } = db.entities("opal.esourcing");
+
+        const btpIASUser = await SELECT.one.from(BTPIASUsers).where({ email: data.email });
+        if (btpIASUser) {
+            return;
+        } else {
+            const user: Users = [];
+            user.push(data);
+            try {
+                await this.userService.createUsersInIAS(user);
+            } catch (error) {
+                const e = error as string;
+                req.reject(400, e);
+            }
+        }
     }
 
     /**

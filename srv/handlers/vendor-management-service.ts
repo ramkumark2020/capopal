@@ -4,6 +4,7 @@ import { DestinationService } from "../integrations/destination-service";
 import { VendorService } from "../services/vendor-management-service";
 import { GenericErrorHandler } from "../exceptions/generic-error-handler";
 import { UserManagementHelperService } from "../services/user-management-service";
+import { UserTypes } from "../literals/enums";
 
 export class VendorManagementService extends cds.ApplicationService {
     destService: DestinationService = container.resolve(DestinationService);
@@ -23,8 +24,11 @@ export class VendorManagementService extends cds.ApplicationService {
             return await this.vendorManagementService.onAfterVendorCreate(data, req);
         });
 
-        this.after("CREATE", "VendorUsers", async (data, req) => {
-            return await this.vendorManagementService.onAfterUserCreate(data, req);
+        this.before("CREATE", "Users", async (req) => {
+            const { data } = req;
+            if (data.userType == UserTypes.VendorUsers) {
+                return await this.vendorManagementService.onBeforeUserCreate(data, req);
+            }
         });
 
         this.before("UPDATE", "VendorUsers", async (req) => {
@@ -42,6 +46,16 @@ export class VendorManagementService extends cds.ApplicationService {
         this.on("READ", "Attachments", async (req, next) => {
             if (!req.data.ID) return await next();
             return await this.vendorManagementService.readAttachment(req);
+        });
+
+        this.on("READ", "SitesVH", async (req) => {
+            const SAPGatewayService = await cds.connect.to("sap_gateway");
+            return await SAPGatewayService.run(req.query);
+        });
+
+        this.on("READ", "VendorsSAPVH", async (req) => {
+            const SAPGatewayService = await cds.connect.to("sap_gateway");
+            return await SAPGatewayService.run(req.query);
         });
 
         this.on("blockVendor", async (req) => {
@@ -71,6 +85,7 @@ export class VendorManagementService extends cds.ApplicationService {
                 await GenericErrorHandler.handleError(oError, req);
             }
         });
+
         return super.init();
     }
 }

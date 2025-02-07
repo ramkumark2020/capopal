@@ -10,7 +10,9 @@ view SourcingManagersVH as
                     Users.firstName, ' '
                 ), Users.lastName
             ) as name : db.DisplayName,
-        key Users.email
+        key Users.email,
+            Users.firstName,
+            Users.lastName
     }
     where
         Users.userGroup.groupName = 'Sourcing Manager';
