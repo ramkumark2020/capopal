@@ -47,8 +47,8 @@ export abstract class SERVERMESSAGES {
 }
 export abstract class OPALCONSTANTS {
     static readonly EMAIL = "opalanz.com";
-    static readonly ADMIN = "Admin";
-    static readonly REPRESENTATIVE = "Representative";
+    static readonly ADMIN = "ADMIN";
+    static readonly REPRESENTATIVE = "REPRESENTATIVE";
 }
 
 export abstract class IASUSERGROUPS {
