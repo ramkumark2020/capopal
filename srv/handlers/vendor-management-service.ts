@@ -5,11 +5,13 @@ import { VendorService } from "../services/vendor-management-service";
 import { GenericErrorHandler } from "../exceptions/generic-error-handler";
 import { UserManagementHelperService } from "../services/user-management-service";
 import { UserTypes } from "../literals/enums";
+import { GraphService } from "../integrations/graph-service";
 
 export class VendorManagementService extends cds.ApplicationService {
     destService: DestinationService = container.resolve(DestinationService);
     vendorManagementService: VendorService = container.resolve(VendorService);
     userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    graphService: GraphService = container.resolve(GraphService);
     init() {
         this.on("READ", "VendorOverview", async (req, next) => {
             const results = await next();
@@ -81,6 +83,14 @@ export class VendorManagementService extends cds.ApplicationService {
         this.on("toggleUserStatus", async (req) => {
             try {
                 return await UserManagementHelperService.toggleUserStatus(req?.data?.email, req?.data?.activate, req.user.id);
+            } catch (oError) {
+                await GenericErrorHandler.handleError(oError, req);
+            }
+        });
+
+        this.on("sendEmail", async (req) => {
+            try {
+                return await this.graphService.sendEmail();
             } catch (oError) {
                 await GenericErrorHandler.handleError(oError, req);
             }
