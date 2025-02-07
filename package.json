@@ -31,6 +31,7 @@
     "dependencies": {
         "@cap-js-community/odata-v2-adapter": "^1.14.0",
         "@cap-js/hana": "^1",
+        "@microsoft/microsoft-graph-client": "^3.0.7",
         "@sap-cloud-sdk/connectivity": "^3.26.0",
         "@sap-cloud-sdk/http-client": "^3.26.0",
         "@sap-cloud-sdk/resilience": "^3.26.0",
@@ -48,6 +49,7 @@
         "express": "^4",
         "helmet": "^8.0.0",
         "i": "^0.3.7",
+        "isomorphic-fetch": "^3.0.0",
         "moment": "^2.30.1",
         "morgan": "^1.10.0",
         "npm": "^11.0.0",
@@ -109,11 +111,9 @@
                 "model": "srv/external/sap-gateway",
                 "credentials": {
                     "destination": "SAPGatewayBasicAuth",
-                    "path": "/sap/opu/odata/SAP/ZSGS_ZM_ESOURCE_SRV"
-                },
-                "destinationOptions": {
-                    "selectionStrategy": "alwaysSubscriber",
-                    "useCache": true
+                    "path": "/sap/opu/odata/SAP/ZSGS_ZM_ESOURCE_SRV",
+                    "requestTimeout": 80000,
+                    "forwardAuthToken": true
                 }
             }
         },

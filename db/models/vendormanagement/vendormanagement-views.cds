@@ -68,12 +68,7 @@ view SourcingManagers as
 
 view VendorUsers as
     select from db.Users as u {
-        *,
-        concat(
-            concat(
-                u.firstName, ' '
-            ), u.lastName
-        ) as name : db.DisplayName,
+        *
     }
     excluding {
         createdAt,

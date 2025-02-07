@@ -34,6 +34,7 @@ type Description            : String(100);
 aspect UserDetails {
     role          : String(100);
     email         : Email;
+    name          : DisplayName;
     firstName     : FirstName;
     lastName      : LastName;
     displayName   : DisplayName;
