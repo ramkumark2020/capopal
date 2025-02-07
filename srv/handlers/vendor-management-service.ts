@@ -4,6 +4,7 @@ import { DestinationService } from "../integrations/destination-service";
 import { VendorService } from "../services/vendor-management-service";
 import { GenericErrorHandler } from "../exceptions/generic-error-handler";
 import { UserManagementHelperService } from "../services/user-management-service";
+import { UserTypes } from "../literals/enums";
 
 export class VendorManagementService extends cds.ApplicationService {
     destService: DestinationService = container.resolve(DestinationService);
@@ -23,8 +24,11 @@ export class VendorManagementService extends cds.ApplicationService {
             return await this.vendorManagementService.onAfterVendorCreate(data, req);
         });
 
-        this.after("CREATE", "VendorUsers", async (data, req) => {
-            return await this.vendorManagementService.onAfterUserCreate(data, req);
+        this.before("CREATE", "Users", async (req) => {
+            const { data } = req;
+            if (data.userType == UserTypes.VendorUsers) {
+                return await this.vendorManagementService.onBeforeUserCreate(data, req);
+            }
         });
 
         this.before("UPDATE", "VendorUsers", async (req) => {

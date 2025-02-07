@@ -182,4 +182,9 @@ export type UserEmails = UserEmail;
 export type MyError = {
     code?: string;
     message?: string;
+    response: {
+        data: {
+            detail: string;
+        };
+    };
 };

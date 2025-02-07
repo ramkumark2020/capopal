@@ -72,3 +72,10 @@ export enum ExternalVendorUserRole {
     Admin = "SourcingVendorAdmin",
     Representative = "SourcingVendorUser"
 }
+
+export enum UserTypes {
+    SourcingManager = "Sourcing Manager",
+    Lawyer = "Lawyer",
+    VendorUsers = "Vendor Users",
+    VendorAdmin = "Vendor Admin"
+}
