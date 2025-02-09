@@ -2,7 +2,7 @@ namespace opal.esourcing;
 
 using {opal.esourcing as db} from '../../schema';
 
-view DashboardContracts as
+view ContractsOverview as
     select from db.Contracts {
         ID,
         status.code                     as status,
