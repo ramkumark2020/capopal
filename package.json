@@ -30,6 +30,7 @@
         ]
     },
     "dependencies": {
+        "@azure/identity": "^4.6.0",
         "@cap-js-community/odata-v2-adapter": "^1.14.0",
         "@cap-js/hana": "^1",
         "@microsoft/microsoft-graph-client": "^3.0.7",

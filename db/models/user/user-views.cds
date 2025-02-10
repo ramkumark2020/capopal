@@ -5,10 +5,14 @@ using {opal.esourcing as db} from '../../schema';
 @readonly
 view SourcingManagersVH as
     select from db.BTPIASUsers as Users {
+            concat(
+                concat(
+                    Users.firstName, ' '
+                ), Users.lastName
+            ) as name : db.DisplayName,
         key Users.email,
             Users.firstName,
-            Users.lastName,
-            Users.name
+            Users.lastName
     }
     where
         Users.userGroup.groupName = 'Sourcing Manager';
