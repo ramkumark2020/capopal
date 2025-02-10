@@ -13,7 +13,7 @@ service ContractManagementService {
       abnNumber,
       city,
       country,
-      region
+      regions
     };
 
   @readonly

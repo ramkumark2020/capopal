@@ -7,11 +7,11 @@ service VendorManagementService {
   entity Vendors                     as
     projection on db.Vendors {
       *,
-      questionnaire            : redirected to db.VendorQuestionnaire,
-      strategicSourcingManager : Composition[1, * ] of db.Users on strategicSourcingManager.parentId = ID
-                                 and                               strategicSourcingManager.userType = 'Sourcing Manager',
-      users                    : Composition[1, * ] of db.Users on users.parentId = ID
-                                 and                               users.userType = 'Vendor Users'
+      questionnaires            : redirected to db.VendorQuestionnaire,
+      strategicSourcingManagers : Composition[1, * ] of db.Users on strategicSourcingManagers.parentId = ID
+                                  and                               strategicSourcingManagers.userType = 'Sourcing Manager',
+      users                     : Composition[1, * ] of db.Users on users.parentId = ID
+                                  and                               users.userType = 'Vendor Users'
     }
     actions {
       action blockVendor();
@@ -51,9 +51,9 @@ service VendorManagementService {
   entity VendorOverview              as
     projection on db.VendorOverview {
       *,
-      questionnaire            : redirected to db.VendorQuestionnaire,
-      strategicSourcingManager : redirected to db.SourcingManagers,
-      users                    : redirected to db.VendorUsers
+      questionnaires            : redirected to db.VendorQuestionnaire,
+      strategicSourcingManagers : redirected to db.SourcingManagers,
+      users                     : redirected to db.VendorUsers
     }
     excluding {
       createdAt,
@@ -91,11 +91,14 @@ service VendorManagementService {
   @cds.redirection.target
   entity StatesVH                    as projection on db.StatesVH;
 
+  @cds.redirection.target
   entity DepartmentsVH               as
     projection on db.QuestionnaireDepartments {
-      DepartmentName,
-      DepartmentID
-    };
+      departmentName,
+      departmentId
+    }
+    where
+      isActualDepartment = true;
 
   @readonly
   @cds.persistence.skip
@@ -121,7 +124,15 @@ service VendorManagementService {
 
     };
 
+  entity QuestionnaireDepartments    as
+    projection on db.QuestionnaireDepartments {
+      *,
+      template.templateName
+    };
 
+  entity QuestionnaireSections       as projection on db.QuestionnaireSections;
+  entity QuestionnaireQuestions      as projection on db.QuestionnaireQuestions;
+  entity QuestionnaireView           as projection on db.QuestionnaireView;
   action updateStatusesAndSendNotification();
   action fetchIASUsers();
   action toggleUserStatus(activate : Boolean, email : String);
