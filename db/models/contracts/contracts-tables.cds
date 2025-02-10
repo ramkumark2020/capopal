@@ -22,13 +22,11 @@ entity Contracts : cuid, managed {
     contractType                 : Association to db.ContactTypeVH;
     contractHierarchy            : Association to db.ContractHierarchyVH;
     procurementCategory          : Association to db.ProcurementCategoryVH;
-    sites                        : Association to many ContractSites
+    sites                        : Composition[1, * ] of ContractSites
                                        on sites.contract = $self;
-
-
-    businessUnits                : Association to many ContractBusinessUnits
+    businessUnits                : Composition[1, * ] of ContractBusinessUnits
                                        on businessUnits.contract = $self;
-    regions                      : Association to many ContractRegions
+    regions                      : Composition[1, * ] of ContractRegions
                                        on regions.parent = $self;
     contractSize                 : Association to db.ContractSizeVH;
     briefDescription             : String(100)           @title: 'Brief Description';
@@ -42,7 +40,7 @@ entity Contracts : cuid, managed {
     isStandardIndemnityClause    : Boolean               @title: 'Standard Indemnity Clause';
     isCompetitiveClause          : Boolean               @title: 'Competitive Clause';
     isConsequentialLossExclude   : Boolean               @title: 'Consequential Loss Exclude';
-    consequentialLosssParties    : Association to many ContractWhichParties
+    consequentialLosssParties    : Composition of many ContractWhichParties
                                        on consequentialLosssParties.parent = $self;
     isBindingContract            : Boolean               @title: 'Is Binding Contract';
     isForceMajeure               : Boolean               @title: 'Force Majeure';
@@ -73,16 +71,16 @@ entity ContractSites : managed {
 
 entity ContractBusinessUnits : managed {
     key contract    : Association to Contracts;
-    key code        : db.Code                        @title: 'Business Unit Code';
+    key code        : db.Code @title: 'Business Unit Code';
         description : Association to one db.BusinessUnitVH
-                          on description.code = code @title: 'Business Unit';
+                          on description.code = code;
 }
 
 entity ContractRegions : managed {
     key parent      : Association to Contracts;
-    key code        : db.Code                        @title: 'Region Code';
+    key code        : db.Code @title: 'Region Code';
         description : Association to one db.RegionVH
-                          on description.code = code @title: 'Region';
+                          on description.code = code;
 }
 
 entity ContractWhichParties : managed {

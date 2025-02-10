@@ -45,7 +45,7 @@ service ContractManagementService {
   entity RegionVH              as projection on db.RegionVH;
 
   @readonly
-  entity DashboardContracts    as projection on db.DashboardContracts;
+  entity ContractsOverview     as projection on db.ContractsOverview;
 
   @readonly
   @cds.persistence.skip
