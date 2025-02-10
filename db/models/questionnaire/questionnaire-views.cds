@@ -13,6 +13,18 @@ view QuestionnaireView as
     left outer join db.QuestionnaireQuestions as question
         on section.sectionId = question.section.sectionId
     {
+        key template.ID,
+            template.templateName,
+            department.departmentName,
+            department.departmentId,
+            section.sectionId,
+            section.sectionName,
+        key question.questionId,
+            question.questionText,
+    }
+    where
+        template.isActive = true
+    group by
         template.ID,
         template.templateName,
         department.departmentName,
@@ -21,15 +33,6 @@ view QuestionnaireView as
         section.sectionName,
         question.questionId,
         question.questionText,
-        question.formattedText,
-        question.certificateType,
-        question.fieldType,
-        question.isMandatory,
-        question.visibleCondition,
-        question.visibleOnQuestion
-
-    }
-    where
-        template.isActive = true
+        question.displayOrder
     order by
         question.displayOrder asc;

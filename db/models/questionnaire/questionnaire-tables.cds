@@ -14,12 +14,13 @@ entity QuestionnaireTemplates : cuid {
 }
 
 entity QuestionnaireDepartments {
-    key departmentId   : String;
-        departmentName : String;
-        displayOrder   : Integer;
-        template       : Association to QuestionnaireTemplates;
-        sections       : Composition[1, * ] of QuestionnaireSections
-                             on sections.department = $self;
+    key departmentId       : String;
+        departmentName     : String;
+        isActualDepartment : Boolean default false;
+        displayOrder       : Integer;
+        template           : Association to QuestionnaireTemplates;
+        sections           : Composition[1, * ] of QuestionnaireSections
+                                 on sections.department = $self;
 }
 
 entity QuestionnaireSections {
