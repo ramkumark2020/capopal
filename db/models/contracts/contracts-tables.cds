@@ -22,11 +22,11 @@ entity Contracts : cuid, managed {
     contractType                 : Association to db.ContactTypeVH;
     contractHierarchy            : Association to db.ContractHierarchyVH;
     procurementCategory          : Association to db.ProcurementCategoryVH;
-    sites                        : Association to many ContractSites
+    sites                        : Composition[1, * ] of ContractSites
                                        on sites.contract = $self;
-    businessUnits                : Composition of many ContractBusinessUnits
+    businessUnits                : Composition[1, * ] of ContractBusinessUnits
                                        on businessUnits.contract = $self;
-    regions                      : Composition of many ContractRegions
+    regions                      : Composition[1, * ] of ContractRegions
                                        on regions.parent = $self;
     contractSize                 : Association to db.ContractSizeVH;
     briefDescription             : String(100)           @title: 'Brief Description';
