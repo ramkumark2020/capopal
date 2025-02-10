@@ -64,4 +64,20 @@ service ContractManagementService {
 
   @cds.redirection.target
   entity Contracts             as projection on db.Contracts;
+
+  @cds.redirection.target
+  entity ContractRegions       as
+    projection on db.ContractRegions {
+      parent,
+      code,
+      description.description
+    };
+
+  @cds.redirection.target
+  entity ContractBusinessUnits as
+    projection on db.ContractBusinessUnits {
+      contract,
+      code,
+      description.description
+    };
 }
