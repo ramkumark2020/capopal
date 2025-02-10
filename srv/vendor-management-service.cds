@@ -93,8 +93,8 @@ service VendorManagementService {
 
   entity DepartmentsVH               as
     projection on db.QuestionnaireDepartments {
-      DepartmentName,
-      DepartmentID
+      departmentName,
+      departmentId
     };
 
   @readonly
@@ -122,6 +122,8 @@ service VendorManagementService {
     };
 
 
+  entity QuestionnaireQuestions      as projection on db.QuestionnaireQuestions;
+  entity QuestionnaireView           as projection on db.QuestionnaireView;
   action updateStatusesAndSendNotification();
   action fetchIASUsers();
   action toggleUserStatus(activate : Boolean, email : String);

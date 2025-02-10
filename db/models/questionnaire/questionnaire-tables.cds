@@ -5,30 +5,48 @@ using {
     managed,
 } from '@sap/cds/common';
 
+using {opal.esourcing as db} from '../../schema';
+
 entity QuestionnaireTemplates : cuid {
     templateName : String(100);
     version      : String;
+    isActive     : Boolean;
 }
 
 entity QuestionnaireDepartments {
-    key DepartmentID   : Integer;
-        DepartmentName : String;
+    key departmentId   : String;
+        departmentName : String;
+        displayOrder   : Integer;
         template       : Association to QuestionnaireTemplates;
-        sections       : Composition of many QuestionnaireSections
-                             on sections.Department = $self;
+        sections       : Composition[1, * ] of QuestionnaireSections
+                             on sections.department = $self;
 }
 
 entity QuestionnaireSections {
-    key SectionID   : Integer;
-        SectionName : String;
-        Department  : Association to QuestionnaireDepartments;
-        questions   : Composition of many QuestionnaireQuestions
-                          on questions.section = $self;
+    key sectionId    : String;
+        sectionName  : String;
+        displayOrder : Integer;
+        department   : Association to QuestionnaireDepartments;
+        questions    : Composition[1, * ] of QuestionnaireQuestions
+                           on questions.section = $self;
 }
 
 entity QuestionnaireQuestions {
-    key QuestionID   : Integer;
-        QuestionText : String;
-        QuestionType : String;
-        section      : Association to QuestionnaireSections;
+    key questionId        : String;
+        questionText      : String;
+        displayOrder      : Integer;
+        formattedText     : String;
+        fieldType         : db.QuestionnaireFieldType;
+        certificateType   : String;
+        visibleOnQuestion : String;
+        visibleCondition  : String;
+        isMandatory       : Boolean default true;
+        section           : Association to QuestionnaireSections;
+}
+
+
+entity QuestionnaireMasterData {
+    key code        : String;
+        description : String;
+        question    : Association to one QuestionnaireQuestions;
 }
