@@ -13,7 +13,7 @@ type DollarValue            : Decimal(19, 2);
 type UserTypeLength         : String(25);
 type RoleID                 : String(50);
 type RoleName               : String(255);
-type DisplayName            : String(100);
+type DisplayName            : String(160);
 type FullName               : String(160);
 type FirstName              : String(80);
 type LastName               : String(80);
