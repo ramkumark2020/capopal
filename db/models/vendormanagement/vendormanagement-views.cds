@@ -44,6 +44,10 @@ view VendorOverview as
         ''                  as departmentName    : String,
         null                as qaExpirationDate  : Date,
         null                as qaEffectiveDate   : Date,
+        strategicSourcingManagers                : Composition[1, * ] of db.Users on strategicSourcingManagers.parentId = ID
+                                                   and                               strategicSourcingManagers.userType = 'Sourcing Manager',
+        users                                    : Composition[1, * ] of db.Users on users.parentId = ID
+                                                   and                               users.userType = 'Vendor Users'
     }
 
 view SourcingManagers as

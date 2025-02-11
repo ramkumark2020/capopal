@@ -51,9 +51,7 @@ service VendorManagementService {
   entity VendorOverview              as
     projection on db.VendorOverview {
       *,
-      questionnaires            : redirected to db.VendorQuestionnaire,
-      strategicSourcingManagers : redirected to db.SourcingManagers,
-      users                     : redirected to db.VendorUsers
+      questionnaires : redirected to db.VendorQuestionnaire
     }
     excluding {
       createdAt,

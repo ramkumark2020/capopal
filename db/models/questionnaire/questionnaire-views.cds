@@ -5,34 +5,33 @@ using {opal.esourcing as db} from '../../schema';
 
 
 view QuestionnaireView as
-    select from db.QuestionnaireTemplates as template
-    left outer join db.QuestionnaireDepartments as department
-        on template.ID = department.template.ID
-    left outer join db.QuestionnaireSections as section
-        on department.departmentId = section.department.departmentId
-    left outer join db.QuestionnaireQuestions as question
-        on section.sectionId = question.section.sectionId
-    {
-        key template.ID,
-            template.templateName,
-            department.departmentName,
-            department.departmentId,
-            section.sectionId,
-            section.sectionName,
-        key question.questionId,
-            question.questionText,
+    select from db.QuestionnaireResults as qr {
+        ID,
+        qr.template.ID                as templateId,
+        qr.department.departmentId    as departmentId,
+        qr.department.departmentName  as departmentName,
+        qr.section.sectionId          as sectionId,
+        qr.section.sectionName        as sectionName,
+        qr.question.questionId        as questionId,
+        concat(
+            concat(
+                qr.question.questionTextNumber, ' '
+            ), qr.question.questionText
+        )                             as questionDesc : String,
+        qr.question.certificateType   as certificateType,
+        qr.question.fieldType         as fieldType,
+        qr.question.displayOrder      as displayOrder,
+        qr.question.isMandatory       as isMandatory,
+        qr.question.isCommentable     as isCommentable,
+        qr.question.formattedText     as formattedText,
+        qr.question.visibleCondition  as visibleCondition,
+        qr.question.visibleOnQuestion as visibleOnQuestion,
+        qr.question.isVisible         as isVisible,
+        qr.comments,
+        qr.inputValue,
+        qr.textAreaValue,
+        qr.multiSelectValues,
+        qr.certificate,
     }
-    where
-        template.isActive = true
-    group by
-        template.ID,
-        template.templateName,
-        department.departmentName,
-        department.departmentId,
-        section.sectionId,
-        section.sectionName,
-        question.questionId,
-        question.questionText,
-        question.displayOrder
     order by
-        question.displayOrder asc;
+        qr.question.questionTextNumber asc;
