@@ -8,7 +8,7 @@ using {
 using {opal.esourcing as db} from '../../schema';
 
 entity QuestionnaireTemplates : cuid {
-    templateName : String(100);
+    templateName : db.QuestionnaireTemplateName;
     version      : String;
     isActive     : Boolean;
 }
@@ -19,22 +19,12 @@ entity QuestionnaireDepartments {
         isActualDepartment : Boolean default false;
         displayOrder       : Integer;
         template           : Association to QuestionnaireTemplates;
-        sections           : Composition[1, * ] of QuestionnaireSections
-                                 on sections.department = $self;
-}
-
-entity QuestionnaireSections {
-    key sectionId    : db.SectionId;
-    key departmentId : db.DepartmentId;
-        sectionName  : String(255);
-        displayOrder : Integer;
-        template     : Association to QuestionnaireTemplates;
-        department   : Association to QuestionnaireDepartments;
-        questions    : Composition[1, * ] of QuestionnaireQuestions
-                           on questions.section = $self;
+        questions          : Composition[1, * ] of QuestionnaireQuestions
+                                 on questions.departmentId = departmentId;
 }
 
 entity QuestionnaireQuestions {
+    key departmentId       : db.DepartmentId;
     key questionId         : db.QuestionId;
         questionTextNumber : String(100);
         questionText       : String(1000);
@@ -48,25 +38,13 @@ entity QuestionnaireQuestions {
         isMandatory        : Boolean default false;
         isCommentable      : Boolean default false;
         template           : Association to QuestionnaireTemplates;
-        section            : Association to QuestionnaireSections;
+        department         : Association to QuestionnaireDepartments;
 }
 
 entity QuestionnaireResults : cuid, managed {
-    template            : Association to one QuestionnaireTemplates;
-    departmentId        : db.DepartmentId;
-    sectionId           : db.SectionId;
+    vendor              : Association to one db.Vendors;
+    templateId          : UUID;
     questionId          : db.QuestionId;
-    department          : Association to QuestionnaireDepartments
-                              on  template.ID             = department.template.ID
-                              and department.departmentId = departmentId;
-    section             : Association to QuestionnaireSections
-                              on  template.ID          = section.template.ID
-                              and section.sectionId    = sectionId
-                              and section.departmentId = departmentId;
-    question            : Association to QuestionnaireQuestions
-                              on  template.ID                = question.template.ID
-                              and question.section.sectionId = sectionId
-                              and question.questionId        = questionId;
     comments            : String(1000);
     inputValue          : String(255);
     textAreaValue       : String(1000);
@@ -77,8 +55,6 @@ entity QuestionnaireResults : cuid, managed {
                               on certificate.parentId = ID;
     attachment          : Association to one db.Attachments
                               on attachment.parentId = ID;
-
-
 }
 
 entity QuestionnaireMultiSelectField : cuid {
@@ -87,8 +63,23 @@ entity QuestionnaireMultiSelectField : cuid {
         parent      : Association to one QuestionnaireResults;
 }
 
+entity QuestionnaireFieldVH {
+    key questionId   : db.QuestionId;
+    key code         : String;
+        description  : String;
+        displayOrder : Integer;
+}
+
+
+/**
+ * Dummy entity for QuestionnaireTemplate
+ * Excel file upload
+ */
+@cds.persistence.skip
 entity QuestionnaireMasterData {
-    key code        : String;
-        description : String;
-        question    : Association to one QuestionnaireQuestions;
+    key id      : String(10);
+        dummy   : String;
+
+        @Core.MediaType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        content : LargeBinary;
 }

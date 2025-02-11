@@ -33,12 +33,12 @@
         "@azure/identity": "^4.6.0",
         "@cap-js-community/odata-v2-adapter": "^1.14.0",
         "@cap-js/hana": "^1",
-        "@sap-cloud-sdk/http-client": "^3.26.0",
-        "@sap/cds": "^8.7.1",
         "@microsoft/microsoft-graph-client": "^3.0.7",
         "@sap-cloud-sdk/connectivity": "^3.26.0",
+        "@sap-cloud-sdk/http-client": "^3.26.0",
         "@sap-cloud-sdk/resilience": "^3.26.0",
         "@sap-cloud-sdk/util": "^3.26.0",
+        "@sap/cds": "^8.7.1",
         "@sap/cds-dk": "^8.7.1",
         "@sap/textbundle": "^5.3.0",
         "@sap/xsenv": "^5.4.0",
@@ -57,7 +57,8 @@
         "npm": "^11.0.0",
         "reflect-metadata": "^0.2.2",
         "sap-cf-axios": "^1.0.2",
-        "tsyringe": "^4.8.0"
+        "tsyringe": "^4.8.0",
+        "xlsx": "^0.18.5"
     },
     "devDependencies": {
         "@babel/core": "^7.26.0",

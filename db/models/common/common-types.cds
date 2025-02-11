@@ -1,35 +1,35 @@
 namespace opal.esourcing;
 
-type VendorID               : String(10);
-type VendorName             : String(100);
+type VendorID                  : String(10);
+type VendorName                : String(100);
 
 type UserName {
     givenName  : String;
     familyName : String;
 }
 
-type UserID                 : String(7);
-type DollarValue            : Decimal(19, 2);
-type UserTypeLength         : String(25);
-type RoleID                 : String(50);
-type RoleName               : String(255);
-type DisplayName            : String(160);
-type FullName               : String(160);
-type FirstName              : String(80);
-type LastName               : String(80);
-type Email                  : String(255) @assert.format: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$';
-type PhoneNumber            : String(30);
-type Title                  : String(20);
-type QuestionnaireName      : String(100);
-type QuestionnaireVersion   : String(10);
+type UserID                    : String(7);
+type DollarValue               : Decimal(19, 2);
+type UserTypeLength            : String(25);
+type RoleID                    : String(50);
+type RoleName                  : String(255);
+type DisplayName               : String(160);
+type FullName                  : String(160);
+type FirstName                 : String(80);
+type LastName                  : String(80);
+type Email                     : String(255) @assert.format: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$';
+type PhoneNumber               : String(30);
+type Title                     : String(20);
+type QuestionnaireTemplateName : String(100);
+type QuestionnaireVersion      : String(10);
 
-type Rating                 : Integer @assert.range: [
+type Rating                    : Integer @assert.range: [
     0,
     100
 ];
 
-type Code                   : String(20);
-type Description            : String(100);
+type Code                      : String(20);
+type Description               : String(100);
 
 aspect UserDetails {
     role          : String(100);
@@ -49,7 +49,7 @@ aspect UserDetails {
 }
 
 
-type IASUsersType           : array of IASUserEmail;
+type IASUsersType              : array of IASUserEmail;
 
 type IASUser {
     email       : String;
@@ -73,7 +73,7 @@ type IASUserName {
 }
 
 @assert.range
-type UserType               : String enum {
+type UserType                  : String enum {
     ![SourcingManager] = 'Sourcing Manager';
     ![Lawyer]          = 'Lawyer';
     ![VendorUsers]     = 'Vendor Users';
@@ -82,21 +82,21 @@ type UserType               : String enum {
 }
 
 @assert.range
-type PreferredSupplierTier  : String enum {
+type PreferredSupplierTier     : String enum {
     ![Tier1]           = 'Tier 1';
     ![Tier2]           = 'Tier 2';
     ![Tier3]           = 'Tier 3';
 }
 
 @assert.range
-type FinancialRatings       : String enum {
+type FinancialRatings          : String enum {
     ![Low]             = 'Low';
     ![Medium]          = 'Medium';
     ![High]            = 'High';
 }
 
 @asset.range
-type PrequalificationStatus : String enum {
+type PrequalificationStatus    : String enum {
     ![NotInvited]      = 'Not Invited';
     Invited            = 'Invited';
     Cancelled          = 'Cancelled';
@@ -110,7 +110,7 @@ type PrequalificationStatus : String enum {
 }
 
 @asset.range
-type ContractStatus         : String(20) enum {
+type ContractStatus            : String(20) enum {
     Deleted            = 'Deleted';
     Expired            = 'Expired';
     Expiring           = 'Expiring';
@@ -121,14 +121,14 @@ type ContractStatus         : String(20) enum {
 }
 
 @asset.range
-type CertificationStatus    : String enum {
+type CertificationStatus       : String enum {
     Expired            = 'Expired';
     Expiring           = 'Expiring';
     Active             = 'Active';
 }
 
 @asset.range
-type CertificationType      : String enum {
+type CertificationType         : String enum {
     ![QMS]             = 'Quality Management System';
     ![SMS]             = 'Safety Management System';
     ![EMS]             = 'Environment Management System';

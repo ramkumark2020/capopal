@@ -90,13 +90,7 @@ service VendorManagementService {
   entity StatesVH                    as projection on db.StatesVH;
 
   @cds.redirection.target
-  entity DepartmentsVH               as
-    projection on db.QuestionnaireDepartments {
-      departmentName,
-      departmentId
-    }
-    where
-      isActualDepartment = true;
+  entity DepartmentsVH               as projection on db.DepartmentsVH;
 
   @readonly
   @cds.persistence.skip
@@ -122,15 +116,17 @@ service VendorManagementService {
 
     };
 
-  entity QuestionnaireDepartments    as
-    projection on db.QuestionnaireDepartments {
-      *,
-      template.templateName
-    };
 
-  entity QuestionnaireSections       as projection on db.QuestionnaireSections;
-  entity QuestionnaireQuestions      as projection on db.QuestionnaireQuestions;
   entity QuestionnaireView           as projection on db.QuestionnaireView;
+
+  entity QuestionnaireFieldVH        as
+    projection on db.QuestionnaireFieldVH {
+      *
+    }
+    order by
+      displayOrder asc;
+
+  entity QuestionnaireResults        as projection on db.QuestionnaireResults;
   action updateStatusesAndSendNotification();
   action fetchIASUsers();
   action toggleUserStatus(activate : Boolean, email : String);

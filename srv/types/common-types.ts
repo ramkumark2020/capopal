@@ -2,7 +2,8 @@ import { UUID } from "crypto";
 import { Readable } from "stream";
 import { DateTime } from "luxon/src/datetime";
 import { BTPIASUser } from "#cds-models/VendorManagementService";
-import { BTPIASUsersGroup, BTPIASUsersGroups } from "#cds-models/opal/esourcing";
+import { BTPIASUsersGroup, BTPIASUsersGroups, QuestionnaireFieldVH } from "#cds-models/opal/esourcing";
+import { QuestionnaireDepartment, QuestionnaireQuestion, QuestionnaireTemplate } from "#cds-models/ManageMasterDataService";
 
 export type DestinationType = {
     owner: {
@@ -187,4 +188,11 @@ export type MyError = {
             detail: string;
         };
     };
+};
+
+export type QuestionnaireMasterDataTemplate = {
+    template: QuestionnaireTemplate[];
+    departments: QuestionnaireDepartment[];
+    questions: QuestionnaireQuestion[];
+    valueHelps: QuestionnaireFieldVH[];
 };

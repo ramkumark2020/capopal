@@ -5,33 +5,38 @@ using {opal.esourcing as db} from '../../schema';
 
 
 view QuestionnaireView as
-    select from db.QuestionnaireResults as qr {
-        ID,
-        qr.template.ID                as templateId,
-        qr.department.departmentId    as departmentId,
-        qr.department.departmentName  as departmentName,
-        qr.section.sectionId          as sectionId,
-        qr.section.sectionName        as sectionName,
-        qr.question.questionId        as questionId,
-        concat(
+    select from db.QuestionnaireResults as res
+    left outer join db.QuestionnaireQuestions as ques
+        on res.questionId = ques.questionId
+    {
+        key ID,
+            res.templateId,
+            ques.questionId,
+            ques.department.departmentName,
+            ques.formattedText,
             concat(
-                qr.question.questionTextNumber, ' '
-            ), qr.question.questionText
-        )                             as questionDesc : String,
-        qr.question.certificateType   as certificateType,
-        qr.question.fieldType         as fieldType,
-        qr.question.displayOrder      as displayOrder,
-        qr.question.isMandatory       as isMandatory,
-        qr.question.isCommentable     as isCommentable,
-        qr.question.formattedText     as formattedText,
-        qr.question.visibleCondition  as visibleCondition,
-        qr.question.visibleOnQuestion as visibleOnQuestion,
-        qr.question.isVisible         as isVisible,
-        qr.comments,
-        qr.inputValue,
-        qr.textAreaValue,
-        qr.multiSelectValues,
-        qr.certificate,
+                concat(
+                    ques.questionTextNumber, ''
+                ), ques.questionText
+            )                 as questionDesc : String(1000),
+            ques.displayOrder as deptDisplayOrder,
+            ques.certificateType,
+            ques.fieldType,
+            ques.displayOrder as questionDisplayOrder,
+            ques.isMandatory,
+            ques.isCommentable,
+            ques.visibleCondition,
+            ques.visibleOnQuestion,
+            ques.isVisible,
+            res.comments,
+            res.inputValue,
+            res.textAreaValue,
+            res.responseOptionValue,
+            res.multiSelectValues,
+            res.attachment,
+            res.certificate
+
     }
     order by
-        qr.question.questionTextNumber asc;
+        ques.department.displayOrder,
+        ques.displayOrder;

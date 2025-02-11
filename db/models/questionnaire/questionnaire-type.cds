@@ -1,7 +1,6 @@
 namespace opal.esourcing;
 
 type DepartmentId           : String(100);
-type SectionId              : String(100);
 type QuestionId             : String(100);
 
 
