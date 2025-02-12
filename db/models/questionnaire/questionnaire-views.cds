@@ -10,12 +10,14 @@ view QuestionnaireView as
         on res.ID = ans.questionnaireResults.ID
     left outer join db.QuestionnaireQuestions as ques
         on ans.questionId = ques.questionId
+    left outer join db.QuestionnaireDepartments as dept
+        on dept.departmentId = ques.departmentId
     {
-        key res.ID            as resultsID    : UUID,
-        key ans.ID,
+        key res.ID            as resultsId    : UUID,
+            ans.ID,
             res.templateId,
             ques.questionId,
-            ques.department.departmentName,
+            dept.departmentName,
             ques.formattedText,
             concat(
                 concat(
