@@ -19,6 +19,7 @@ export abstract class MSGRAPH {
     static readonly URL = {
         SENDMAIL: "/users/<user GUID here>/sendMail"
     };
+    static readonly MAILBOX = "PrimarySmtpAddress";
 }
 
 export abstract class CONTENTTYPES {

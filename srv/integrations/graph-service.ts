@@ -2,58 +2,78 @@ import { autoInjectable, container } from "tsyringe";
 import "isomorphic-fetch";
 import { DestinationService } from "./destination-service";
 import { getDestination } from "@sap-cloud-sdk/connectivity";
-import { DESTINATIONS } from "../literals/constants";
+import { DESTINATIONS, MSGRAPH } from "../literals/constants";
 import { Client } from "@microsoft/microsoft-graph-client";
 import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 import { MyError } from "../types/common-types";
-import { makeClient } from "./graph-client";
-
+import { Message } from "@microsoft/microsoft-graph-types";
+import { I18n } from "../i18n/i18n";
 @autoInjectable()
 export class GraphService {
-    graphClient: Client;
-    destService: DestinationService = container.resolve(DestinationService);
-    public async sendEmail() {
-        const mail = {
-            subject: "Microsoft Graph JavaScript Sample",
-            toRecipients: [
-                {
-                    emailAddress: {
-                        address: "ramkumark2020@gmail.com"
-                    }
+    /**
+     * Initializes a Microsoft Graph client with an authentication provider.
+     * The authentication provider retrieves an access token from a destination.
+     *
+     * @property {Client} graphClient - The Microsoft Graph client instance.
+     *
+     */
+    graphClient: Client = Client.init({
+        authProvider: (done) => {
+            (async () => {
+                try {
+                    const token = await this.getAccessTokenFromDestination();
+                    done(null, token);
+                } catch (error) {
+                    done(error, null);
                 }
-            ],
-            body: {
-                content: "<h1>MicrosoftGraph JavaScript Sample</h1>Check out https://github.com/microsoftgraph/msgraph-sdk-javascript",
-                contentType: "html"
-            }
-        };
-
+            })();
+        }
+    });
+    /**
+     * Initializes a DestinationService instance.
+     *
+     * @property {DestinationService} destService - The DestinationService instance.
+     */
+    destService: DestinationService = container.resolve(DestinationService);
+    /**
+     * Sends an email using the Microsoft Graph API.
+     *
+     * @param {Message} mailContent - The content of the email to be sent.
+     * @returns {Promise<void>} A promise that resolves when the email is sent.
+     * @throws {GeneralHTTPException} Throws an exception if there is an error sending the email.
+     */
+    public async sendEmail(mailContent: Message): Promise<void> {
         try {
-            // When using application permissions, you may need to use a specific user ID,
-            // e.g., `/users/{userId}/sendMail`
-            // let res1 = await this.graphClient.api("/me").query({ $select: "displayName" }).get();
-            // let res2 = await this.graphClient.api("/me").query("$select=displayName").get();
-            // let res3 = await this.graphClient.api("/me").select("displayName").get();
-            // let userDetails = await this.graphClient.api("/me").get();
             const destination = await getDestination({
                 destinationName: DESTINATIONS.MSGRAPH
             });
             if (destination) {
-                this.graphClient = makeClient({
-                    tenantId: "a1f075fd-4fd4-4909-b9ae-e208ca2599e0",
-                    clientId: destination?.clientId ? destination?.clientId : "",
-                    clientSecret: destination.clientSecret ? destination.clientSecret : "",
-                    debugLogging: true
-                });
-                //   let userDetails = await this.graphClient.api("/me").get();
-                await this.graphClient.api("/me/sendMail").post({ message: mail });
+                this.graphClient
+                    .api(`/users/${destination.originalProperties?.destinationConfiguration[MSGRAPH.MAILBOX]}/sendMail`) // Shared mailbox e-mail address
+                    .header("Content-type", "application/json")
+                    .post({ message: mailContent });
             }
         } catch (error) {
             const err = error as MyError;
-            if (err.message) throw new GeneralHTTPException(err.message, 400);
+            if (err.message) {
+                throw new GeneralHTTPException(err.message, 400);
+            } else {
+                throw new GeneralHTTPException(await I18n.getTextfromi18n("UNEXPECTED_ERROR"), 400);
+            }
         }
     }
-    public async getAccessTokenFromDestination(): Promise<string> {
+    /**
+     * Retrieves an access token from the SAP BTP destination service.
+     *
+     * @returns {Promise<string>} A promise that resolves to the access token string.
+     * @throws {Error} If no auth tokens are available for the specified destination.
+     *
+     * This method fetches the destination configuration using the destination name
+     * specified in the `DESTINATIONS.MSGRAPH` constant. It ensures that the destination
+     * contains at least one authentication token and returns the value of the first token.
+     * The SDK handles token caching and refreshing.
+     */
+    private async getAccessTokenFromDestination(): Promise<string> {
         // Retrieve destination configuration from SAP BTP destination service.
         const destination = await getDestination({
             destinationName: DESTINATIONS.MSGRAPH
@@ -61,10 +81,10 @@ export class GraphService {
 
         // Ensure that the destination contains an auth token
         if (!destination?.authTokens || destination.authTokens.length === 0) {
-            throw new Error(`No auth tokens available for destination`);
+            throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_NO_AUTH_TOKEN"), 400);
         }
 
         // Return the first token’s value (the SDK handles token caching and refreshing)
-        return destination.authTokens[0].value;
+        return destination.authTokens ? destination.authTokens[0].value : "";
     }
 }

@@ -1,19 +1,33 @@
-import { Contracts, ContractStatusVH, User, Users, Vendor, VendorCertificateWithStatus, VendorOverview } from "#cds-models/VendorManagementService";
+import {
+    Contracts,
+    ContractStatusVH,
+    User,
+    Users,
+    Vendor,
+    VendorCertificateWithStatus,
+    VendorOverview,
+    QuestionnaireAnswer,
+    BTPIASUser
+} from "#cds-models/VendorManagementService";
 import cds, { Request } from "@sap/cds";
 import logger from "cf-nodejs-logging-support";
 import { autoInjectable, container } from "tsyringe";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
 import { OPALCONSTANTS, SERVERMESSAGES } from "../literals/constants";
-import { CertificateStatusPriorities, ContractStatusPriorities, ExternalVendorUserRole } from "../literals/enums";
+import { CertificateStatusPriorities, ContractStatusPriorities, ExternalVendorUserRole, PrequalificationStatus } from "../literals/enums";
 import AttachmentUtils from "../utils/attachment-utils";
 import { UserManagementHelperService } from "./user-management-service";
+import { GraphService } from "../integrations/graph-service";
+import { Message } from "@microsoft/microsoft-graph-types";
+import { QuestionnaireQuestion } from "#cds-models/opal/esourcing";
 /**
  * A helper class for managing vendor-management handlers
  */
 @autoInjectable()
 export class VendorService {
     dmsService: DMSService = container.resolve(DMSService);
+    graphService: GraphService = container.resolve(GraphService);
     userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
     /**
      * Handles post-creation logic for vendors by initiating the creation of associated user accounts in an external Identity Access Management (IAM) system.
@@ -238,6 +252,106 @@ export class VendorService {
             logger.info(`Error Code: ${errorCode}, Error Message: ${errorMessage}`, error);
             return req.error(500, SERVERMESSAGES.UNEXPECTED_ERROR);
         }
+    }
+
+    /**
+     * Invites a list of email recipients to complete a questionnaire.
+     *
+     * @param {string[]} emails - An array of email addresses to invite.
+     * @param {string} templateId - The ID of the questionnaire template to use.
+     * @param {string} vendorId - The ID of the vendor to associate with the questionnaire.
+     * @param {string} comments - Additional comments to include in the invitation email.
+     * @returns {Promise<void>} A promise that resolves when the invitation process is complete.
+     * @throws {Error} If the template or user is not found, or if the questionnaire already exists for the vendor.
+     */
+    public async inviteToQuestionnaire(emails: string[], templateId: string, vendorId: string, comments: string): Promise<void> {
+        // Fetch tempplate name
+        const db = await cds.connect.to("db");
+        const { QuestionnaireTemplates, VendorQuestionnaire, QuestionnaireResults, QuestionnaireQuestions, BTPIASUsers } =
+            db.entities("opal.esourcing");
+        const template = await SELECT.one.from(QuestionnaireTemplates).where({ ID: templateId });
+        if (!template) {
+            throw new Error("Template not found");
+        }
+        const users: BTPIASUser[] = [];
+        // Find the user from email
+        for (const email of emails) {
+            const user = await SELECT.one.from(BTPIASUsers).where({ email: email });
+            if (!user) {
+                throw new Error("User not found");
+            } else {
+                users.push(user);
+            }
+        }
+        if (!users || users.length === 0) {
+            throw new Error("User not found");
+        }
+
+        const sourcingManagers = await SELECT.from(Users).where({ parentId: vendorId });
+
+        //  Also check if the same template is already in Prequlified status for the same vendor
+        const vendorQuestionnaires = await SELECT.one.from(VendorQuestionnaire).where({ vendor_ID: vendorId });
+        if (vendorQuestionnaires && vendorQuestionnaires.length > 0) {
+            for (const questionnaire of vendorQuestionnaires) {
+                if (questionnaire.template_ID === templateId) {
+                    throw new Error(await I18n.getTextfromi18n("ERR_PRE_QUES_ALREADY_EXIST"));
+                }
+            }
+        }
+
+        //If not already exist create entry in VendorQuestionnaire and also in QuestionnaireResults
+        await INSERT.into(VendorQuestionnaire).entries({
+            vendor_ID: vendorId,
+            templateId: templateId,
+            templateName: template.templateName,
+            status: PrequalificationStatus.Invited
+        });
+
+        //Create a new entry in QuestionnaireAnswers by fetching all the questions from QuestionnaireQuestions
+
+        const questionAnswers: QuestionnaireAnswer[] = [];
+        const questions = await SELECT.from(QuestionnaireQuestions).where({ template_ID: templateId });
+        questions.forEach((question: QuestionnaireQuestion) => {
+            questionAnswers.push({
+                questionId: question.questionId
+            });
+        });
+
+        //Create a new entry in QuestionnaireResults
+        await INSERT.into(QuestionnaireResults).entries({ vendor_ID: vendorId, templateId: templateId, questionnaireAnswers: questionAnswers });
+        let assitanceMessage = "";
+        if (sourcingManagers.length > 0) {
+            assitanceMessage = `If you need any assistance, please reach out to ${sourcingManagers[0].firstName} ${sourcingManagers[0].lastName} at ${sourcingManagers[0].email}`;
+        }
+        const addComments = comments ? `Additional Comments: ${comments}` : "";
+        users.forEach((user) => {
+            const content = `
+            <h1>Hi ${user.firstName},</h1>
+            <p>Please use the below link to access the Opal eSOURCE Vendor Portal:</p>
+            <p><a href="https://opaldev.launchpad.cfapps.ap20.hana.ondemand.com/site/default#VendorMgmt-manage?sap-ui-app-id-hint=saas_approuter_au.com.opal.esource.vendormgmt">Questionnaire</a></p>
+            <p>${assitanceMessage}</p>
+            <p>Note: This questionnaire will expire after 14 days if not accessed and your account will be deactivated.</p>
+            <p>${addComments}</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+
+            // Construct email
+            const emailContent: Message = {
+                toRecipients: [
+                    {
+                        emailAddress: {
+                            address: user.email
+                        }
+                    }
+                ],
+                subject: "You’ve Been Assigned a Questionnaire!",
+                body: {
+                    content: content,
+                    contentType: "html"
+                }
+            };
+            this.graphService.sendEmail(emailContent);
+        });
     }
 
     public async updateStatusesAndSendNotification() {

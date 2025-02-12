@@ -5,34 +5,39 @@ using {opal.esourcing as db} from '../../schema';
 
 
 view QuestionnaireView as
-    select from db.QuestionnaireTemplates as template
-    left outer join db.QuestionnaireDepartments as department
-        on template.ID = department.template.ID
-    left outer join db.QuestionnaireSections as section
-        on department.departmentId = section.department.departmentId
-    left outer join db.QuestionnaireQuestions as question
-        on section.sectionId = question.section.sectionId
+    select from db.QuestionnaireResults as res
+    left outer join db.QuestionnaireAnswers as ans
+        on res.ID = ans.questionnaireResults.ID
+    left outer join db.QuestionnaireQuestions as ques
+        on ans.questionId = ques.questionId
     {
-        key template.ID,
-            template.templateName,
-            department.departmentName,
-            department.departmentId,
-            section.sectionId,
-            section.sectionName,
-        key question.questionId,
-            question.questionText,
+        key res.ID            as resultsID    : UUID,
+        key ans.ID,
+            res.templateId,
+            ques.questionId,
+            ques.department.departmentName,
+            ques.formattedText,
+            concat(
+                concat(
+                    ques.questionTextNumber, ' '
+                ), ques.questionText
+            )                 as questionDesc : String(1000),
+            ques.certificateType,
+            ques.fieldType,
+            ques.displayOrder as displayOrder : Integer,
+            ques.isMandatory,
+            ques.isCommentable,
+            ques.visibleCondition,
+            ques.visibleOnQuestion,
+            ques.isVisible,
+            ans.comments,
+            ans.inputValue,
+            ans.textAreaValue,
+            ans.responseOptionValue,
+            ans.multiSelectValues,
+            ans.attachment,
+            ans.certificate
+
     }
-    where
-        template.isActive = true
-    group by
-        template.ID,
-        template.templateName,
-        department.departmentName,
-        department.departmentId,
-        section.sectionId,
-        section.sectionName,
-        question.questionId,
-        question.questionText,
-        question.displayOrder
     order by
-        question.displayOrder asc;
+        ques.displayOrder asc;

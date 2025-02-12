@@ -1,5 +1,10 @@
-import * as cds from "@sap/cds";
+import cds, { Request } from "@sap/cds";
 import logger from "cf-nodejs-logging-support";
+import { MyError, QuestionnaireMasterDataTemplate } from "../types/common-types";
+import { PassThrough } from "stream";
+import { read as readXlsx, utils as xlsx_utils, WorkBook } from "xlsx";
+import { QuestionnaireTemplate } from "#cds-models/ManageMasterDataService";
+import { randomUUID } from "crypto";
 /**
  * Interface representing the payload for master data operations.
  */
@@ -37,6 +42,84 @@ export abstract class ManageMasterDataHelper {
             } else {
                 logger.error("An unknown error occurred");
                 throw new Error("An unknown error occurred");
+            }
+        }
+    }
+
+    public static async updateQuestionnaireMasterData(req: Request): Promise<void> {
+        const { data } = req;
+        return new Promise((resolve, reject) => {
+            const stream: PassThrough = new PassThrough();
+            const chunks: Buffer[] = [];
+
+            stream.on("data", (chunk) => {
+                chunks.push(chunk);
+            });
+            stream.on("end", () => {
+                const template: QuestionnaireMasterDataTemplate = this.convertQuestionnaireTemplateFromXLSX(Buffer.concat(chunks).toString("base64"));
+                this._updateQuestionnaireTemplate(template).then(resolve).catch(reject);
+            });
+            stream.on("error", (err) => {
+                logger.error(err.message);
+                reject(new Error("Error reading Excel file"));
+            });
+            data.content.pipe(stream);
+        });
+    }
+
+    private static convertQuestionnaireTemplateFromXLSX(buff: string): QuestionnaireMasterDataTemplate {
+        try {
+            const file: WorkBook = readXlsx(buff, { type: "base64" });
+
+            const questionnaireTemplate: QuestionnaireMasterDataTemplate = {
+                template: xlsx_utils.sheet_to_json(file.Sheets["QuestionnaireTemplates"]),
+                departments: xlsx_utils.sheet_to_json(file.Sheets["QuestionnaireDepartments"]),
+                questions: xlsx_utils.sheet_to_json(file.Sheets["QuestionnaireQuestions"]),
+                valueHelps: xlsx_utils.sheet_to_json(file.Sheets["QuestionnaireFieldVH"])
+            };
+            return questionnaireTemplate;
+        } catch (error) {
+            const err = error as MyError;
+            logger.error(err.message);
+            throw new Error("Error reading Excel file");
+        }
+    }
+
+    private static async _updateQuestionnaireTemplate(template: QuestionnaireMasterDataTemplate): Promise<void> {
+        const db = await cds.connect.to("db");
+        const { QuestionnaireTemplates, QuestionnaireDepartments, QuestionnaireQuestions, QuestionnaireFieldVH } = db.entities("opal.esourcing");
+        if (template.template.length > 0) {
+            //Check if the same template name and version already exists
+            const existingTemplates: QuestionnaireTemplate = await db.run(
+                SELECT.one(QuestionnaireTemplates).where({
+                    templateName: template.template[0]?.templateName,
+                    version: template.template[0]?.version?.toString()
+                })
+            );
+            const templateId = existingTemplates ? existingTemplates.ID : randomUUID();
+
+            //Update all the entires with the template ID
+            template.template.forEach((entry) => {
+                entry.ID = templateId;
+            });
+            template.departments.forEach((entry) => {
+                entry.template_ID = templateId;
+            });
+            template.questions.forEach((entry) => {
+                entry.template_ID = templateId;
+            });
+
+            try {
+                await Promise.all([
+                    db.run(UPSERT.into(QuestionnaireTemplates).entries(template.template)),
+                    db.run(UPSERT.into(QuestionnaireDepartments).entries(template.departments)),
+                    db.run(UPSERT.into(QuestionnaireQuestions).entries(template.questions)),
+                    db.run(UPSERT.into(QuestionnaireFieldVH).entries(template.valueHelps))
+                ]);
+            } catch (error) {
+                const err = error as MyError;
+                logger.error(err.message);
+                throw new Error("Error updating templates in the database");
             }
         }
     }

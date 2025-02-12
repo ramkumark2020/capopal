@@ -21,6 +21,7 @@ service VendorManagementService {
   entity Users                       as projection on db.Users;
   entity Attachments                 as projection on db.Attachments;
   entity VendorCertificateWithStatus as projection on db.VendorCertficatesStatus;
+  entity VendorQuestionnaire         as projection on db.VendorQuestionnaire;
 
   @cds.redirection.target
   entity ProcurementCategory         as
@@ -51,9 +52,7 @@ service VendorManagementService {
   entity VendorOverview              as
     projection on db.VendorOverview {
       *,
-      questionnaires            : redirected to db.VendorQuestionnaire,
-      strategicSourcingManagers : redirected to db.SourcingManagers,
-      users                     : redirected to db.VendorUsers
+      questionnaires : redirected to db.VendorQuestionnaire
     }
     excluding {
       createdAt,
@@ -92,13 +91,7 @@ service VendorManagementService {
   entity StatesVH                    as projection on db.StatesVH;
 
   @cds.redirection.target
-  entity DepartmentsVH               as
-    projection on db.QuestionnaireDepartments {
-      departmentName,
-      departmentId
-    }
-    where
-      isActualDepartment = true;
+  entity DepartmentsVH               as projection on db.DepartmentsVH;
 
   @readonly
   @cds.persistence.skip
@@ -124,19 +117,22 @@ service VendorManagementService {
 
     };
 
-  entity QuestionnaireDepartments    as
-    projection on db.QuestionnaireDepartments {
-      *,
-      template.templateName
-    };
 
-  entity QuestionnaireSections       as projection on db.QuestionnaireSections;
-  entity QuestionnaireQuestions      as projection on db.QuestionnaireQuestions;
   entity QuestionnaireView           as projection on db.QuestionnaireView;
+
+  entity QuestionnaireFieldVH        as
+    projection on db.QuestionnaireFieldVH {
+      *
+    }
+    order by
+      displayOrder asc;
+
+  entity QuestionnaireResults        as projection on db.QuestionnaireResults;
   action updateStatusesAndSendNotification();
   action fetchIASUsers();
   action toggleUserStatus(activate : Boolean, email : String);
-  action sendEmail(email : String)
+  action sendEmail(email : String);
+  action inviteToQuestionnaire(emails : array of String, templateId : UUID, vendorId : UUID, comments : String(1000));
 }
 
 @(path: 'job-scheduler')

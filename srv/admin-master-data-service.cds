@@ -10,7 +10,18 @@ service ManageMasterDataService {
         UpdateRestrictions.Updatable : true,
         DeleteRestrictions.Deletable : true
     })
-    entity MasterData as projection on db.MasterData;
+    entity MasterData               as projection on db.MasterData;
+
+    /**
+    * Master Data - QuestionnaireTemplate
+    */
+    @cds.persistence.skip
+    entity QuestionnaireMasterData  as projection on db.QuestionnaireMasterData; //Dummy entity for file upload
+
+    entity QuestionnaireTemplates   as projection on db.QuestionnaireTemplates;
+    entity QuestionnaireDepartments as projection on db.QuestionnaireDepartments;
+    entity QuestionnaireQuestions   as projection on db.QuestionnaireQuestions;
+
 
 }
 
