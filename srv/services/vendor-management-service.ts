@@ -7,7 +7,8 @@ import {
     VendorCertificateWithStatus,
     VendorOverview,
     QuestionnaireAnswer,
-    BTPIASUser
+    BTPIASUser,
+    VendorQuestionnaire
 } from "#cds-models/VendorManagementService";
 import cds, { Request } from "@sap/cds";
 import logger from "cf-nodejs-logging-support";
@@ -15,7 +16,13 @@ import { autoInjectable, container } from "tsyringe";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
 import { OPALCONSTANTS, SERVERMESSAGES } from "../literals/constants";
-import { CertificateStatusPriorities, ContractStatusPriorities, ExternalVendorUserRole, PrequalificationStatus } from "../literals/enums";
+import {
+    CertificateStatusPriorities,
+    ContractStatusPriorities,
+    ExternalVendorUserRole,
+    PrequalificationStatus,
+    PrequalificationStatusPriorities
+} from "../literals/enums";
 import AttachmentUtils from "../utils/attachment-utils";
 import { UserManagementHelperService } from "./user-management-service";
 import { GraphService } from "../integrations/graph-service";
@@ -290,10 +297,15 @@ export class VendorService {
         const sourcingManagers = await SELECT.from(Users).where({ parentId: vendorId });
 
         //  Also check if the same template is already in Prequlified status for the same vendor
-        const vendorQuestionnaires = await SELECT.one.from(VendorQuestionnaire).where({ vendor_ID: vendorId });
+        const vendorQuestionnaires: VendorQuestionnaire[] = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendorId });
         if (vendorQuestionnaires && vendorQuestionnaires.length > 0) {
             for (const questionnaire of vendorQuestionnaires) {
-                if (questionnaire.template_ID === templateId) {
+                const questionnaireStatus: string = questionnaire.status ? questionnaire.status : "None";
+                if (
+                    questionnaire.templateId === templateId &&
+                    this.getPrequalificationStatusPriority(questionnaireStatus) >=
+                        this.getPrequalificationStatusPriority(PrequalificationStatus.Expiring)
+                ) {
                     throw new Error(await I18n.getTextfromi18n("ERR_PRE_QUES_ALREADY_EXIST"));
                 }
             }
@@ -427,5 +439,15 @@ export class VendorService {
      */
     private getContractStatusPriority(status: string | undefined | null): number {
         return ContractStatusPriorities[status as keyof typeof ContractStatusPriorities] ?? ContractStatusPriorities["No Contracts"];
+    }
+
+    /**
+     * Retrieves the priority of a given prequalification status.
+     *
+     * @param status - The prequalification status as a string. It can be undefined or null.
+     * @returns The priority of the given prequalification status. If the status is not found, returns the priority for 'None'.
+     */
+    private getPrequalificationStatusPriority(status: string | undefined | null): number {
+        return PrequalificationStatusPriorities[status as keyof typeof PrequalificationStatusPriorities] ?? PrequalificationStatusPriorities.None;
     }
 }

@@ -92,3 +92,17 @@ export enum PrequalificationStatus {
     Draft = "Draft",
     Expiring = "Expiring"
 }
+
+export enum PrequalificationStatusPriorities {
+    NotInvited = 0,
+    Invited = 1,
+    Draft = 2,
+    Cancelled = 3,
+    Disabled = 4,
+    Rejected = 5,
+    PendingApproval = 6,
+    Prequalified = 7,
+    Expiring = 8,
+    Expired = 9,
+    None = 999
+}
