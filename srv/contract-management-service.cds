@@ -6,7 +6,7 @@ using {sap_gateway as external} from './external/sap-gateway.csn';
 service ContractManagementService {
   @readonly
   @cds.redirection.target
-  entity Vendors               as
+  entity Vendors                    as
     projection on db.Vendors {
       ID,
       name,
@@ -17,7 +17,7 @@ service ContractManagementService {
     };
 
   @readonly
-  entity ContractTypeVH        as projection on db.ContractTypeVH;
+  entity ContractTypeVH             as projection on db.ContractTypeVH;
 
   @readonly
   entity AssignedToTeamVH {
@@ -26,43 +26,56 @@ service ContractManagementService {
   };
 
   @readonly
-  entity ContractHierarchyVH   as projection on db.ContractHierarchyVH;
+  entity ContractHierarchyVH        as projection on db.ContractHierarchyVH;
 
   @readonly
-  entity ContractsVH           as
+  entity ContractsVH                as
     projection on db.Contracts {
       ID,
       contractName
     };
 
   @readonly
-  entity ContractStatusVH      as projection on db.ContractStatusVH;
+  entity ContractStatusVH           as projection on db.ContractStatusVH;
 
   @readonly
-  entity ContractSizeVH        as projection on db.ContractSizeVH;
+  entity ContractSizeVH             as projection on db.ContractSizeVH;
 
   @readonly
-  entity RegionVH              as projection on db.RegionVH;
+  entity RegionVH                   as projection on db.RegionVH;
 
   @readonly
-  entity ContractsOverview     as projection on db.ContractsOverview;
+  entity ContractsOverview          as projection on db.ContractsOverview;
 
   @readonly
   @cds.persistence.skip
-  entity PlantVH               as projection on external.PlantVH;
+  entity PlantVH                    as projection on external.PlantVH;
 
 
   @cds.redirection.target
-  entity BusinessUnitVH        as projection on db.BusinessUnitVH;
+  @readonly
+  entity BusinessUnitVH             as projection on db.BusinessUnitVH;
 
   @readonly
-  entity ProcurementCategoryVH as projection on db.ProcurementCategoryVH;
+  entity ProcurementCategoryVH      as projection on db.ProcurementCategoryVH;
+
+  @readonly
+  entity PriceReviewFrequencyVH     as projection on db.PriceReviewFrequencyVH;
+
+  @readonly
+  entity PartiesVH                  as projection on db.PartiesVH;
+
+  @readonly
+  entity RebateReviewFrequencyVH    as projection on db.RebateReviewFrequencyVH;
+
+  @readonly
+  entity LegalTeamVH                as projection on db.LegalTeamUsers;
 
   @cds.redirection.target
-  entity Contracts             as projection on db.Contracts;
+  entity Contracts                  as projection on db.Contracts;
 
   @cds.redirection.target
-  entity ContractRegions       as
+  entity ContractRegions            as
     projection on db.ContractRegions {
       parent,
       code,
@@ -70,10 +83,12 @@ service ContractManagementService {
     };
 
   @cds.redirection.target
-  entity ContractBusinessUnits as
+  entity ContractBusinessUnits      as
     projection on db.ContractBusinessUnits {
       contract,
       code,
       description.description
     };
+
+  entity ContractReferenceDocuments as projection on db.ContractReferenceDocuments;
 }
