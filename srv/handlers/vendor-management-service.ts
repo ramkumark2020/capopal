@@ -91,7 +91,7 @@ export class VendorManagementService extends cds.ApplicationService {
         this.on("inviteToQuestionnaire", async (req) => {
             try {
                 return await this.vendorManagementService.inviteToQuestionnaire(
-                    req?.data?.email,
+                    req?.data?.emails,
                     req?.data?.templateId,
                     req?.data?.vendorId,
                     req?.data?.comments

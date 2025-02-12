@@ -132,7 +132,7 @@ service VendorManagementService {
   action fetchIASUsers();
   action toggleUserStatus(activate : Boolean, email : String);
   action sendEmail(email : String);
-  action inviteToQuestionnaire(email : String, templateId : UUID, vendorId : UUID, comments : String(1000));
+  action inviteToQuestionnaire(emails : array of String, templateId : UUID, vendorId : UUID, comments : String(1000));
 }
 
 @(path: 'job-scheduler')

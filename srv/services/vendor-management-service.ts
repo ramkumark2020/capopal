@@ -6,7 +6,8 @@ import {
     Vendor,
     VendorCertificateWithStatus,
     VendorOverview,
-    QuestionnaireAnswer
+    QuestionnaireAnswer,
+    BTPIASUser
 } from "#cds-models/VendorManagementService";
 import cds, { Request } from "@sap/cds";
 import logger from "cf-nodejs-logging-support";
@@ -254,17 +255,16 @@ export class VendorService {
     }
 
     /**
-     * Invites a vendor to complete a questionnaire by sending an email invitation.
+     * Invites a list of email recipients to complete a questionnaire.
      *
-     * @param email - The email address of the vendor to invite.
-     * @param templateId - The ID of the questionnaire template to use.
-     * @param vendorId - The ID of the vendor to invite.
-     * @param comments - Additional comments to include in the invitation email.
-     * @throws {Error} If the questionnaire template is not found.
-     * @throws {Error} If the same template is already in Prequalified status for the same vendor.
+     * @param {string[]} emails - An array of email addresses to invite.
+     * @param {string} templateId - The ID of the questionnaire template to use.
+     * @param {string} vendorId - The ID of the vendor to associate with the questionnaire.
+     * @param {string} comments - Additional comments to include in the invitation email.
      * @returns {Promise<void>} A promise that resolves when the invitation process is complete.
+     * @throws {Error} If the template or user is not found, or if the questionnaire already exists for the vendor.
      */
-    public async inviteToQuestionnaire(email: string, templateId: string, vendorId: string, comments: string): Promise<void> {
+    public async inviteToQuestionnaire(emails: string[], templateId: string, vendorId: string, comments: string): Promise<void> {
         // Fetch tempplate name
         const db = await cds.connect.to("db");
         const { QuestionnaireTemplates, VendorQuestionnaire, QuestionnaireResults, QuestionnaireQuestions, BTPIASUsers } =
@@ -273,10 +273,17 @@ export class VendorService {
         if (!template) {
             throw new Error("Template not found");
         }
-        // FInd the user from email
-        const user = await SELECT.one.from(BTPIASUsers).where({ email: email });
-
-        if (!user) {
+        const users: BTPIASUser[] = [];
+        // Find the user from email
+        for (const email of emails) {
+            const user = await SELECT.one.from(BTPIASUsers).where({ email: email });
+            if (!user) {
+                throw new Error("User not found");
+            } else {
+                users.push(user);
+            }
+        }
+        if (!users || users.length === 0) {
             throw new Error("User not found");
         }
 
@@ -317,7 +324,8 @@ export class VendorService {
             assitanceMessage = `If you need any assistance, please reach out to ${sourcingManagers[0].firstName} ${sourcingManagers[0].lastName} at ${sourcingManagers[0].email}`;
         }
         const addComments = comments ? `Additional Comments: ${comments}` : "";
-        const content = `
+        users.forEach((user) => {
+            const content = `
             <h1>Hi ${user.firstName},</h1>
             <p>Please use the below link to access the Opal eSOURCE Vendor Portal:</p>
             <p><a href="https://opaldev.launchpad.cfapps.ap20.hana.ondemand.com/site/default#VendorMgmt-manage?sap-ui-app-id-hint=saas_approuter_au.com.opal.esource.vendormgmt">Questionnaire</a></p>
@@ -325,25 +333,25 @@ export class VendorService {
             <p>Note: This questionnaire will expire after 14 days if not accessed and your account will be deactivated.</p>
             <p>${addComments}</p>
             <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>
-        `;
+            <p>The Opal Sourcing Team</p>`;
 
-        // Construct email
-        const emailContent: Message = {
-            toRecipients: [
-                {
-                    emailAddress: {
-                        address: email
+            // Construct email
+            const emailContent: Message = {
+                toRecipients: [
+                    {
+                        emailAddress: {
+                            address: user.email
+                        }
                     }
+                ],
+                subject: "You’ve Been Assigned a Questionnaire!",
+                body: {
+                    content: content,
+                    contentType: "html"
                 }
-            ],
-            subject: "You’ve Been Assigned a Questionnaire!",
-            body: {
-                content: content,
-                contentType: "html"
-            }
-        };
-        this.graphService.sendEmail(emailContent);
+            };
+            this.graphService.sendEmail(emailContent);
+        });
     }
 
     public async updateStatusesAndSendNotification() {
