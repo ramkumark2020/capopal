@@ -49,11 +49,7 @@ service ContractManagementService {
 
   @readonly
   @cds.persistence.skip
-  entity SitesVH               as
-    projection on external.PlantVH {
-      Plant     as code,
-      PlantDesc as description
-    };
+  entity PlantVH               as projection on external.PlantVH;
 
 
   @cds.redirection.target
