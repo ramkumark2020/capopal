@@ -6,37 +6,38 @@ using {opal.esourcing as db} from '../../schema';
 
 view QuestionnaireView as
     select from db.QuestionnaireResults as res
+    left outer join db.QuestionnaireAnswers as ans
+        on res.ID = ans.questionnaireResults.ID
     left outer join db.QuestionnaireQuestions as ques
-        on res.questionId = ques.questionId
+        on ans.questionId = ques.questionId
     {
-        key ID,
+        key res.ID            as resultsID    : UUID,
+        key ans.ID,
             res.templateId,
             ques.questionId,
             ques.department.departmentName,
             ques.formattedText,
             concat(
                 concat(
-                    ques.questionTextNumber, ''
+                    ques.questionTextNumber, ' '
                 ), ques.questionText
             )                 as questionDesc : String(1000),
-            ques.displayOrder as deptDisplayOrder,
             ques.certificateType,
             ques.fieldType,
-            ques.displayOrder as questionDisplayOrder,
+            ques.displayOrder as displayOrder : Integer,
             ques.isMandatory,
             ques.isCommentable,
             ques.visibleCondition,
             ques.visibleOnQuestion,
             ques.isVisible,
-            res.comments,
-            res.inputValue,
-            res.textAreaValue,
-            res.responseOptionValue,
-            res.multiSelectValues,
-            res.attachment,
-            res.certificate
+            ans.comments,
+            ans.inputValue,
+            ans.textAreaValue,
+            ans.responseOptionValue,
+            ans.multiSelectValues,
+            ans.attachment,
+            ans.certificate
 
     }
     order by
-        ques.department.displayOrder,
-        ques.displayOrder;
+        ques.displayOrder asc;

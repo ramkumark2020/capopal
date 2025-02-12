@@ -42,25 +42,31 @@ entity QuestionnaireQuestions {
 }
 
 entity QuestionnaireResults : cuid, managed {
-    vendor              : Association to one db.Vendors;
-    templateId          : UUID;
-    questionId          : db.QuestionId;
-    comments            : String(1000);
-    inputValue          : String(255);
-    textAreaValue       : String(1000);
-    responseOptionValue : db.ResponseOption;
-    multiSelectValues   : Association to many QuestionnaireMultiSelectField
-                              on multiSelectValues.parent = $self;
-    certificate         : Association to one db.Attachments
-                              on certificate.parentId = ID;
-    attachment          : Association to one db.Attachments
-                              on attachment.parentId = ID;
+    vendor               : Association to one db.Vendors;
+    templateId           : UUID;
+    questionnaireAnswers : Composition[1, * ] of QuestionnaireAnswers
+                               on questionnaireAnswers.questionnaireResults = $self;
+}
+
+entity QuestionnaireAnswers : cuid, managed {
+    questionnaireResults : Association to one QuestionnaireResults;
+    questionId           : db.QuestionId;
+    comments             : String(1000);
+    inputValue           : String(255);
+    textAreaValue        : String(1000);
+    responseOptionValue  : db.ResponseOption;
+    multiSelectValues    : Association to many QuestionnaireMultiSelectField
+                               on multiSelectValues.parent = $self;
+    certificate          : Association to one db.Attachments
+                               on certificate.parentId = ID;
+    attachment           : Association to one db.Attachments
+                               on attachment.parentId = ID;
 }
 
 entity QuestionnaireMultiSelectField : cuid {
     key code        : db.Code;
         description : db.Description;
-        parent      : Association to one QuestionnaireResults;
+        parent      : Association to one QuestionnaireAnswers;
 }
 
 entity QuestionnaireFieldVH {

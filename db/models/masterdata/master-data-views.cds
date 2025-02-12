@@ -5,8 +5,12 @@ using {opal.esourcing as db} from '../../schema';
 @readonly
 view QuestionnaireTypeVH as
     select from db.QuestionnaireTemplates distinct {
-        key templateName as name : db.QuestionnaireTemplateName
+        key ID           as code,
+            templateName as description : db.QuestionnaireTemplateName,
+            version
     }
+    where
+        isActive = true;
 
 @readonly
 view DepartmentsVH as

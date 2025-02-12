@@ -88,9 +88,14 @@ export class VendorManagementService extends cds.ApplicationService {
             }
         });
 
-        this.on("sendEmail", async (req) => {
+        this.on("inviteToQuestionnaire", async (req) => {
             try {
-                return await this.graphService.sendEmail();
+                return await this.vendorManagementService.inviteToQuestionnaire(
+                    req?.data?.email,
+                    req?.data?.templateId,
+                    req?.data?.vendorId,
+                    req?.data?.comments
+                );
             } catch (oError) {
                 await GenericErrorHandler.handleError(oError, req);
             }

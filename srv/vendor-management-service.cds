@@ -21,6 +21,7 @@ service VendorManagementService {
   entity Users                       as projection on db.Users;
   entity Attachments                 as projection on db.Attachments;
   entity VendorCertificateWithStatus as projection on db.VendorCertficatesStatus;
+  entity VendorQuestionnaire         as projection on db.VendorQuestionnaire;
 
   @cds.redirection.target
   entity ProcurementCategory         as
@@ -130,7 +131,8 @@ service VendorManagementService {
   action updateStatusesAndSendNotification();
   action fetchIASUsers();
   action toggleUserStatus(activate : Boolean, email : String);
-  action sendEmail(email : String)
+  action sendEmail(email : String);
+  action inviteToQuestionnaire(email : String, templateId : UUID, vendorId : UUID, comments : String(1000));
 }
 
 @(path: 'job-scheduler')

@@ -1,6 +1,6 @@
 import cds, { Request } from "@sap/cds";
 import logger from "cf-nodejs-logging-support";
-import { MyError, QuestionnaireMasterDataTemplate } from "srv/types/common-types";
+import { MyError, QuestionnaireMasterDataTemplate } from "../types/common-types";
 import { PassThrough } from "stream";
 import { read as readXlsx, utils as xlsx_utils, WorkBook } from "xlsx";
 import { QuestionnaireTemplate } from "#cds-models/ManageMasterDataService";
