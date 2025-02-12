@@ -38,6 +38,7 @@ entity Contracts : cuid, managed {
     priceReveiwMechanism         : String(25)            @title: 'Price Review Mechanism';
     maxPotentialLiability        : String(25)            @title: 'Max Potential Liability';
     isStandardIndemnityClause    : Boolean               @title: 'Standard Indemnity Clause';
+    provideIndemnityClause       : String(100)           @title: 'Provided Indemnity Clause Details';
     isCompetitiveClause          : Boolean               @title: 'Competitive Clause';
     isConsequentialLossExclude   : Boolean               @title: 'Consequential Loss Exclude';
     consequentialLosssParties    : Composition of many ContractWhichParties
