@@ -6,7 +6,6 @@ import {
     Vendor,
     VendorCertificateWithStatus,
     VendorOverview,
-    QuestionnaireAnswer,
     BTPIASUser,
     VendorQuestionnaire
 } from "#cds-models/VendorManagementService";
@@ -27,7 +26,6 @@ import AttachmentUtils from "../utils/attachment-utils";
 import { UserManagementHelperService } from "./user-management-service";
 import { GraphService } from "../integrations/graph-service";
 import { Message } from "@microsoft/microsoft-graph-types";
-import { QuestionnaireQuestion } from "#cds-models/opal/esourcing";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -274,8 +272,7 @@ export class VendorService {
     public async inviteToQuestionnaire(emails: string[], templateId: string, vendorId: string, comments: string): Promise<void> {
         // Fetch tempplate name
         const db = await cds.connect.to("db");
-        const { QuestionnaireTemplates, VendorQuestionnaire, QuestionnaireResults, QuestionnaireQuestions, BTPIASUsers } =
-            db.entities("opal.esourcing");
+        const { QuestionnaireTemplates, VendorQuestionnaire, QuestionnaireResults, BTPIASUsers } = db.entities("opal.esourcing");
         const template = await SELECT.one.from(QuestionnaireTemplates).where({ ID: templateId });
         if (!template) {
             throw new Error("Template not found");
@@ -319,18 +316,8 @@ export class VendorService {
             status: PrequalificationStatus.Invited
         });
 
-        //Create a new entry in QuestionnaireAnswers by fetching all the questions from QuestionnaireQuestions
-
-        const questionAnswers: QuestionnaireAnswer[] = [];
-        const questions = await SELECT.from(QuestionnaireQuestions).where({ template_ID: templateId });
-        questions.forEach((question: QuestionnaireQuestion) => {
-            questionAnswers.push({
-                questionId: question.questionId
-            });
-        });
-
         //Create a new entry in QuestionnaireResults
-        await INSERT.into(QuestionnaireResults).entries({ vendor_ID: vendorId, templateId: templateId, questionnaireAnswers: questionAnswers });
+        await INSERT.into(QuestionnaireResults).entries({ vendor_ID: vendorId, templateId: templateId });
         let assitanceMessage = "";
         if (sourcingManagers.length > 0) {
             assitanceMessage = `If you need any assistance, please reach out to ${sourcingManagers[0].firstName} ${sourcingManagers[0].lastName} at ${sourcingManagers[0].email}`;

@@ -74,6 +74,7 @@ export abstract class ManageMasterDataHelper {
             const questionnaireTemplate: QuestionnaireMasterDataTemplate = {
                 template: xlsx_utils.sheet_to_json(file.Sheets["QuestionnaireTemplates"]),
                 departments: xlsx_utils.sheet_to_json(file.Sheets["QuestionnaireDepartments"]),
+                sections: xlsx_utils.sheet_to_json(file.Sheets["QuestionnaireSections"]),
                 questions: xlsx_utils.sheet_to_json(file.Sheets["QuestionnaireQuestions"]),
                 valueHelps: xlsx_utils.sheet_to_json(file.Sheets["QuestionnaireFieldVH"])
             };
@@ -87,7 +88,8 @@ export abstract class ManageMasterDataHelper {
 
     private static async _updateQuestionnaireTemplate(template: QuestionnaireMasterDataTemplate): Promise<void> {
         const db = await cds.connect.to("db");
-        const { QuestionnaireTemplates, QuestionnaireDepartments, QuestionnaireQuestions, QuestionnaireFieldVH } = db.entities("opal.esourcing");
+        const { QuestionnaireTemplates, QuestionnaireDepartments, QuestionnaireSections, QuestionnaireQuestions, QuestionnaireFieldVH } =
+            db.entities("opal.esourcing");
         if (template.template.length > 0) {
             //Check if the same template name and version already exists
             const existingTemplates: QuestionnaireTemplate = await db.run(
@@ -105,6 +107,9 @@ export abstract class ManageMasterDataHelper {
             template.departments.forEach((entry) => {
                 entry.template_ID = templateId;
             });
+            template.sections.forEach((entry) => {
+                entry.template_ID = templateId;
+            });
             template.questions.forEach((entry) => {
                 entry.template_ID = templateId;
             });
@@ -113,6 +118,7 @@ export abstract class ManageMasterDataHelper {
                 await Promise.all([
                     db.run(UPSERT.into(QuestionnaireTemplates).entries(template.template)),
                     db.run(UPSERT.into(QuestionnaireDepartments).entries(template.departments)),
+                    db.run(UPSERT.into(QuestionnaireSections).entries(template.sections)),
                     db.run(UPSERT.into(QuestionnaireQuestions).entries(template.questions)),
                     db.run(UPSERT.into(QuestionnaireFieldVH).entries(template.valueHelps))
                 ]);

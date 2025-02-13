@@ -22,6 +22,7 @@ service VendorManagementService {
   entity Attachments                 as projection on db.Attachments;
   entity VendorCertificateWithStatus as projection on db.VendorCertficatesStatus;
   entity VendorQuestionnaire         as projection on db.VendorQuestionnaire;
+  entity QuestionnaireAnswers        as projection on db.QuestionnaireAnswers;
 
   @cds.redirection.target
   entity ProcurementCategory         as
@@ -83,6 +84,7 @@ service VendorManagementService {
   entity BusinessUnitManagerVH       as projection on db.BusinessUnitManagerVH;
   entity QuestionnaireTypeVH         as projection on db.QuestionnaireTypeVH;
   entity CountriesVH                 as projection on db.CountriesVH;
+
 
   @readonly
   entity BTPIASUsers                 as projection on db.BTPIASUsers;
