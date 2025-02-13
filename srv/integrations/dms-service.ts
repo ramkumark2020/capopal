@@ -1,11 +1,10 @@
-import { DESTINATIONS } from "../literals/constants";
-import { DestinationService } from "./destination-service";
 import { executeHttpRequest, HttpRequestConfig } from "@sap-cloud-sdk/http-client";
-import { DMSFileContent } from "../types/common-types";
+import { Buffer } from "buffer";
 import logger from "cf-nodejs-logging-support";
 import FormData from "form-data";
-import { Buffer } from "buffer";
 import { autoInjectable, container } from "tsyringe";
+import { DESTINATIONS } from "../literals/constants";
+import { DestinationService } from "./destination-service";
 
 @autoInjectable()
 export class DMSService {
@@ -15,34 +14,20 @@ export class DMSService {
      * @param fileId The unique identifier for the file.
      * @returns A promise that resolves to the file data as an array buffer, or undefined if an error occurs.
      */
-    public async getFileById(fileId: string): Promise<DMSFileContent | undefined> {
+    public async getFileById(fileId: string): Promise<Buffer> {
         try {
             const destinationDetails = await DMSService.destService.getDMSDestination();
-            const destProps = destinationDetails.destinationConfiguration;
+            const destProps = destinationDetails?.destinationConfiguration;
             const options: HttpRequestConfig = {
                 url: `/browser/${destProps.DMSCAPRepositoryID}/root?objectId=${fileId}&cmisselector=content&download=attachment`,
                 method: "GET",
                 responseType: "arraybuffer"
             };
-            const response = await executeHttpRequest(
-                {
-                    destinationName: DESTINATIONS.DMS,
-                    useCache: true
-                },
-                options,
-                {
-                    fetchCsrfToken: false
-                }
-            );
-            const { data } = response;
-            return {
-                fileName: data.fileName,
-                mediaType: data.mediaType,
-                content: data
-            };
+            const response = await executeHttpRequest({ destinationName: DESTINATIONS.DMS, useCache: true }, options, { fetchCsrfToken: false });
+            return response.data;
         } catch (error) {
-            logger.error(error);
-            return undefined;
+            logger.error(`Error reading file from DMS ${fileId}`, error);
+            throw error;
         }
     }
 
@@ -56,9 +41,8 @@ export class DMSService {
     public async createAttachment(fileName: string, mimeType: string, fileBuffer: Buffer): Promise<string | null> {
         try {
             const destinationDetails = await DMSService.destService.getDMSDestination();
-            const destProps = destinationDetails.destinationConfiguration;
+            const destProps = destinationDetails?.destinationConfiguration;
             fileName = `${new Date().getTime()}_${fileName}`; // Ensures the file name is unique
-
             const form = new FormData();
             form.append("cmisaction", "createDocument");
             form.append("propertyId[0]", "cmis:name");
@@ -66,7 +50,6 @@ export class DMSService {
             form.append("propertyId[1]", "cmis:objectTypeId");
             form.append("propertyValue[1]", "cmis:document");
             form.append("file", fileBuffer, { filename: fileName, contentType: mimeType });
-
             const payload = form.getBuffer();
             const headers = form.getHeaders();
             const options: HttpRequestConfig = {
@@ -78,55 +61,38 @@ export class DMSService {
                 data: payload,
                 responseType: "application/json"
             };
-
-            const oResponse = await executeHttpRequest({ destinationName: DESTINATIONS.DMS, useCache: true }, options, { fetchCsrfToken: false });
-            return JSON.parse(oResponse.data).properties["cmis:objectId"].value;
-        } catch (oError) {
-            logger.error(oError);
-            return null;
+            const response = await executeHttpRequest({ destinationName: DESTINATIONS.DMS, useCache: true }, options, { fetchCsrfToken: false });
+            return JSON.parse(response.data).properties["cmis:objectId"].value;
+        } catch (error) {
+            logger.error("Error creating document in DMS", error);
+            throw error;
         }
     }
 
-    // /**
-    //  * Get data of a file with its file path
-    //  * @param filePath Path of the file
-    //  * @returns Promise with file content
-    //  */
-    // static async getFileWithFilePath(filePath: string): Promise<DmsAttachment|null> {
-    //     try {
-    //         filePath = filePath.startsWith('/') ? filePath : "/" + filePath;
-    //         const destinationDetails = await DMSService.destService.getDMSDestination();
-    //         const destProps = destinationDetails.destinationConfiguration;
-    //         const token = destinationDetails.authTokens[0].value;
-    //         const dmsBrowseURL = destProps.URL + destProps.APIBrowsePath;
-    //         const session = new cmis.CmisSession(dmsBrowseURL);
-    //         session.setToken(token);
-    //         await session.loadRepositories();
-    //         const docInfo = await session.getObjectByPath(filePath.trim());
-    //         const options : HttpRequestConfig = {
-    //             url: `/browser/${destProps.DMSCAPRepositoryID}/root?objectId=${docInfo.succinctProperties["cmis:objectId"]}&cmisselector=content&download=attachment`,
-    //             method: "GET",
-    //             responseType: "arraybuffer",
-    //         };
-    //         const response = await executeHttpRequest(
-    //             {
-    //                 destinationName: DESTINATIONS.DMS,
-    //                 useCache: true,
-    //             },
-    //             options,
-    //             {
-    //                 fetchCsrfToken: false,
-    //             }
-    //         );
-    //         return {
-    //             ID: docInfo.succinctProperties["cmis:objectId"],
-    //             fileName: docInfo.succinctProperties["cmis:contentStreamFileName"],
-    //             mimeType: docInfo.succinctProperties["cmis:contentStreamMimeType"],
-    //             content: response.data,
-    //         };
-    //     } catch (error) {
-    //         logger.error(error);
-    //         return null;
-    //     }
-    // }
+    /**
+     * Deletes a portal attachment by its ID.
+     * @param {String} documentId The unique identifier for the document.
+     * @returns The status code of the deletion operation.
+     */
+    public async deleteDocument(documentId: string) {
+        const destinationDetails = await DMSService.destService.getDMSDestination();
+        const destProps = destinationDetails?.destinationConfiguration;
+        try {
+            const form = new FormData();
+            form.append("cmisaction", "delete");
+            form.append("allVersions", "true");
+            form.append("objectId", documentId);
+            const aHeaders = form.getHeaders();
+            const options: HttpRequestConfig = {
+                method: "POST",
+                url: `/browser/${destProps.DMSCAPRepositoryID}/root`,
+                headers: aHeaders,
+                data: form,
+                responseType: "application/json"
+            };
+            await executeHttpRequest({ destinationName: DESTINATIONS.DMS, useCache: true }, options, { fetchCsrfToken: false });
+        } catch (oError) {
+            logger.error(oError);
+        }
+    }
 }

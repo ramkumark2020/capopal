@@ -7,7 +7,6 @@ using {
 
 
 entity Attachments : cuid, managed {
-    @mandatory
     dmsID           : String(50);
 
     @Core.MediaType                  : mediaType

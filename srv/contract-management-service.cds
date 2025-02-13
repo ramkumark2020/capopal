@@ -91,4 +91,5 @@ service ContractManagementService {
     };
 
   entity ContractReferenceDocuments as projection on db.ContractReferenceDocuments;
+  entity Attachments                as projection on db.Attachments;
 }
