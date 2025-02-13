@@ -316,16 +316,6 @@ export class VendorService {
             status: PrequalificationStatus.Invited
         });
 
-        // //Create a new entry in QuestionnaireAnswers by fetching all the questions from QuestionnaireQuestions
-
-        // const questionAnswers: QuestionnaireAnswer[] = [];
-        // const questions = await SELECT.from(QuestionnaireQuestions).where({ template_ID: templateId });
-        // questions.forEach((question: QuestionnaireQuestion) => {
-        //     questionAnswers.push({
-        //         questionId: question.questionId
-        //     });
-        // });
-
         //Create a new entry in QuestionnaireResults
         await INSERT.into(QuestionnaireResults).entries({ vendor_ID: vendorId, templateId: templateId });
         let assitanceMessage = "";
