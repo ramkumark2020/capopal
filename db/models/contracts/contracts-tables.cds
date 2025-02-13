@@ -43,7 +43,7 @@ entity Contracts : cuid, managed {
     isConsequentialLossExclude   : Boolean               @title: 'Consequential Loss Exclude';
     consequentialLosssParties    : Composition of many ContractWhichParties
                                        on consequentialLosssParties.parent = $self;
-    isBindingContract            : Boolean               @title: 'Is Binding Contract';
+    isBindingContract            : Boolean               @title: 'Binding Contract';
     isForceMajeure               : Boolean               @title: 'Force Majeure';
     isIntellectualProperty       : Boolean               @title: 'Intellectual Property';
     isExtensionOrRenewalClause   : Boolean               @title: 'Extension Or Renewal Clause';

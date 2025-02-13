@@ -1,5 +1,5 @@
-import { AllowedExtensions, AllowedMimeTypes } from "../literals/enums";
 import { PassThrough, Readable } from "stream";
+import { AllowedExtensions, AllowedMimeTypes } from "../literals/enums";
 
 export default class AttachmentUtils {
     /**
@@ -35,6 +35,7 @@ export default class AttachmentUtils {
     }
 
     /**
+     * @deprecated Remove this method in the future.
      * Asynchronously gets a file buffer from an HTTP request's data stream.
      * @param data A readable stream containing the file data from the HTTP request.
      * @returns A promise that resolves with the file's buffer.
