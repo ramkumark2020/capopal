@@ -1,8 +1,6 @@
 namespace opal.esourcing;
 
-type DepartmentId           : String(100);
-type QuestionId             : String(100);
-
+type QuestionnaireId        : String(100);
 
 @assert.range
 type QuestionnaireFieldType : String enum {

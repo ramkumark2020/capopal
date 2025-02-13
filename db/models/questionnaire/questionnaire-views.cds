@@ -6,32 +6,39 @@ using {opal.esourcing as db} from '../../schema';
 
 view QuestionnaireView as
     select from db.QuestionnaireResults as res
-    left outer join db.QuestionnaireAnswers as ans
-        on res.ID = ans.questionnaireResults.ID
     left outer join db.QuestionnaireQuestions as ques
-        on ans.questionId = ques.questionId
+        on res.templateId = ques.template.ID
+    left outer join db.QuestionnaireSections as sect
+        on sect.sectionId = ques.sectionId
     left outer join db.QuestionnaireDepartments as dept
-        on dept.departmentId = ques.departmentId
-    {
-        key res.ID            as resultsId    : UUID,
-            ans.ID,
+        on dept.departmentId = sect.departmentId
+    left outer join db.QuestionnaireAnswers as ans
+        on  res.ID          = ans.questionnaireResults.ID
+        and ques.questionId = ans.questionId
+
+    distinct {
+        key res.ID            as resultsId              : UUID,
             res.templateId,
             ques.questionId,
+            dept.displayOrder as departmentDisplayOrder : Integer,
             dept.departmentName,
+            sect.sectionName,
+            sect.displayOrder as sectionDisplayOrder    : Integer,
             ques.formattedText,
             concat(
                 concat(
                     ques.questionTextNumber, ' '
                 ), ques.questionText
-            )                 as questionDesc : String(1000),
+            )                 as questionDesc           : String(1000),
             ques.certificateType,
             ques.fieldType,
-            ques.displayOrder as displayOrder : Integer,
+            ques.displayOrder as displayOrder           : Integer,
             ques.isMandatory,
             ques.isCommentable,
             ques.visibleCondition,
             ques.visibleOnQuestion,
             ques.isVisible,
+            ans.ID,
             ans.comments,
             ans.inputValue,
             ans.textAreaValue,
@@ -39,7 +46,30 @@ view QuestionnaireView as
             ans.multiSelectValues,
             ans.attachment,
             ans.certificate
-
     }
+    group by
+        res.ID,
+        res.templateId,
+        ques.questionId,
+        dept.displayOrder,
+        dept.departmentName,
+        sect.sectionName,
+        sect.displayOrder,
+        ques.formattedText,
+        ques.questionTextNumber,
+        ques.questionText,
+        ques.certificateType,
+        ques.fieldType,
+        ques.displayOrder,
+        ques.isMandatory,
+        ques.isCommentable,
+        ques.visibleCondition,
+        ques.visibleOnQuestion,
+        ques.isVisible,
+        ans.ID,
+        ans.comments,
+        ans.inputValue,
+        ans.textAreaValue,
+        ans.responseOptionValue
     order by
         ques.displayOrder asc;

@@ -3,7 +3,7 @@ import { Readable } from "stream";
 import { DateTime } from "luxon/src/datetime";
 import { BTPIASUser } from "#cds-models/VendorManagementService";
 import { BTPIASUsersGroup, BTPIASUsersGroups, QuestionnaireFieldVH } from "#cds-models/opal/esourcing";
-import { QuestionnaireDepartment, QuestionnaireQuestion, QuestionnaireTemplate } from "#cds-models/ManageMasterDataService";
+import { QuestionnaireDepartment, QuestionnaireQuestion, QuestionnaireSection, QuestionnaireTemplate } from "#cds-models/ManageMasterDataService";
 
 export type DestinationType = {
     owner: {
@@ -193,6 +193,7 @@ export type MyError = {
 export type QuestionnaireMasterDataTemplate = {
     template: QuestionnaireTemplate[];
     departments: QuestionnaireDepartment[];
+    sections: QuestionnaireSection[];
     questions: QuestionnaireQuestion[];
     valueHelps: QuestionnaireFieldVH[];
 };

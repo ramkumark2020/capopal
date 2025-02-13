@@ -14,31 +14,40 @@ entity QuestionnaireTemplates : cuid {
 }
 
 entity QuestionnaireDepartments {
-    key departmentId       : db.DepartmentId;
+    key departmentId       : db.QuestionnaireId;
         departmentName     : String(100);
         isActualDepartment : Boolean default false;
         displayOrder       : Integer;
         template           : Association to QuestionnaireTemplates;
-        questions          : Composition[1, * ] of QuestionnaireQuestions
-                                 on questions.departmentId = departmentId;
+        sections           : Composition[1, * ] of QuestionnaireSections
+                                 on sections.departmentId = departmentId;
+}
+
+entity QuestionnaireSections {
+    key departmentId : db.QuestionnaireId;
+    key sectionId    : db.QuestionnaireId;
+        sectionName  : String(100);
+        displayOrder : Integer;
+        template     : Association to QuestionnaireTemplates;
+        questions    : Composition[1, * ] of QuestionnaireQuestions
+                           on questions.sectionId = sectionId;
 }
 
 entity QuestionnaireQuestions {
-    key departmentId       : db.DepartmentId;
-    key questionId         : db.QuestionId;
+    key sectionId          : db.QuestionnaireId;
+    key questionId         : db.QuestionnaireId;
         questionTextNumber : String(100);
         questionText       : String(1000);
         displayOrder       : Integer;
         formattedText      : String(1000);
         fieldType          : db.QuestionnaireFieldType;
         certificateType    : String(100);
-        visibleOnQuestion  : db.QuestionId;
+        visibleOnQuestion  : db.QuestionnaireId;
         visibleCondition   : String(100);
         isVisible          : Boolean default false;
         isMandatory        : Boolean default false;
         isCommentable      : Boolean default false;
         template           : Association to QuestionnaireTemplates;
-        department         : Association to QuestionnaireDepartments;
 }
 
 entity QuestionnaireResults : cuid, managed {
@@ -50,7 +59,7 @@ entity QuestionnaireResults : cuid, managed {
 
 entity QuestionnaireAnswers : cuid, managed {
     questionnaireResults : Association to one QuestionnaireResults;
-    questionId           : db.QuestionId;
+    questionId           : db.QuestionnaireId;
     comments             : String(1000);
     inputValue           : String(255);
     textAreaValue        : String(1000);
@@ -70,7 +79,7 @@ entity QuestionnaireMultiSelectField : cuid {
 }
 
 entity QuestionnaireFieldVH {
-    key questionId   : db.QuestionId;
+    key questionId   : db.QuestionnaireId;
     key code         : String;
         description  : String;
         displayOrder : Integer;
