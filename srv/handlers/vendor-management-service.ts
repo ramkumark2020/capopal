@@ -1,17 +1,19 @@
-import cds from "@sap/cds";
+import cds, { Request } from "@sap/cds";
 import { container } from "tsyringe";
-import { DestinationService } from "../integrations/destination-service";
-import { VendorService } from "../services/vendor-management-service";
 import { GenericErrorHandler } from "../exceptions/generic-error-handler";
-import { UserManagementHelperService } from "../services/user-management-service";
-import { UserTypes } from "../literals/enums";
+import { DestinationService } from "../integrations/destination-service";
 import { GraphService } from "../integrations/graph-service";
+import { UserTypes } from "../literals/enums";
+import { AttachmentService } from "../services/attachment-service";
+import { UserManagementHelperService } from "../services/user-management-service";
+import { VendorService } from "../services/vendor-management-service";
 
 export class VendorManagementService extends cds.ApplicationService {
     destService: DestinationService = container.resolve(DestinationService);
     vendorManagementService: VendorService = container.resolve(VendorService);
     userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
     graphService: GraphService = container.resolve(GraphService);
+    attachmentService: AttachmentService = container.resolve(AttachmentService);
     init() {
         this.on("READ", "VendorOverview", async (req, next) => {
             const results = await next();
@@ -37,17 +39,15 @@ export class VendorManagementService extends cds.ApplicationService {
             return await this.vendorManagementService.onBeforeUserUpdate(req);
         });
 
-        this.before("CREATE", "Attachments", async (req) => {
-            return await this.vendorManagementService.checkFileBeforeUpload(req);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        this.on("READ", "Attachments", async (req: Request, next: any) => {
+            return await this.attachmentService.handleAttachmentRead(req, next);
         });
-
-        this.on("UPDATE", "Attachments", async (req) => {
-            return await this.vendorManagementService.createAttachment(req);
+        this.on("DELETE", "Attachments", async (req: Request) => {
+            return await this.attachmentService.handleAttachmentDelete(req);
         });
-
-        this.on("READ", "Attachments", async (req, next) => {
-            if (!req.data.ID) return await next();
-            return await this.vendorManagementService.readAttachment(req);
+        this.on("UPDATE", "Attachments", async (req: Request) => {
+            return await this.attachmentService.handleAttachmentCreateInDMS(req);
         });
 
         this.on("READ", "SitesVH", async (req) => {

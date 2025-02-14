@@ -1,4 +1,5 @@
 import {
+    BTPIASUser,
     Contracts,
     ContractStatusVH,
     User,
@@ -6,15 +7,15 @@ import {
     Vendor,
     VendorCertificateWithStatus,
     VendorOverview,
-    BTPIASUser,
     VendorQuestionnaire
 } from "#cds-models/VendorManagementService";
+import { Message } from "@microsoft/microsoft-graph-types";
 import cds, { Request } from "@sap/cds";
-import logger from "cf-nodejs-logging-support";
 import { autoInjectable, container } from "tsyringe";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
-import { OPALCONSTANTS, SERVERMESSAGES } from "../literals/constants";
+import { GraphService } from "../integrations/graph-service";
+import { OPALCONSTANTS } from "../literals/constants";
 import {
     CertificateStatusPriorities,
     ContractStatusPriorities,
@@ -22,10 +23,7 @@ import {
     PrequalificationStatus,
     PrequalificationStatusPriorities
 } from "../literals/enums";
-import AttachmentUtils from "../utils/attachment-utils";
 import { UserManagementHelperService } from "./user-management-service";
-import { GraphService } from "../integrations/graph-service";
-import { Message } from "@microsoft/microsoft-graph-types";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -167,97 +165,97 @@ export class VendorService {
      * @param req The request object containing the file data.
      * @returns An error message if the file type is illegal, otherwise proceeds with the upload.
      */
-    public async checkFileBeforeUpload(req: Request) {
-        try {
-            if (await AttachmentUtils.isFileTypeIllegal(req.data)) {
-                logger.info(SERVERMESSAGES.ILLEGAL_ATTACHMENT);
-                return req.error(403, SERVERMESSAGES.ILLEGAL_ATTACHMENT);
-            }
-        } catch (error: unknown) {
-            // Assume error is an object with potential code and message properties
-            const errorCode =
-                typeof error === "object" && error !== null && "code" in error && typeof (error as { code: unknown }).code === "number"
-                    ? (error as { code: number }).code
-                    : 500;
+    // public async checkFileBeforeUpload(req: Request) {
+    //     try {
+    //         if (await AttachmentUtils.isFileTypeIllegal(req.data)) {
+    //             logger.info(SERVERMESSAGES.ILLEGAL_ATTACHMENT);
+    //             return req.error(403, SERVERMESSAGES.ILLEGAL_ATTACHMENT);
+    //         }
+    //     } catch (error: unknown) {
+    //         // Assume error is an object with potential code and message properties
+    //         const errorCode =
+    //             typeof error === "object" && error !== null && "code" in error && typeof (error as { code: unknown }).code === "number"
+    //                 ? (error as { code: number }).code
+    //                 : 500;
 
-            const errorMessage =
-                typeof error === "object" && error !== null && "message" in error && typeof (error as { message: unknown }).message === "string"
-                    ? (error as { message: string }).message
-                    : SERVERMESSAGES.UNEXPECTED_ERROR;
+    //         const errorMessage =
+    //             typeof error === "object" && error !== null && "message" in error && typeof (error as { message: unknown }).message === "string"
+    //                 ? (error as { message: string }).message
+    //                 : SERVERMESSAGES.UNEXPECTED_ERROR;
 
-            logger.info(`Error Code: ${errorCode}, Error Message: ${errorMessage}`, error);
-            return req.error(500, SERVERMESSAGES.UNEXPECTED_ERROR);
-        }
-    }
+    //         logger.info(`Error Code: ${errorCode}, Error Message: ${errorMessage}`, error);
+    //         return req.error(500, SERVERMESSAGES.UNEXPECTED_ERROR);
+    //     }
+    // }
 
     /**
      * Retrieves attachment data and returns it to the client.
      * @param req The request object containing the attachment ID.
      */
-    public async readAttachment(req: Request) {
-        const { data } = req;
-        const db = await cds.connect.to("db");
-        const { Attachments } = db.entities;
-        const attachmentID = data.ID;
-        const attachmentData = await SELECT.one.from(Attachments).where({ id: attachmentID });
-        if (!attachmentData) {
-            const message = await I18n.getTextfromi18n("NO_ATTACHMENT_FOUND", [attachmentID]);
-            return req.reject(404, message);
-        }
-        if (!attachmentData.dmsID) return req.reject(404, SERVERMESSAGES.DMS_NO_FILE);
-        const fileContent = await this.dmsService.getFileById(attachmentData.dmsID);
-        if (!fileContent) return req.reject(404, SERVERMESSAGES.DMS_NO_FILE);
+    // public async readAttachment(req: Request) {
+    //     const { data } = req;
+    //     const db = await cds.connect.to("db");
+    //     const { Attachments } = db.entities;
+    //     const attachmentID = data.ID;
+    //     const attachmentData = await SELECT.one.from(Attachments).where({ id: attachmentID });
+    //     if (!attachmentData) {
+    //         const message = await I18n.getTextfromi18n("NO_ATTACHMENT_FOUND", [attachmentID]);
+    //         return req.reject(404, message);
+    //     }
+    //     if (!attachmentData.dmsID) return req.reject(404, SERVERMESSAGES.DMS_NO_FILE);
+    //     const fileContent = await this.dmsService.getFileById(attachmentData.dmsID);
+    //     if (!fileContent) return req.reject(404, SERVERMESSAGES.DMS_NO_FILE);
 
-        // req.res.setHeader("Content-Type", fileContent.mediaType);
-        // req.res.setHeader("Content-Disposition", "inline;filename=" + contentDisposition(`"${fileContent.fileName}"`));
-        // return {
-        //     value: Readable.from(fileContent.content),
-        //   }
-        const headers = {
-            "Content-Type": fileContent.mediaType,
-            "Content-Disposition": `inline; filename="${fileContent.fileName}"`
-        };
-        req.reply({
-            headers: headers,
-            body: fileContent.content
-        });
-    }
+    //     // req.res.setHeader("Content-Type", fileContent.mediaType);
+    //     // req.res.setHeader("Content-Disposition", "inline;filename=" + contentDisposition(`"${fileContent.fileName}"`));
+    //     // return {
+    //     //     value: Readable.from(fileContent.content),
+    //     //   }
+    //     const headers = {
+    //         "Content-Type": fileContent.mediaType,
+    //         "Content-Disposition": `inline; filename="${fileContent.fileName}"`
+    //     };
+    //     req.reply({
+    //         headers: headers,
+    //         body: fileContent.content
+    //     });
+    // }
     /**
      * Creates a new attachment in the DMS from a request payload.
      * @param req The request object containing the attachment details.
      */
-    public async createAttachment(req: Request) {
-        try {
-            const db = await cds.connect.to("db");
-            const { Attachments } = db.entities;
-            const attachmentID = req.data.ID;
-            const attachmentData = await SELECT.one.from(Attachments).where({ id: attachmentID });
-            if (!attachmentData) {
-                const message = await I18n.getTextfromi18n("NO_ATTACHMENT_FOUND", [attachmentID]);
-                return req.reject(404, message);
-            }
-            const fileBuffer = await AttachmentUtils.getFileBufferFromHTTPReq(req.data.content);
-            const dmsFileID = await this.dmsService.createAttachment(attachmentData.fileName, attachmentData.mimeType, fileBuffer);
-            if (!dmsFileID) return req.reject(404, SERVERMESSAGES.DMS_UPLOAD_FAIL);
-            attachmentData.dmsID = dmsFileID;
-            // Update with dms id
-            return await UPDATE(Attachments, { ID: attachmentData.ID }).with(attachmentData);
-        } catch (error: unknown) {
-            // Assume error is an object with potential code and message properties
-            const errorCode =
-                typeof error === "object" && error !== null && "code" in error && typeof (error as { code: unknown }).code === "number"
-                    ? (error as { code: number }).code
-                    : 500;
+    // public async createAttachment(req: Request) {
+    //     try {
+    //         const db = await cds.connect.to("db");
+    //         const { Attachments } = db.entities;
+    //         const attachmentID = req.data.ID;
+    //         const attachmentData = await SELECT.one.from(Attachments).where({ id: attachmentID });
+    //         if (!attachmentData) {
+    //             const message = await I18n.getTextfromi18n("NO_ATTACHMENT_FOUND", [attachmentID]);
+    //             return req.reject(404, message);
+    //         }
+    //         const fileBuffer = await AttachmentUtils.getFileBufferFromHTTPReq(req.data.content);
+    //         const dmsFileID = await this.dmsService.createAttachment(attachmentData.fileName, attachmentData.mimeType, fileBuffer);
+    //         if (!dmsFileID) return req.reject(404, SERVERMESSAGES.DMS_UPLOAD_FAIL);
+    //         attachmentData.dmsID = dmsFileID;
+    //         // Update with dms id
+    //         return await UPDATE(Attachments, { ID: attachmentData.ID }).with(attachmentData);
+    //     } catch (error: unknown) {
+    //         // Assume error is an object with potential code and message properties
+    //         const errorCode =
+    //             typeof error === "object" && error !== null && "code" in error && typeof (error as { code: unknown }).code === "number"
+    //                 ? (error as { code: number }).code
+    //                 : 500;
 
-            const errorMessage =
-                typeof error === "object" && error !== null && "message" in error && typeof (error as { message: unknown }).message === "string"
-                    ? (error as { message: string }).message
-                    : SERVERMESSAGES.UNEXPECTED_ERROR;
+    //         const errorMessage =
+    //             typeof error === "object" && error !== null && "message" in error && typeof (error as { message: unknown }).message === "string"
+    //                 ? (error as { message: string }).message
+    //                 : SERVERMESSAGES.UNEXPECTED_ERROR;
 
-            logger.info(`Error Code: ${errorCode}, Error Message: ${errorMessage}`, error);
-            return req.error(500, SERVERMESSAGES.UNEXPECTED_ERROR);
-        }
-    }
+    //         logger.info(`Error Code: ${errorCode}, Error Message: ${errorMessage}`, error);
+    //         return req.error(500, SERVERMESSAGES.UNEXPECTED_ERROR);
+    //     }
+    // }
 
     /**
      * Invites a list of email recipients to complete a questionnaire.
