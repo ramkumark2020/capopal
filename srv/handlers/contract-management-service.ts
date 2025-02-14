@@ -1,5 +1,4 @@
 import cds, { Request } from "@sap/cds";
-import { NextFunction } from "express";
 import { container } from "tsyringe";
 import { IASUSERGROUPS } from "../literals/constants";
 import { AttachmentService } from "../services/attachment-service";
@@ -20,7 +19,8 @@ export class ContractManagementService extends cds.ApplicationService {
             ];
         });
 
-        this.on("READ", "Attachments", async (req: Request, next: NextFunction) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        this.on("READ", "Attachments", async (req: Request, next: any) => {
             return await this.attachmentService.handleAttachmentRead(req, next);
         });
         this.on("DELETE", "Attachments", async (req: Request) => {
