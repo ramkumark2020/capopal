@@ -91,8 +91,9 @@ export class DMSService {
                 responseType: "application/json"
             };
             await executeHttpRequest({ destinationName: DESTINATIONS.DMS, useCache: true }, options, { fetchCsrfToken: false });
-        } catch (oError) {
-            logger.error(oError);
+        } catch (error) {
+            logger.error(`Error deleting DMS document ${documentId}`, error);
+            throw error;
         }
     }
 }
