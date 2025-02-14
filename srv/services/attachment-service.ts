@@ -1,6 +1,5 @@
 import cds, { Request } from "@sap/cds";
 import logger from "cf-nodejs-logging-support";
-import { NextFunction } from "express";
 import { Readable } from "stream";
 import { autoInjectable, container } from "tsyringe";
 import { GenericErrorHandler } from "../exceptions/generic-error-handler";
@@ -10,8 +9,8 @@ import AttachmentUtils from "../utils/attachment-utils";
 @autoInjectable()
 export class AttachmentService {
     dmsService: DMSService = container.resolve(DMSService);
-
-    public async handleAttachmentCreateInDMS(req: Request) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    public async handleAttachmentCreateInDMS(req: any) {
         try {
             if (req?.req?.files?.length !== 1) {
                 return req.reject(400, "Exactly one file must be uploaded using form data");
@@ -58,7 +57,8 @@ export class AttachmentService {
         }
     }
 
-    public async handleAttachmentRead(req: Request, next: NextFunction) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    public async handleAttachmentRead(req: any, next: any) {
         try {
             const sUrl = req?._?.req?.path ?? "";
             if (!sUrl.includes("/Attachments") && !sUrl.includes("content")) {
