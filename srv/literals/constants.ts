@@ -45,6 +45,12 @@ export abstract class SERVERMESSAGES {
     static readonly ILLEGAL_ATTACHMENT = "Illegal Attachment";
     static readonly DMS_UPLOAD_FAIL = "Failed to upload file";
     static readonly DMS_NO_FILE = "File not exist in DMS";
+    static readonly DMS_DELETE_FAIL = "Error deleting attachment from DMS";
+    static readonly NO_ATTACHMENT_FOUND = "No attachment found for ID";
+    static readonly ATTACHMENT_ALREADY_EXIST = "Attachment already exists in DMS. Please delete the existing attachment before uploading a new one";
+    static readonly ERROR_CREATING_ATTACHMENT = "Error creating attachment in DMS";
+    static readonly ERROR_ONE_FILE_EXPECTED = "Exactly one file must be uploaded using form data";
+    static readonly ERROR_READING_ATTACHMENT = "Error reading attachment in DMS";
 }
 export abstract class OPALCONSTANTS {
     static readonly EMAIL = "opalanz.com";
