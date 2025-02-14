@@ -20,6 +20,8 @@ service ManageMasterDataService {
 
     entity QuestionnaireTemplates   as projection on db.QuestionnaireTemplates;
     entity QuestionnaireDepartments as projection on db.QuestionnaireDepartments;
+    entity QuestionnaireSections    as projection on db.QuestionnaireSections;
+    entity QuestionnaireFieldVH     as projection on db.QuestionnaireFieldVH;
     entity QuestionnaireQuestions   as projection on db.QuestionnaireQuestions;
 
 

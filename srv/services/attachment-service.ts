@@ -9,11 +9,18 @@ import AttachmentUtils from "../utils/attachment-utils";
 @autoInjectable()
 export class AttachmentService {
     dmsService: DMSService = container.resolve(DMSService);
+
+    /**
+     * Handles the creation of an attachment in the DMS.
+     *
+     * @param req - The request object containing the attachment data.
+     * @returns A promise that resolves when the attachment is created.
+     */
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     public async handleAttachmentCreateInDMS(req: any) {
         try {
             if (req?.req?.files?.length !== 1) {
-                return req.reject(400, "Exactly one file must be uploaded using form data");
+                return req.reject(400, SERVERMESSAGES.ERROR_ONE_FILE_EXPECTED);
             }
             req.data.fileName = req?.req?.files?.[0]?.originalname;
             req.data.mediaType = req?.req?.files?.[0]?.mimetype;
@@ -23,64 +30,79 @@ export class AttachmentService {
             }
             const db = await cds.connect.to("db");
             const { Attachments } = db.entities("opal.esourcing");
-            const sAttachmentID = req.data.ID;
-            const oAttachment = await db.run(SELECT.from(Attachments).byKey(sAttachmentID));
-            if (!oAttachment) return req.reject(404, `No attachment found for ID ${sAttachmentID}`);
-            if (oAttachment.dmsID)
-                return req.reject(400, "Attachment already exists in DMS. Please delete the existing attachment before uploading a new one");
-            const oFileBuffer = req?.req?.files?.[0].buffer;
-            const sDMSFileID = await this.dmsService.createAttachment(oAttachment.fileName, oAttachment.mediaType, oFileBuffer);
-            if (!sDMSFileID) return req.reject(404, "Failed to upload file in DMS");
-            oAttachment.dmsID = sDMSFileID;
-            await db.run(UPDATE.entity(Attachments).byKey(sAttachmentID).with(oAttachment));
+            const attachmentID = req.data.ID;
+            const attachmentData = await SELECT.one.from(Attachments).where({ ID: attachmentID });
+            if (!attachmentData) {
+                return req.reject(404, `${SERVERMESSAGES.NO_ATTACHMENT_FOUND} ${attachmentID}`);
+            }
+            if (attachmentData.dmsID) return req.reject(400, SERVERMESSAGES.ATTACHMENT_ALREADY_EXIST);
+            const fileBuffer = req?.req?.files?.[0].buffer;
+            const sDMSFileID = await this.dmsService.createAttachment(attachmentData.fileName, attachmentData.mediaType, fileBuffer);
+            if (!sDMSFileID) return req.reject(404, SERVERMESSAGES.DMS_UPLOAD_FAIL);
+            attachmentData.dmsID = sDMSFileID;
+            await db.run(UPDATE.entity(Attachments).byKey(attachmentID).with(attachmentData));
         } catch (error) {
-            logger.error(`Error creating attachment in DMS`, error);
+            logger.error(SERVERMESSAGES.ERROR_CREATING_ATTACHMENT, error);
             GenericErrorHandler.handleError(error);
         }
     }
 
+    /**
+     * Handles the deletion of an attachment from the DMS.
+     *
+     * @param req - The request object containing the attachment ID.
+     * @returns A promise that resolves when the attachment is deleted.
+     */
     public async handleAttachmentDelete(req: Request) {
         try {
             const db = await cds.connect.to("db");
             const { Attachments } = db.entities("opal.esourcing");
-            const sAttachmentID = req.data.ID;
-            const oAttachment = await db.run(SELECT.from(Attachments).byKey(sAttachmentID));
-            if (!oAttachment) {
-                return req.reject(404, `No attachment found for ID ${sAttachmentID}`);
+            const attachmentID = req.data.ID;
+            const attachmentData = await SELECT.one.from(Attachments).where({ ID: attachmentID });
+            if (!attachmentData) {
+                return req.reject(404, `${SERVERMESSAGES.NO_ATTACHMENT_FOUND} ${attachmentID}`);
             }
-            if (!oAttachment.dmsID) return req.reject(404, "Attachment content reference in DMS not found");
-            await this.dmsService.deleteDocument(oAttachment.dmsID);
-            await db.run(DELETE.from(Attachments).byKey(sAttachmentID));
+            if (!attachmentData.dmsID) return req.reject(404, SERVERMESSAGES.DMS_NO_FILE);
+            await this.dmsService.deleteDocument(attachmentData.dmsID);
+            await db.run(DELETE.from(Attachments).byKey(attachmentID));
         } catch (error) {
-            logger.error(`Error deleting attachment from DMS`, error);
+            logger.error(SERVERMESSAGES.DMS_DELETE_FAIL, error);
             GenericErrorHandler.handleError(error);
         }
     }
 
+    /**
+     * Handles the reading of an attachment from the DMS.
+     *
+     * @param req - The request object containing the attachment ID.
+     * @param next - The next function to call in the request chain.
+     * @returns A promise that resolves when the attachment is read.
+     */
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     public async handleAttachmentRead(req: any, next: any) {
         try {
             const sUrl = req?._?.req?.path ?? "";
-            if (!sUrl.includes("/Attachments") && !sUrl.includes("content")) {
+            if (!sUrl || (sUrl.includes("/Attachments") && !sUrl.includes("content"))) {
                 return next();
             }
             const db = await cds.connect.to("db");
             const { Attachments } = db.entities("opal.esourcing");
-            const sAttachmentID = req.data.ID;
-            const oAttachment = await db.run(SELECT.from(Attachments).byKey(sAttachmentID));
-            if (!oAttachment) {
-                return req.reject(404, `No attachment found for ID ${sAttachmentID}`);
+            const attachmentID = req.data.ID;
+            const attachmentData = await SELECT.one.from(Attachments).where({ ID: attachmentID });
+            if (!attachmentData) {
+                return req.reject(404, `${SERVERMESSAGES.NO_ATTACHMENT_FOUND} ${attachmentID}`);
             }
-            if (!oAttachment.dmsID) return req.reject(404, "Attachment content reference in DMS not found");
+            if (!attachmentData.dmsID) return req.reject(404, SERVERMESSAGES.DMS_NO_FILE);
+
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const oFile = await this.dmsService.getFileById(oAttachment.dmsID);
-            req._.res.setHeader("Content-Type", oAttachment.mediaType);
-            req._.res.setHeader("Content-Disposition", "attachment; filename=" + oAttachment.fileName);
+            const oFile = await this.dmsService.getFileById(attachmentData.dmsID);
+            req._.res.setHeader("Content-Type", attachmentData.mediaType);
+            req._.res.setHeader("Content-Disposition", "attachment; filename=" + attachmentData.fileName);
             return {
                 value: Readable.from(oFile)
             };
         } catch (error) {
-            logger.error(`Error reading attachment from DMS`, error);
+            logger.error(SERVERMESSAGES.ERROR_READING_ATTACHMENT, error);
             GenericErrorHandler.handleError(error);
         }
     }
