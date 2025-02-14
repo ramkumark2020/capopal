@@ -11,6 +11,7 @@ entity Contracts : cuid, managed {
     vendor                       : Association to db.Vendors not null;
     status                       : Association to db.ContractStatusVH;
     contractName                 : String(255)           @title: 'Contract Name';
+    isExecutedContract           : Boolean               @title: 'Executed Contract';
     effectiveDate                : DateTime              @title: 'Effective Date';
     expirationDate               : DateTime              @title: 'Expiration Date';
     isConfidential               : Boolean               @title: 'Is Confidential';
