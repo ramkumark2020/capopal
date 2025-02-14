@@ -42,6 +42,7 @@ view QuestionnaireView as
             ans.comments,
             ans.inputValue,
             ans.textAreaValue,
+            ans.booleanValue,
             ans.responseOptionValue,
             ans.multiSelectValues,
             ans.attachment,
@@ -70,6 +71,7 @@ view QuestionnaireView as
         ans.comments,
         ans.inputValue,
         ans.textAreaValue,
+        ans.booleanValue,
         ans.responseOptionValue
     order by
         ques.displayOrder asc;

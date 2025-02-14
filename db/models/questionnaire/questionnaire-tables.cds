@@ -63,6 +63,7 @@ entity QuestionnaireAnswers : cuid, managed {
     comments             : String(1000);
     inputValue           : String(255);
     textAreaValue        : String(1000);
+    booleanValue         : Boolean;
     responseOptionValue  : db.ResponseOption;
     multiSelectValues    : Association to many QuestionnaireMultiSelectField
                                on multiSelectValues.parent = $self;
