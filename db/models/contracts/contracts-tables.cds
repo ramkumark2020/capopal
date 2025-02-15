@@ -60,8 +60,7 @@ entity Contracts : cuid, managed {
     virtual assignedToTeam       : String;
     stakeholders                 : Association to many ContractStakeholders
                                        on stakeholders.contract = $self;
-    reviewedContract             : Association to db.Attachments;
-    referenceDocuments           : Association to many ContractReferenceDocuments
+    documents                    : Association to many ContractReferenceDocuments
                                        on referenceDocuments.contract = $self;
 }
 
@@ -98,6 +97,7 @@ entity ContractStakeholders : cuid, managed {
 }
 
 entity ContractReferenceDocuments : cuid, managed {
-    contract   : Association to Contracts;
-    attachment : Association to db.Attachments;
+    contract              : Association to Contracts;
+    attachment            : Association to db.Attachments;
+    isReviewedContractDoc : Boolean;
 }
