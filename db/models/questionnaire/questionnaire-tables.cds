@@ -44,6 +44,7 @@ entity QuestionnaireQuestions {
         certificateType    : String(100);
         visibleOnQuestion  : db.QuestionnaireId;
         visibleCondition   : String(100);
+        referenceDocument  : String(255);
         isVisible          : Boolean default false;
         isMandatory        : Boolean default false;
         isCommentable      : Boolean default false;
