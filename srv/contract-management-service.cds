@@ -99,7 +99,9 @@ service ContractManagementService {
   @cds.redirection.target
   entity ContractWhichParties       as projection on db.ContractWhichParties;
 
-
+  @cds.redirection.target
   entity ContractReferenceDocuments as projection on db.ContractReferenceDocuments;
+
+  @cds.redirection.target
   entity Attachments                as projection on db.Attachments;
 }

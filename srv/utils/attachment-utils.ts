@@ -1,3 +1,4 @@
+import { PassThrough, Readable } from "stream";
 import { AllowedExtensions, AllowedMimeTypes } from "../literals/enums";
 
 export default class AttachmentUtils {
@@ -31,5 +32,27 @@ export default class AttachmentUtils {
         const extension = filename.split(".").pop()?.toLowerCase();
         const allowedExtensions = Object.values(AllowedExtensions) as string[];
         return allowedExtensions.includes(extension as string);
+    }
+
+    /**
+     * Asynchronously gets a file buffer from an HTTP request's data stream.
+     * @param data A readable stream containing the file data from the HTTP request.
+     * @returns A promise that resolves with the file's buffer.
+     */
+    static getFileBufferFromHTTPReq(data: Readable): Promise<Buffer> {
+        return new Promise((resolve, reject) => {
+            const stream = new PassThrough();
+            const chunks: Buffer[] = [];
+            stream.on("data", function (chunk: Buffer) {
+                chunks.push(chunk);
+            });
+            stream.on("end", function () {
+                resolve(Buffer.concat(chunks));
+            });
+            stream.on("error", function (error) {
+                reject(error);
+            });
+            data.pipe(stream);
+        });
     }
 }
