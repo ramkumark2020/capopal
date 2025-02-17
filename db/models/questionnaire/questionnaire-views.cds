@@ -19,7 +19,7 @@ view QuestionnaireView as
     distinct {
         key res.ID            as resultsId              : UUID,
             res.templateId,
-            ques.questionId,
+        key ques.questionId,
             dept.displayOrder as departmentDisplayOrder : Integer,
             dept.departmentName,
             sect.sectionName,

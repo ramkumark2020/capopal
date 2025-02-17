@@ -51,7 +51,7 @@ entity QuestionnaireQuestions {
 }
 
 entity QuestionnaireResults : cuid, managed {
-    vendor               : Association to one db.Vendors;
+    vendorQuestionnaire  : Association to one db.VendorQuestionnaire;
     templateId           : UUID;
     questionnaireAnswers : Composition[1, * ] of QuestionnaireAnswers
                                on questionnaireAnswers.questionnaireResults = $self;
@@ -65,7 +65,7 @@ entity QuestionnaireAnswers : cuid, managed {
     textAreaValue        : String(1000);
     booleanValue         : Boolean;
     responseOptionValue  : db.ResponseOption;
-    multiSelectValues    : Association to many QuestionnaireMultiSelectField
+    multiSelectValues    : Composition[1, * ] of QuestionnaireMultiSelectField
                                on multiSelectValues.parent = $self;
     certificate          : Association to one db.Attachments
                                on certificate.parentId = ID;
