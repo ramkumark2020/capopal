@@ -110,7 +110,7 @@ entity VendorQuestionnaire : cuid {
     templateId           : UUID;
     templateName         : db.QuestionnaireTemplateName;
     status               : db.PrequalificationStatus;
-    questionnaireResults : Association to many db.QuestionnaireResults
+    questionnaireResults : Association to one db.QuestionnaireResults
                                on questionnaireResults.vendorQuestionnaire = $self;
 }
 
