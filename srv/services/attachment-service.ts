@@ -1,6 +1,5 @@
 import cds, { Request } from "@sap/cds";
 import logger from "cf-nodejs-logging-support";
-import { NextFunction } from "express";
 import { Readable } from "stream";
 import { autoInjectable, container } from "tsyringe";
 import { GenericErrorHandler } from "../exceptions/generic-error-handler";
@@ -80,7 +79,7 @@ export class AttachmentService {
      * @returns A promise that resolves when the attachment is read.
      */
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public async handleAttachmentRead(req: any, next: NextFunction) {
+    public async handleAttachmentRead(req: any, next: any) {
         try {
             const sUrl = req?._?.req?.path ?? "";
             if (!sUrl || (sUrl.includes("/Attachments") && !sUrl.includes("content"))) {
