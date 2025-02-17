@@ -104,14 +104,14 @@ entity VendorContacts : cuid {
 }
 
 entity VendorQuestionnaire : cuid {
-    vendor         : Association to Vendors;
-    effectiveDate  : Date;
-    expirationDate : Date;
-    templateId     : UUID;
-    templateName   : db.QuestionnaireTemplateName;
-    status         : db.PrequalificationStatus;
-    questionnaire  : Association to many db.QuestionnaireResults
-                         on questionnaire.vendor = vendor;
+    vendor               : Association to Vendors;
+    effectiveDate        : Date;
+    expirationDate       : Date;
+    templateId           : UUID;
+    templateName         : db.QuestionnaireTemplateName;
+    status               : db.PrequalificationStatus;
+    questionnaireResults : Association to one db.QuestionnaireResults
+                               on questionnaireResults.vendorQuestionnaire = $self;
 }
 
 

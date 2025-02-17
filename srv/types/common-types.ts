@@ -197,3 +197,9 @@ export type QuestionnaireMasterDataTemplate = {
     questions: QuestionnaireQuestion[];
     valueHelps: QuestionnaireFieldVH[];
 };
+
+export interface DocumentDetails {
+    fileName: string;
+    mimeType: string;
+    content: Buffer;
+}

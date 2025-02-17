@@ -24,6 +24,7 @@ import {
     PrequalificationStatusPriorities
 } from "../literals/enums";
 import { UserManagementHelperService } from "./user-management-service";
+import { randomUUID } from "crypto";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -209,17 +210,19 @@ export class VendorService {
                 }
             }
         }
+        const vendorQuestionnaireId = randomUUID();
 
         //If not already exist create entry in VendorQuestionnaire and also in QuestionnaireResults
         await INSERT.into(VendorQuestionnaire).entries({
+            ID: vendorQuestionnaireId,
             vendor_ID: vendorId,
             templateId: templateId,
             templateName: template.templateName,
             status: PrequalificationStatus.Invited
         });
 
-        //Create a new entry in QuestionnaireResults
-        await INSERT.into(QuestionnaireResults).entries({ vendor_ID: vendorId, templateId: templateId });
+        await INSERT.into(QuestionnaireResults).entries({ vendorQuestionnaire_ID: vendorQuestionnaireId, templateId: templateId });
+
         let assitanceMessage = "";
         if (sourcingManagers.length > 0) {
             assitanceMessage = `If you need any assistance, please reach out to ${sourcingManagers[0].firstName} ${sourcingManagers[0].lastName} at ${sourcingManagers[0].email}`;

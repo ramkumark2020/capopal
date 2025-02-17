@@ -1,13 +1,13 @@
 using opal.esourcing as db from '../db/schema';
 using {sap_gateway as external} from './external/sap-gateway.csn';
 
-// @(requires: ['authenticated-user'])
-// @(path: 'vendor-management')
+@(requires: ['authenticated-user'])
+@(path: 'vendor-management')
 service VendorManagementService {
   entity Vendors                     as
     projection on db.Vendors {
       *,
-      questionnaires            : redirected to db.VendorQuestionnaire,
+      questionnaires            : Composition[1, * ] of VendorQuestionnaire on questionnaires.vendor.ID = ID,
       strategicSourcingManagers : Composition[1, * ] of db.Users on strategicSourcingManagers.parentId = ID
                                   and                               strategicSourcingManagers.userType = 'Sourcing Manager',
       users                     : Composition[1, * ] of db.Users on users.parentId = ID

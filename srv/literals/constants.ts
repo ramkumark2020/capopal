@@ -63,3 +63,9 @@ export abstract class IASUSERGROUPS {
     static readonly LEGAL_TEAM = { ID: "SourcingLegalTeam", DISPLAYNAME: "Legal Team" };
     static readonly SOURCING_TEAM = { ID: "SourcingTeam", DISPLAYNAME: "Sourcing Team" };
 }
+
+export abstract class QUESTIONNAIREDOCTYPES {
+    static readonly OPAL_SUPPLIER_CODE_OF_CONDUCT = "OPAL_SUPPLIER_CODE_OF_CONDUCT";
+    static readonly HSSE_PERFORMANCE = "HSSE_PERFORMANCE";
+    static readonly MGMT_DISPOSAL_WASTE = "MGMT_DISPOSAL_WASTE";
+}
