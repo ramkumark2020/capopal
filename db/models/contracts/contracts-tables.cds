@@ -11,6 +11,7 @@ entity Contracts : cuid, managed {
     vendor                       : Association to db.Vendors not null;
     status                       : Association to db.ContractStatusVH;
     contractName                 : String(255)           @title: 'Contract Name';
+    isExecutedContract           : Boolean               @title: 'Executed Contract';
     effectiveDate                : DateTime              @title: 'Effective Date';
     expirationDate               : DateTime              @title: 'Expiration Date';
     isConfidential               : Boolean               @title: 'Is Confidential';
@@ -59,8 +60,7 @@ entity Contracts : cuid, managed {
     virtual assignedToTeam       : String;
     stakeholders                 : Association to many ContractStakeholders
                                        on stakeholders.contract = $self;
-    reviewedContract             : Association to db.Attachments;
-    referenceDocuments           : Association to many ContractReferenceDocuments
+    documents                    : Association to many ContractReferenceDocuments
                                        on referenceDocuments.contract = $self;
 }
 
@@ -97,6 +97,7 @@ entity ContractStakeholders : cuid, managed {
 }
 
 entity ContractReferenceDocuments : cuid, managed {
-    contract   : Association to Contracts;
-    attachment : Association to db.Attachments;
+    contract              : Association to Contracts;
+    attachment            : Association to db.Attachments;
+    isReviewedContractDoc : Boolean;
 }
