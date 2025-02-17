@@ -90,6 +90,16 @@ service ContractManagementService {
       description.description
     };
 
+  @cds.redirection.target
+  entity ContractSites              as projection on db.ContractSites;
+
+  @cds.redirection.target
+  entity ContractStakeholders       as projection on db.ContractStakeholders;
+
+  @cds.redirection.target
+  entity ContractWhichParties       as projection on db.ContractWhichParties;
+
+
   entity ContractReferenceDocuments as projection on db.ContractReferenceDocuments;
   entity Attachments                as projection on db.Attachments;
 }
