@@ -2,6 +2,8 @@ import {
     BTPIASUser,
     Contracts,
     ContractStatusVH,
+    QuestionnaireDepartmentStatu,
+    QuestionnaireHeader,
     User,
     Users,
     Vendor,
@@ -24,7 +26,7 @@ import {
     PrequalificationStatusPriorities
 } from "../literals/enums";
 import { UserManagementHelperService } from "./user-management-service";
-import { randomUUID } from "crypto";
+import { randomUUID, UUID } from "crypto";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -256,6 +258,29 @@ export class VendorService {
             };
             this.graphService.sendEmail(emailContent);
         });
+    }
+
+    public async getQuestionnaireHeader(resultsId: UUID) {
+        const db = await cds.connect.to("db");
+        const { VendorQuestionnaire, QuestionnaireDepartmentStatus } = db.entities("opal.esourcing");
+        const results = await SELECT.one.from(VendorQuestionnaire).where({ ID: resultsId });
+        if (!results) {
+            throw new Error("Results not found");
+        }
+        const departmentStatus = await SELECT.from(QuestionnaireDepartmentStatus).where({ questionnaireResults_ID: resultsId });
+        const departmentStatuses = departmentStatus.map((status: QuestionnaireDepartmentStatu) => {
+            return {
+                departmentId: status.departmentId,
+                status: status.status
+            };
+        });
+        const questionnaireHeader: QuestionnaireHeader = {
+            resultsId: resultsId,
+            questionnaireStatus: results.status,
+            lastUpdated: results.lastUpdated,
+            departments: departmentStatuses
+        };
+        return questionnaireHeader;
     }
 
     public async updateStatusesAndSendNotification() {

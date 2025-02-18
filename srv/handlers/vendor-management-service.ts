@@ -39,6 +39,10 @@ export class VendorManagementService extends cds.ApplicationService {
             return await this.vendorManagementService.onBeforeUserUpdate(req);
         });
 
+        this.on("READ", "QuestionnaireHeader", async (req) => {
+            return await this.vendorManagementService.getQuestionnaireHeader(req.data.resultsId);
+        });
+
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         this.on("READ", "Attachments", async (req: Request, next: any) => {
             return await this.attachmentService.handleAttachmentRead(req, next);

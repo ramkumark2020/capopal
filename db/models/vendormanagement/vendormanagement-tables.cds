@@ -2,12 +2,13 @@ namespace opal.esourcing;
 
 using {
     cuid,
-    managed,
+    managed
+
 } from '@sap/cds/common';
 
 using {opal.esourcing as db} from '../../schema';
 
-entity Vendors : cuid {
+entity Vendors : cuid, managed {
     name                           :      db.VendorName;
     country                        :      String(100);
     abnNumber                      :      String(20);
@@ -50,7 +51,7 @@ entity Vendors : cuid {
                                               on contacts.vendor = $self;
     @cds.autoexpose contracts      :      Composition[1, * ] of db.Contracts
                                               on contracts.vendor = $self;
-    @cds.autoexpose certificates   :      Composition[1, * ] of VendorCertificates
+    @cds.autoexpose certificates   :      Composition[1, * ] of db.certificates
                                               on certificates.vendor = $self;
     @cds.autoexpose questionnaires :      Composition[1, * ] of VendorQuestionnaire
                                               on questionnaires.vendor = $self;
@@ -94,7 +95,7 @@ entity Sites : MultiSelect {
 }
 
 @assert.unique: {email: [email]}
-entity VendorContacts : cuid {
+entity VendorContacts : cuid, managed {
     vendor      : Association to Vendors;
     contactType : String(100);
     fullName    : db.UserName;
@@ -110,24 +111,7 @@ entity VendorQuestionnaire : cuid {
     templateId           : UUID;
     templateName         : db.QuestionnaireTemplateName;
     status               : db.PrequalificationStatus;
+    lastUpdated          : DateTime;
     questionnaireResults : Association to one db.QuestionnaireResults
                                on questionnaireResults.vendorQuestionnaire = $self;
-}
-
-
-entity VendorCertificates : cuid {
-    vendor            : Association to Vendors;
-    status            : db.CertificationStatus;
-    type              : db.CertificationType;
-    effectiveDate     : Date;
-    expiryDate        : Date;
-    issuer            : String(100);
-    certificateYear   : Integer;
-    certificateNumber : Integer;
-    location          : String(100);
-    description       : String(300);
-
-    @cascade
-    attachments       : Association to many db.Attachments
-                            on ID = attachments.parentId;
 }

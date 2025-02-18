@@ -129,11 +129,11 @@ type CertificationStatus       : String enum {
 
 @asset.range
 type CertificationType         : String enum {
-    ![QMS]             = 'Quality Management System';
-    ![SMS]             = 'Safety Management System';
-    ![EMS]             = 'Environment Management System';
-    ![PLI]             = 'Public Liability Insurance';
-    ![PII]             = 'Professional Indemnity Insurance';
-    ![WCI]             = 'Workers Compensation Insurance';
-    ![LHL]             = 'Labour Hire Licence';
+    ![CERT01]          = 'Quality Management System';
+    ![CERT02]          = 'Safety Management System';
+    ![CERT03]          = 'Environment Management System';
+    ![CERT04]          = 'Public Liability Insurance';
+    ![CERT05]          = 'Professional Indemnity Insurance';
+    ![CERT06]          = 'Workers Compensation Insurance';
+    ![CERT07]          = 'Labour Hire Licence';
 }

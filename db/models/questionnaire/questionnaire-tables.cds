@@ -56,6 +56,14 @@ entity QuestionnaireResults : cuid, managed {
     templateId           : UUID;
     questionnaireAnswers : Composition[1, * ] of QuestionnaireAnswers
                                on questionnaireAnswers.questionnaireResults = $self;
+    departmentStatus     : Composition[1, * ] of QuestionnaireDepartmentStatus
+                               on departmentStatus.questionnaireResults = $self;
+}
+
+entity QuestionnaireDepartmentStatus {
+    key departmentId         : db.QuestionnaireId;
+        status               : db.PrequalificationStatus;
+        questionnaireResults : Association to one QuestionnaireResults;
 }
 
 entity QuestionnaireAnswers : cuid, managed {
@@ -68,8 +76,8 @@ entity QuestionnaireAnswers : cuid, managed {
     responseOptionValue  : db.ResponseOption;
     multiSelectValues    : Composition[1, * ] of QuestionnaireMultiSelectField
                                on multiSelectValues.parent = $self;
-    certificate          : Association to one db.Attachments
-                               on certificate.parentId = ID;
+    certificate          : Association to one db.certificates
+                               on certificate.parentId = $self;
     attachment           : Association to one db.Attachments
                                on attachment.parentId = ID;
 }
@@ -99,4 +107,33 @@ entity QuestionnaireMasterData {
 
         @Core.MediaType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         content : LargeBinary;
+}
+
+
+@cds.persistence.skip
+@readonly
+entity QuestionnaireHeader {
+    key resultsId           : UUID;
+        questionnaireStatus : db.PrequalificationStatus;
+        lastUpdated         : DateTime;
+        departments         : array of db.deaprtmentStatus;
+}
+
+
+entity certificates : cuid {
+    vendor            : Association to one db.Vendors;
+    parentId          : Association to one db.QuestionnaireAnswers;
+    status            : db.CertificationStatus default 'Active';
+    type              : db.CertificationType;
+    effectiveDate     : DateTime;
+    expiryDate        : DateTime;
+    issuer            : String(100);
+    certificateYear   : Integer;
+    certificateNumber : String(100);
+    location          : String(100);
+    description       : String(300);
+
+    @cascade
+    attachments       : Association to many db.Attachments
+                            on ID = attachments.parentId;
 }

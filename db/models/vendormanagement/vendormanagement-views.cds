@@ -5,7 +5,7 @@ using {opal.esourcing as db} from '../../schema';
 
 
 view VendorCertficatesStatus as
-    select from db.VendorCertificates {
+    select from db.certificates {
         key ID,
             vendor,
             type,
@@ -17,6 +17,7 @@ view VendorCertficatesStatus as
             description,
             attachments,
             expiryDate,
+            parentId,
             case
                 when
                     expiryDate < CURRENT_DATE

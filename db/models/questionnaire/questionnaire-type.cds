@@ -20,3 +20,8 @@ type ResponseOption         : String enum {
     ![No]             = 'No';
     ![NA]             = 'N/A';
 }
+
+type deaprtmentStatus {
+    departmentId : QuestionnaireId;
+    status       : String(100);
+}

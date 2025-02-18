@@ -7,7 +7,7 @@ using {
 
 using {opal.esourcing as db} from '../../schema';
 
-entity Users : cuid, db.UserDetails {}
+entity Users : cuid, managed, db.UserDetails {}
 
 entity BTPIASUsers : cuid, db.UserDetails {
     userGroup   : Association to many BTPIASUsersGroups
