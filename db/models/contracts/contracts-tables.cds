@@ -21,7 +21,7 @@ entity Contracts : cuid, managed {
     contractValue                         : db.DollarValue;
     contractTerm                          : Integer               @title: 'Contract Term';
     copyFrom                              : Association to Contracts;
-    contractType                          : Association to db.ContactTypeVH;
+    contractType                          : Association to db.ContractTypeVH;
     contractHierarchy                     : Association to db.ContractHierarchyVH;
     procurementCategory                   : Association to db.ProcurementCategoryVH;
     sites                                 : Composition[1, * ] of ContractSites
