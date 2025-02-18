@@ -1,7 +1,7 @@
 import { Contract } from "#cds-models/ContractManagementService";
 import cds, { Request } from "@sap/cds";
-import { GenericErrorHandler } from "srv/exceptions/generic-error-handler";
 import { container } from "tsyringe";
+import { GenericErrorHandler } from "../exceptions/generic-error-handler";
 import { IASUSERGROUPS } from "../literals/constants";
 import { AttachmentService } from "../services/attachment-service";
 import { ContractService } from "../services/contract-management-service";
@@ -35,7 +35,7 @@ export class ContractManagementService extends cds.ApplicationService {
 
         this.on("submit", async (req: Request) => {
             try {
-                return await this.contractService.submitContract(req.id, req.user.id);
+                return await this.contractService.submitContract(req.params?.[0] as string, req.user.id);
             } catch (error) {
                 GenericErrorHandler.handleError(error);
             }

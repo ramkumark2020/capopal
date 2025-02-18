@@ -1,8 +1,8 @@
 import { Contract } from "#cds-models/ContractManagementService";
 import { ContractStatus } from "#cds-models/opal/esourcing";
 import cds from "@sap/cds";
-import { GeneralHTTPException } from "srv/exceptions/custom-exceptions";
 import { autoInjectable, container } from "tsyringe";
+import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
 import { GraphService } from "../integrations/graph-service";
