@@ -1,11 +1,14 @@
 import { Contract } from "#cds-models/ContractManagementService";
 import cds, { Request } from "@sap/cds";
+import { GenericErrorHandler } from "srv/exceptions/generic-error-handler";
 import { container } from "tsyringe";
 import { IASUSERGROUPS } from "../literals/constants";
 import { AttachmentService } from "../services/attachment-service";
+import { ContractService } from "../services/contract-management-service";
 
 export class ContractManagementService extends cds.ApplicationService {
     attachmentService: AttachmentService = container.resolve(AttachmentService);
+    contractService: ContractService = container.resolve(ContractService);
 
     init() {
         this.on("READ", "PlantVH", async (req: Request) => {
@@ -30,6 +33,13 @@ export class ContractManagementService extends cds.ApplicationService {
             ];
         });
 
+        this.on("submit", async (req: Request) => {
+            try {
+                return await this.contractService.submitContract(req.id, req.user.id);
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         this.on("READ", "Attachments", async (req: Request, next: any) => {
             return await this.attachmentService.handleAttachmentRead(req, next);

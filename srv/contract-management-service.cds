@@ -4,6 +4,12 @@ using {sap_gateway as external} from './external/sap-gateway.csn';
 @(requires: ['authenticated-user'])
 @(path: 'contract-management')
 service ContractManagementService {
+  @cds.redirection.target
+  entity Contracts                  as projection on db.Contracts
+    actions {
+      action submit() returns String;
+    };
+
   @readonly
   @cds.redirection.target
   entity Vendors                    as
@@ -71,8 +77,6 @@ service ContractManagementService {
   @readonly
   entity LegalTeamVH                as projection on db.LegalTeamUsers;
 
-  @cds.redirection.target
-  entity Contracts                  as projection on db.Contracts;
 
   @cds.redirection.target
   entity ContractRegions            as
