@@ -10,6 +10,7 @@ using {opal.esourcing as db} from '../../schema';
 entity Contracts : cuid, managed {
     vendor                                : Association to db.Vendors not null;
     status                                : Association to db.ContractStatusVH default 'DRAFT';
+    submittedBy                           : db.Email;
     contractName                          : String(255)           @title: 'Contract Name';
     isExecutedContract                    : Boolean               @title: 'Executed Contract';
     effectiveDate                         : Date                  @title: 'Effective Date';
@@ -20,7 +21,7 @@ entity Contracts : cuid, managed {
     contractValue                         : db.DollarValue;
     contractTerm                          : Integer               @title: 'Contract Term';
     copyFrom                              : Association to Contracts;
-    contractType                          : Association to db.ContactTypeVH;
+    contractType                          : Association to db.ContractTypeVH;
     contractHierarchy                     : Association to db.ContractHierarchyVH;
     procurementCategory                   : Association to db.ProcurementCategoryVH;
     sites                                 : Composition[1, * ] of ContractSites
