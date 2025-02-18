@@ -111,13 +111,14 @@ type PrequalificationStatus    : String enum {
 
 @asset.range
 type ContractStatus            : String(20) enum {
-    Deleted            = 'Deleted';
-    Expired            = 'Expired';
-    Expiring           = 'Expiring';
-    Draft              = 'Draft';
-    ![PendingApproval] = 'Pending Approval';
-    Executed           = 'Executed';
-    Closed             = 'Closed';
+    Deleted            = 'DELETED';
+    Expired            = 'EXPIRED';
+    Expiring           = 'EXPIRING';
+    Draft              = 'DRAFT';
+    PendingApproval    = 'PENDINGAPPROVAL';
+    Aproved            = 'APPROVED';
+    Executed           = 'EXECUTED';
+    Closed             = 'CLOSED';
 }
 
 @asset.range
