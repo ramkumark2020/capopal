@@ -2,7 +2,7 @@ export abstract class DESTINATIONS {
     static readonly DEST = "DestinationService";
     static readonly IAS = "IAS_SCIM_Admin";
     static readonly OKTA = "OKTAAPIs";
-    static readonly SAP_GATEWAY = "SAPGateway";
+    static readonly SAP_GATEWAY = "SAPGatewayBasicAuth";
     static readonly MSGRAPH = "MSGraphAPIs";
     static readonly DMS = "DocumentManagementService";
 }

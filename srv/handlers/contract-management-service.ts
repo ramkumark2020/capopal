@@ -3,6 +3,7 @@ import cds, { Request } from "@sap/cds";
 import { container } from "tsyringe";
 import { IASUSERGROUPS } from "../literals/constants";
 import { AttachmentService } from "../services/attachment-service";
+
 export class ContractManagementService extends cds.ApplicationService {
     attachmentService: AttachmentService = container.resolve(AttachmentService);
 
@@ -18,16 +19,7 @@ export class ContractManagementService extends cds.ApplicationService {
                 data[0].businessUnitKeys = data[0].businessUnits?.map((b) => b.code as string)?.join(",") ?? "";
                 data[0].regionsKeys = data[0].regions?.map((r) => r.code as string)?.join(",") ?? "";
                 data[0].sitesKeys = data[0].sites?.map((s) => s.code as string)?.join(",") ?? "";
-                data[0].consequentialLosssPartiesKeys = data[0].consequentialLosssParties?.map((c) => c.code as string)?.join(",") ?? "";
             }
-        });
-
-        this.before("UPDATE", "Contracts", async (req: Request) => {
-            const data = req.data as Contract;
-            data.businessUnits = data.businessUnitKeys?.split(",")?.map((b) => ({ code: b })) || [];
-            data.regions = data.regionsKeys?.split(",")?.map((r) => ({ code: r })) || [];
-            data.sites = data.sitesKeys?.split(",")?.map((s) => ({ code: s })) || [];
-            data.consequentialLosssParties = data.consequentialLosssPartiesKeys?.split(",")?.map((c) => ({ code: c })) || [];
         });
 
         this.on("READ", "AssignedToTeamVH", async () => {

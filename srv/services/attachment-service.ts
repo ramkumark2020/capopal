@@ -19,15 +19,10 @@ export class AttachmentService {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     public async handleAttachmentCreateInDMS(req: any) {
         try {
-            if (req?.req?.files?.length !== 1) {
-                return req.reject(400, SERVERMESSAGES.ERROR_ONE_FILE_EXPECTED);
-            }
-            req.data.fileName = req?.req?.files?.[0]?.originalname;
-            req.data.mediaType = req?.req?.files?.[0]?.mimetype;
-            if (await AttachmentUtils.isFileTypeIllegal(req.data)) {
-                logger.info(SERVERMESSAGES.ILLEGAL_ATTACHMENT);
-                return req.error(403, SERVERMESSAGES.ILLEGAL_ATTACHMENT);
-            }
+            // if (req?.req?.files?.length !== 1) {
+            //     return req.reject(400, SERVERMESSAGES.ERROR_ONE_FILE_EXPECTED);
+            // }
+            const fileBuffer = await AttachmentUtils.getFileBufferFromHTTPReq(req.data.content);
             const db = await cds.connect.to("db");
             const { Attachments } = db.entities("opal.esourcing");
             const attachmentID = req.data.ID;
@@ -35,8 +30,14 @@ export class AttachmentService {
             if (!attachmentData) {
                 return req.reject(404, `${SERVERMESSAGES.NO_ATTACHMENT_FOUND} ${attachmentID}`);
             }
+            req.data.fileName = attachmentData.fileName;
+            req.data.mediaType = attachmentData.mediaType;
+            if (await AttachmentUtils.isFileTypeIllegal(req.data)) {
+                logger.info(SERVERMESSAGES.ILLEGAL_ATTACHMENT);
+                return req.error(403, SERVERMESSAGES.ILLEGAL_ATTACHMENT);
+            }
+
             if (attachmentData.dmsID) return req.reject(400, SERVERMESSAGES.ATTACHMENT_ALREADY_EXIST);
-            const fileBuffer = req?.req?.files?.[0].buffer;
             const sDMSFileID = await this.dmsService.createAttachment(attachmentData.fileName, attachmentData.mediaType, fileBuffer);
             if (!sDMSFileID) return req.reject(404, SERVERMESSAGES.DMS_UPLOAD_FAIL);
             attachmentData.dmsID = sDMSFileID;
@@ -62,8 +63,7 @@ export class AttachmentService {
             if (!attachmentData) {
                 return req.reject(404, `${SERVERMESSAGES.NO_ATTACHMENT_FOUND} ${attachmentID}`);
             }
-            if (!attachmentData.dmsID) return req.reject(404, SERVERMESSAGES.DMS_NO_FILE);
-            await this.dmsService.deleteDocument(attachmentData.dmsID);
+            if (attachmentData.dmsID) await this.dmsService.deleteDocument(attachmentData.dmsID);
             await db.run(DELETE.from(Attachments).byKey(attachmentID));
         } catch (error) {
             logger.error(SERVERMESSAGES.DMS_DELETE_FAIL, error);

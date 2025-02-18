@@ -12,8 +12,8 @@ entity Contracts : cuid, managed {
     status                                : Association to db.ContractStatusVH default 'DRAFT';
     contractName                          : String(255)           @title: 'Contract Name';
     isExecutedContract                    : Boolean               @title: 'Executed Contract';
-    effectiveDate                         : DateTime              @title: 'Effective Date';
-    expirationDate                        : DateTime              @title: 'Expiration Date';
+    effectiveDate                         : Date                  @title: 'Effective Date';
+    expirationDate                        : Date                  @title: 'Expiration Date';
     isConfidential                        : Boolean               @title: 'Is Confidential';
     isExtended                            : Boolean default false @title: 'Is Extended';
     extendedOn                            : DateTime              @title: 'Extended On';
@@ -42,8 +42,7 @@ entity Contracts : cuid, managed {
     provideIndemnityClause                : String(100)           @title: 'Provided Indemnity Clause Details';
     isCompetitiveClause                   : Boolean               @title: 'Competitive Clause';
     isConsequentialLossExclude            : Boolean               @title: 'Consequential Loss Exclude';
-    consequentialLosssParties             : Composition of many ContractWhichParties
-                                                on consequentialLosssParties.parent = $self;
+    consequentialLosssParties             : Association to ContractWhichParties;
     isBindingContract                     : Boolean               @title: 'Binding Contract';
     isForceMajeure                        : Boolean               @title: 'Force Majeure';
     isIntellectualProperty                : Boolean               @title: 'Intellectual Property';
@@ -92,7 +91,8 @@ entity ContractRegions : managed {
 entity ContractWhichParties : managed {
     key parent      : Association to Contracts;
     key code        : db.Code;
-        description : String(255);
+        description : Association to one db.RegionVH
+                          on description.code = code;
 }
 
 entity ContractStakeholders : cuid, managed {

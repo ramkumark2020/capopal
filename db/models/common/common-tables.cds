@@ -17,5 +17,6 @@ entity Attachments : cuid, managed {
     @Core.IsMediaType                : true
     mediaType       : String;
     fileName        : String;
+    fileSize        : Integer;
     parentId        : UUID;
 }
