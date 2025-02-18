@@ -1,14 +1,14 @@
 import { Users } from "#cds-models/ContractManagementService";
 import { BTPIASUsersGroup, IASUser } from "#cds-models/opal/esourcing";
 import cds from "@sap/cds";
+import { randomUUID } from "crypto";
+import { autoInjectable } from "tsyringe";
 import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 import { I18n } from "../i18n/i18n";
 import { IdentityAuthentication } from "../integrations/ias-service";
-import { autoInjectable } from "tsyringe";
-import { IASGroupUsers, MyError } from "../types/common-types";
-import { ExternalVendorUserRole } from "../literals/enums";
 import { OPALCONSTANTS } from "../literals/constants";
-import { randomUUID } from "crypto";
+import { ExternalVendorUserRole } from "../literals/enums";
+import { IASGroupUsers, MyError } from "../types/common-types";
 
 @autoInjectable()
 export class UserManagementHelperService {
@@ -155,5 +155,15 @@ export class UserManagementHelperService {
             userId: userId
         };
         await IdentityAuthentication.addGroupsToUsers([iasGroupUserRemove]);
+    }
+    /**
+     * Retrieves a user's details from the database based on their email address.
+     * @param email - The email address of the user to retrieve.
+     * @returns {Promise<Users>} - The user entity corresponding to the email address.
+     */
+    public async getHanaUserByEmail(email: string) {
+        const db = await cds.connect.to("db");
+        const { Users } = db.entities("opal.esourcing");
+        return await SELECT.one.from(Users).where({ email: email });
     }
 }
