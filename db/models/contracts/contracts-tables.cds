@@ -92,7 +92,7 @@ entity ContractRegions : managed {
 entity ContractWhichParties : managed {
     key parent      : Association to Contracts;
     key code        : db.Code;
-        description : Association to one db.RegionVH
+        description : Association to one db.PartiesVH
                           on description.code = code;
 }
 
