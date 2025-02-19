@@ -24,11 +24,11 @@ view LegalTeamUsers as
                 concat(
                     Users.firstName, ' '
                 ), Users.lastName
-            ) as name : db.DisplayName,
+            )        as name : db.DisplayName,
         key Users.email,
             Users.firstName,
             Users.lastName,
-            ID
+            Users.ID as ID
     }
     where
         Users.userGroup.groupName = 'Sourcing Legal Team';
