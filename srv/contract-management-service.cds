@@ -108,4 +108,8 @@ service ContractManagementService {
 
   @cds.redirection.target
   entity Attachments                as projection on db.Attachments;
+
+  @cds.redirection.target
+  @readonly
+  entity Users                      as projection on db.Users;
 }
