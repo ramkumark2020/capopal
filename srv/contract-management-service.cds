@@ -4,12 +4,51 @@ using {sap_gateway as external} from './external/sap-gateway.csn';
 @(requires: ['authenticated-user'])
 @(path: 'contract-management')
 service ContractManagementService {
+
+  //************************************/
+  //          Manageable Entities      */
+  //************************************/
+
   @cds.redirection.target
   entity Contracts                  as projection on db.Contracts
     actions {
       action submit() returns String;
     };
 
+  @cds.redirection.target
+  entity ContractRegions            as
+    projection on db.ContractRegions {
+      parent,
+      code,
+      description.description
+    };
+
+  @cds.redirection.target
+  entity ContractBusinessUnits      as
+    projection on db.ContractBusinessUnits {
+      contract,
+      code,
+      description.description
+    };
+
+  @cds.redirection.target
+  entity ContractSites              as projection on db.ContractSites;
+
+  @cds.redirection.target
+  entity ContractStakeholders       as projection on db.ContractStakeholders;
+
+  @cds.redirection.target
+  entity ContractWhichParties       as projection on db.ContractWhichParties;
+
+  @cds.redirection.target
+  entity ContractReferenceDocuments as projection on db.ContractReferenceDocuments;
+
+  @cds.redirection.target
+  entity Attachments                as projection on db.Attachments;
+
+  //************************************/
+  //          Read Only Entities       */
+  //************************************/
   @readonly
   @cds.redirection.target
   entity Vendors                    as
@@ -55,7 +94,12 @@ service ContractManagementService {
 
   @readonly
   @cds.persistence.skip
-  entity PlantVH                    as projection on external.PlantVH;
+  entity SitesVH                    as
+    projection on external.PlantVH {
+      Plant     as code,
+      PlantDesc as description
+
+    };
 
 
   @cds.redirection.target
@@ -76,38 +120,6 @@ service ContractManagementService {
 
   @readonly
   entity LegalTeamVH                as projection on db.LegalTeamUsers;
-
-
-  @cds.redirection.target
-  entity ContractRegions            as
-    projection on db.ContractRegions {
-      parent,
-      code,
-      description.description
-    };
-
-  @cds.redirection.target
-  entity ContractBusinessUnits      as
-    projection on db.ContractBusinessUnits {
-      contract,
-      code,
-      description.description
-    };
-
-  @cds.redirection.target
-  entity ContractSites              as projection on db.ContractSites;
-
-  @cds.redirection.target
-  entity ContractStakeholders       as projection on db.ContractStakeholders;
-
-  @cds.redirection.target
-  entity ContractWhichParties       as projection on db.ContractWhichParties;
-
-  @cds.redirection.target
-  entity ContractReferenceDocuments as projection on db.ContractReferenceDocuments;
-
-  @cds.redirection.target
-  entity Attachments                as projection on db.Attachments;
 
   @cds.redirection.target
   @readonly
