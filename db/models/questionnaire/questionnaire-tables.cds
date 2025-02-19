@@ -116,6 +116,8 @@ entity QuestionnaireHeader {
     key resultsId           : UUID;
         questionnaireStatus : db.PrequalificationStatus;
         lastUpdated         : DateTime;
+        vendorName          : db.VendorName;
+        questionnaireType   : db.QuestionnaireTemplateName;
         departments         : array of db.deaprtmentStatus;
 }
 

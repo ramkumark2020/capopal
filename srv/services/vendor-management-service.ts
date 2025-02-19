@@ -26,7 +26,7 @@ import {
     PrequalificationStatusPriorities
 } from "../literals/enums";
 import { UserManagementHelperService } from "./user-management-service";
-import { randomUUID, UUID } from "crypto";
+import { randomUUID } from "crypto";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -260,7 +260,7 @@ export class VendorService {
         });
     }
 
-    public async getQuestionnaireHeader(resultsId: UUID) {
+    public async getQuestionnaireHeader(resultsId: string) {
         const db = await cds.connect.to("db");
         const { VendorQuestionnaire, QuestionnaireDepartmentStatus } = db.entities("opal.esourcing");
         const results = await SELECT.one.from(VendorQuestionnaire).where({ ID: resultsId });
