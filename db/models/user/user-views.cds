@@ -27,7 +27,8 @@ view LegalTeamUsers as
             ) as name : db.DisplayName,
         key Users.email,
             Users.firstName,
-            Users.lastName
+            Users.lastName,
+            ID
     }
     where
         Users.userGroup.groupName = 'Sourcing Legal Team';
