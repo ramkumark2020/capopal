@@ -36,7 +36,7 @@ entity Contracts : cuid, managed {
     isOpalPrecedent                       : Boolean               @title: 'Opal Precedent';
     isDepartureFromOpalPrecedent          : Boolean               @title: 'Departure From Opal Precedent';
     isPriceReview                         : Boolean               @title: 'Price Review';
-    priceReviewFrequency                  : String(25)            @title: 'Price Review Frequency';
+    priceReviewFrequency                  : Association to db.PriceReviewFrequencyVH;
     priceReveiwMechanism                  : String(25)            @title: 'Price Review Mechanism';
     maxPotentialLiability                 : String(25)            @title: 'Max Potential Liability';
     isStandardIndemnityClause             : Boolean               @title: 'Standard Indemnity Clause';
@@ -51,7 +51,7 @@ entity Contracts : cuid, managed {
     clauseDuration                        : String(25)            @title: 'Clause Duration';
     isExclusiveContract                   : Boolean               @title: 'Exclusive Contract';
     isRebate                              : Boolean               @title: 'Rebate';
-    rebateFrequency                       : String(25)            @title: 'Rebate Frequency';
+    rebateFrequency                       : Association to db.RebateReviewFrequencyVH;
     firstRebateDate                       : Date                  @title: 'First Rebate Date';
     isNonStandardInsuranceReq             : Boolean               @title: 'Non Standard Insurance Requried';
     insuranceDescription                  : String(255)           @title: 'Insurance Description';
