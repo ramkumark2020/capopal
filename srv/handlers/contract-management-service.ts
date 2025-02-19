@@ -11,7 +11,7 @@ export class ContractManagementService extends cds.ApplicationService {
     contractService: ContractService = container.resolve(ContractService);
 
     init() {
-        this.on("READ", "PlantVH", async (req: Request) => {
+        this.on("READ", "SitesVH", async (req: Request) => {
             const SAPGatewayService = await cds.connect.to("sap_gateway");
             return await SAPGatewayService.run(req.query);
         });
