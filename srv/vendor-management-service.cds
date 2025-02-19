@@ -20,7 +20,10 @@ service VendorManagementService {
 
   entity Users                         as projection on db.Users;
   entity Attachments                   as projection on db.Attachments;
+
+  @cds.redirection.target
   entity VendorCertificateWithStatus   as projection on db.VendorCertficatesStatus;
+
   entity VendorQuestionnaire           as projection on db.VendorQuestionnaire;
   entity QuestionnaireAnswers          as projection on db.QuestionnaireAnswers;
 
@@ -120,7 +123,11 @@ service VendorManagementService {
     };
 
 
-  entity QuestionnaireView             as projection on db.QuestionnaireView;
+  entity QuestionnaireView             as
+    projection on db.QuestionnaireView {
+      *,
+      certificate : redirected to db.VendorCertficatesStatus
+    };
 
   entity QuestionnaireFieldVH          as
     projection on db.QuestionnaireFieldVH {
