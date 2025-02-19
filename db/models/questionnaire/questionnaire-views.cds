@@ -15,24 +15,27 @@ view QuestionnaireView as
     left outer join db.QuestionnaireAnswers as ans
         on  res.ID          = ans.questionnaireResults.ID
         and ques.questionId = ans.questionId
+    left outer join db.CertificateTypeVH as certType
+        on ques.certificateType = certType.code
 
     distinct {
-        key res.ID            as resultsId              : UUID,
+        key res.ID               as resultsId              : UUID,
             res.templateId,
         key ques.questionId,
-            dept.displayOrder as departmentDisplayOrder : Integer,
+            dept.displayOrder    as departmentDisplayOrder : Integer,
             dept.departmentName,
             sect.sectionName,
-            sect.displayOrder as sectionDisplayOrder    : Integer,
+            sect.displayOrder    as sectionDisplayOrder    : Integer,
             ques.formattedText,
             concat(
                 concat(
                     ques.questionTextNumber, ' '
                 ), ques.questionText
-            )                 as questionDesc           : String(1000),
+            )                    as questionDesc           : String(1000),
             ques.certificateType,
+            certType.description as certificateTypeDesc    : String(100),
             ques.fieldType,
-            ques.displayOrder as displayOrder           : Integer,
+            ques.displayOrder    as displayOrder           : Integer,
             ques.isMandatory,
             ques.isCommentable,
             ques.visibleCondition,
@@ -61,6 +64,7 @@ view QuestionnaireView as
         ques.questionTextNumber,
         ques.questionText,
         ques.certificateType,
+        certType.description,
         ques.fieldType,
         ques.displayOrder,
         ques.isMandatory,

@@ -5,7 +5,10 @@ using {opal.esourcing as db} from '../../schema';
 
 
 view VendorCertficatesStatus as
-    select from db.certificates {
+    select from db.certificates as cert
+    left outer join db.CertificateTypeVH as certType
+        on cert.type = certType.code
+    {
         key ID,
             vendor,
             type,
@@ -14,7 +17,8 @@ view VendorCertficatesStatus as
             certificateYear,
             certificateNumber,
             location,
-            description,
+            comments,
+            certType.description as certificateTypeDesc : String(100),
             attachments,
             expiryDate,
             parentId,
@@ -31,7 +35,7 @@ view VendorCertficatesStatus as
                     'Expiring'
                 else
                     'Active'
-            end as status : String(50)
+            end                  as status              : String(50)
     };
 
 
