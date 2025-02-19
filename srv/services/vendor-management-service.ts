@@ -27,6 +27,7 @@ import {
 } from "../literals/enums";
 import { UserManagementHelperService } from "./user-management-service";
 import { randomUUID } from "crypto";
+import { QuestionnaireResult } from "#cds-models/opal/esourcing";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -261,11 +262,19 @@ export class VendorService {
     }
 
     public async getQuestionnaireHeader(resultsId: string) {
+        if (!resultsId) {
+            throw new Error("Results Id is required");
+        }
         const db = await cds.connect.to("db");
-        const { VendorQuestionnaire, QuestionnaireDepartmentStatus } = db.entities("opal.esourcing");
-        const results = await SELECT.one.from(VendorQuestionnaire).where({ ID: resultsId });
-        if (!results) {
+        const { VendorQuestionnaire, QuestionnaireDepartmentStatus, Vendors, QuestionnaireResults } = db.entities("opal.esourcing");
+        const result: QuestionnaireResult = await SELECT.one.from(QuestionnaireResults).where({ ID: resultsId });
+        if (!result) {
             throw new Error("Results not found");
+        }
+        const vendorQuestionniare: VendorQuestionnaire = await SELECT.one.from(VendorQuestionnaire).where({ ID: result.vendorQuestionnaire_ID });
+        const vendor: Vendor | null = await SELECT.one.from(Vendors).where({ ID: vendorQuestionniare.vendor_ID });
+        if (!vendor) {
+            throw new Error("Vendor not found for selected questionnaire");
         }
         const departmentStatus = await SELECT.from(QuestionnaireDepartmentStatus).where({ questionnaireResults_ID: resultsId });
         const departmentStatuses = departmentStatus.map((status: QuestionnaireDepartmentStatu) => {
@@ -276,8 +285,10 @@ export class VendorService {
         });
         const questionnaireHeader: QuestionnaireHeader = {
             resultsId: resultsId,
-            questionnaireStatus: results.status,
-            lastUpdated: results.lastUpdated,
+            questionnaireStatus: vendorQuestionniare.status,
+            vendorName: vendor.name,
+            questionnaireType: vendorQuestionniare.templateName,
+            lastUpdated: vendorQuestionniare.lastUpdated,
             departments: departmentStatuses
         };
         return questionnaireHeader;

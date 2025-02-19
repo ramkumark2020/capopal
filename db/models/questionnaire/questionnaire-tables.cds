@@ -76,7 +76,7 @@ entity QuestionnaireAnswers : cuid, managed {
     responseOptionValue  : db.ResponseOption;
     multiSelectValues    : Composition[1, * ] of QuestionnaireMultiSelectField
                                on multiSelectValues.parent = $self;
-    certificate          : Association to one db.certificates
+    certificate          : Composition[1, 1] of db.certificates
                                on certificate.parentId = $self;
     attachment           : Association to one db.Attachments
                                on attachment.parentId = ID;
