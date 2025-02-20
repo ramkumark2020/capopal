@@ -45,15 +45,18 @@
         },
         {
             "name": "SourcingTeam",
-            "description": "Role template for the sourcing team"
+            "description": "Role template for the sourcing team",
+            "scope-references": ["$XSAPPNAME.SourcingTeam"]
         },
         {
             "name": "SourcingManager",
-            "description": "Role template for the sourcing manager"
+            "description": "Role template for the sourcing manager",
+            "scope-references": ["$XSAPPNAME.SourcingManager"]
         },
         {
             "name": "SourcingLegalTeam",
-            "description": "Role template for the sourcing legal team"
+            "description": "Role template for the sourcing legal team",
+            "scope-references": ["$XSAPPNAME.SourcingLegalTeam"]
         },
         {
             "name": "ContractSubmitter",
