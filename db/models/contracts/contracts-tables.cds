@@ -98,8 +98,7 @@ entity ContractWhichParties : managed {
 
 entity ContractStakeholders : cuid, managed {
     contract : Association to Contracts;
-    name     : db.FullName;
-    email    : db.Email;
+    user     : Association to db.BTPIASUsers;
 }
 
 entity ContractReferenceDocuments : cuid, managed {
