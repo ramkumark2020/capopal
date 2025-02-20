@@ -4,18 +4,19 @@ using {opal.esourcing as db} from '../../schema';
 
 @readonly
 view SourcingManagersVH as
-    select from db.BTPIASUsers as Users {
+    select from db.UsersList as Users {
+            vendor.ID as ID,
             concat(
                 concat(
-                    Users.firstName, ' '
-                ), Users.lastName
-            ) as name : db.DisplayName,
+                    Users.user.firstName, ' '
+                ), Users.user.lastName
+            )         as name : db.DisplayName,
         key Users.email,
-            Users.firstName,
-            Users.lastName
+            Users.user.firstName,
+            Users.user.lastName
     }
     where
-        Users.userGroup.groupName = 'Sourcing Manager';
+        Users.user.userGroup.groupName = 'Sourcing Manager';
 
 @readonly
 view LegalTeamUsers as

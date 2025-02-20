@@ -8,10 +8,10 @@ service VendorManagementService {
     projection on db.Vendors {
       *,
       questionnaires            : Composition[1, * ] of VendorQuestionnaire on questionnaires.vendor.ID = ID,
-      strategicSourcingManagers : Composition[1, * ] of db.BTPIASUsers on strategicSourcingManagers.parentId = ID
-                                  and                                     strategicSourcingManagers.userType = 'Sourcing Manager',
-      users                     : Composition[1, * ] of db.BTPIASUsers on users.parentId = ID
-                                  and                                     users.userType = 'Vendor Users'
+      strategicSourcingManagers : Composition[1, * ] of UsersList on strategicSourcingManagers.vendor.ID = ID
+                                  and                                strategicSourcingManagers.type      = 'Sourcing Manager',
+      users                     : Composition[1, * ] of UsersList on users.vendor.ID = ID
+                                  and                                users.type      = 'Vendor Users'
     }
     actions {
       action blockVendor();
@@ -25,6 +25,10 @@ service VendorManagementService {
   entity VendorCertificateWithStatus   as projection on db.VendorCertficatesStatus;
 
   entity VendorQuestionnaire           as projection on db.VendorQuestionnaire;
+
+  @cds.redirection.target
+  entity UsersList                     as projection on db.UsersList;
+
   entity QuestionnaireAnswers          as projection on db.QuestionnaireAnswers;
 
   @cds.redirection.target
@@ -56,7 +60,11 @@ service VendorManagementService {
   entity VendorOverview                as
     projection on db.VendorOverview {
       *,
-      questionnaires : redirected to db.VendorQuestionnaire
+      questionnaires            : redirected to db.VendorQuestionnaire,
+      strategicSourcingManagers : redirected to db.UsersList
+        on strategicSourcingManagers.type = 'Sourcing Manager',
+      users                     : redirected to db.UsersList
+        on users.type = 'Vendor Users'
     }
     excluding {
       createdAt,
