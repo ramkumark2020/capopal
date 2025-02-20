@@ -32,7 +32,7 @@ entity Contracts : cuid, managed {
                                                 on regions.parent = $self;
     contractSize                          : Association to db.ContractSizeVH;
     briefDescription                      : String(100)           @title: 'Brief Description';
-    lawyerReview                          : Association to db.Users;
+    lawyerReview                          : Association to db.BTPIASUsers;
     isOpalPrecedent                       : Boolean               @title: 'Opal Precedent';
     isDepartureFromOpalPrecedent          : Boolean               @title: 'Departure From Opal Precedent';
     isPriceReview                         : Boolean               @title: 'Price Review';

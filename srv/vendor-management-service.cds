@@ -90,6 +90,7 @@ service VendorManagementService {
 
 
   @readonly
+  @cds.redirection.target
   entity BTPIASUsers                   as projection on db.BTPIASUsers;
 
   @cds.redirection.target
