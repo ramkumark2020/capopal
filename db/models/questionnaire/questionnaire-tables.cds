@@ -52,6 +52,7 @@ entity QuestionnaireQuestions {
 }
 
 
+@readonly
 entity ScoringTemplate {
     key departmentId             : db.QuestionnaireId;
     key scoringQuestionId        : db.QuestionnaireId;
@@ -70,6 +71,8 @@ entity QuestionnaireResults : cuid, managed {
                                on questionnaireAnswers.questionnaireResults = $self;
     departmentStatus     : Composition[1, * ] of QuestionnaireDepartmentStatus
                                on departmentStatus.questionnaireResults = $self;
+    departmentScores     : Composition[1, * ] of QuestionnaireDepartmentScores
+                               on departmentScores.questionnaireResults = $self;
 }
 
 entity QuestionnaireDepartmentStatus {
@@ -95,18 +98,19 @@ entity QuestionnaireAnswers : cuid, managed {
 }
 
 entity QuestionnaireDepartmentScores : cuid, managed {
-    departmentId   : db.QuestionnaireId;
-    totalScore     : Int16;
-    departmentName : Association to one db.QuestionnaireDepartments
-                         on departmentName.departmentId = departmentId;
+    questionnaireResults : Association to one QuestionnaireResults;
+    departmentId         : db.QuestionnaireId;
+    totalScore           : Int16;
+    departmentName       : Association to one db.QuestionnaireDepartments
+                               on departmentName.departmentId = departmentId;
 
-    scoringValues  : Association to many QuestionnaireScores
-                         on scoringValues.department = $self;
-    comments       : String(1000);
+    scoringValues        : Association to many QuestionnaireScores
+                               on scoringValues.department = $self;
+    comments             : String(1000);
 
     @cascade
-    attachments    : Association to one db.Attachments
-                         on ID = attachments.parentId;
+    attachments          : Association to one db.Attachments
+                               on ID = attachments.parentId;
 }
 
 entity QuestionnaireScores : cuid, managed {
