@@ -1,6 +1,6 @@
 import {
-    BTPIASUser,
-    BTPIASUsers,
+    User,
+    Users,
     Contracts,
     ContractStatusVH,
     QuestionnaireDepartmentStatu,
@@ -62,7 +62,7 @@ export class VendorService {
      * @param req The request object, providing context and error handling capabilities.
      *
      */
-    public async onBeforeUserCreate(data: BTPIASUser, req: Request) {
+    public async onBeforeUserCreate(data: User, req: Request) {
         //Check if the user is already exist in BTP table it means user is already exist in ias.
         const db = await cds.connect.to("db");
         const { BTPIASUsers } = db.entities("opal.esourcing");
@@ -71,7 +71,7 @@ export class VendorService {
         if (btpIASUser) {
             return;
         } else {
-            const user: BTPIASUsers = [];
+            const user: Users = [];
             user.push(data);
             try {
                 await this.userService.createUsersInIAS(user);
@@ -182,7 +182,7 @@ export class VendorService {
         if (!template) {
             throw new Error("Template not found");
         }
-        const users: BTPIASUser[] = [];
+        const users: User[] = [];
         // Find the user from email
         for (const email of emails) {
             const user = await SELECT.one.from(BTPIASUsers).where({ email: email });

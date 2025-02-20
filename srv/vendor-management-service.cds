@@ -91,7 +91,7 @@ service VendorManagementService {
 
   @readonly
   @cds.redirection.target
-  entity BTPIASUsers                   as projection on db.BTPIASUsers;
+  entity Users                         as projection on db.BTPIASUsers;
 
   @cds.redirection.target
   entity StatesVH                      as projection on db.StatesVH;

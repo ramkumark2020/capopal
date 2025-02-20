@@ -8,7 +8,7 @@ import { IdentityAuthentication } from "../integrations/ias-service";
 import { OPALCONSTANTS } from "../literals/constants";
 import { ExternalVendorUserRole } from "../literals/enums";
 import { IASGroupUsers, MyError } from "../types/common-types";
-import { BTPIASUsers } from "#cds-models/VendorManagementService";
+import { Users } from "#cds-models/VendorManagementService";
 
 @autoInjectable()
 export class UserManagementHelperService {
@@ -85,7 +85,7 @@ export class UserManagementHelperService {
      * - This method is designed to be used with batch operations where multiple users might be created at once.
      * - It provides robust error handling to manage partial failures or communication errors with the IAS.
      */
-    public async createUsersInIAS(vendorUsers: BTPIASUsers | undefined) {
+    public async createUsersInIAS(vendorUsers: Users | undefined) {
         const iasUsers: IASUser[] = [];
         const iasUser: IASUser = {};
         vendorUsers?.forEach(async (user) => {
