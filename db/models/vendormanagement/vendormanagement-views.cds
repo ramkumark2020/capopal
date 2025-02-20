@@ -5,7 +5,7 @@ using {opal.esourcing as db} from '../../schema';
 
 
 view VendorCertficatesStatus as
-    select from db.certificates as cert
+    select from db.Certificates as cert
     left outer join db.CertificateTypeVH as certType
         on cert.type = certType.code
     {
@@ -49,14 +49,14 @@ view VendorOverview as
         ''                  as departmentName    : String,
         null                as qaExpirationDate  : Date,
         null                as qaEffectiveDate   : Date,
-        strategicSourcingManagers                : Composition[1, * ] of db.Users on strategicSourcingManagers.parentId = ID
-                                                   and                               strategicSourcingManagers.userType = 'Sourcing Manager',
-        users                                    : Composition[1, * ] of db.Users on users.parentId = ID
-                                                   and                               users.userType = 'Vendor Users'
+        strategicSourcingManagers                : Composition[1, * ] of db.BTPIASUsers on strategicSourcingManagers.parentId = ID
+                                                   and                                     strategicSourcingManagers.userType = 'Sourcing Manager',
+        users                                    : Composition[1, * ] of db.BTPIASUsers on users.parentId = ID
+                                                   and                                     users.userType = 'Vendor Users'
     }
 
 view SourcingManagers as
-    select from db.Users as u {
+    select from db.BTPIASUsers as u {
         *,
         concat(
             concat(
@@ -76,7 +76,7 @@ view SourcingManagers as
         u.userType = 'Sourcing Manager';
 
 view VendorUsers as
-    select from db.Users as u {
+    select from db.BTPIASUsers as u {
         *
     }
     excluding {

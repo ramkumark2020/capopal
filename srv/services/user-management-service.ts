@@ -1,4 +1,3 @@
-import { Users } from "#cds-models/ContractManagementService";
 import { BTPIASUsersGroup, IASUser } from "#cds-models/opal/esourcing";
 import cds from "@sap/cds";
 import { randomUUID } from "crypto";
@@ -9,6 +8,7 @@ import { IdentityAuthentication } from "../integrations/ias-service";
 import { OPALCONSTANTS } from "../literals/constants";
 import { ExternalVendorUserRole } from "../literals/enums";
 import { IASGroupUsers, MyError } from "../types/common-types";
+import { BTPIASUsers } from "#cds-models/VendorManagementService";
 
 @autoInjectable()
 export class UserManagementHelperService {
@@ -32,14 +32,6 @@ export class UserManagementHelperService {
             await cds.run(UPSERT.into(BTPIASUsers).entries(userAndGroup?.btpIASUsers));
             await cds.run(UPSERT.into(BTPIASUsersGroups).entries(userAndGroup?.btpIASUsersGroups));
         }
-
-        //Also update the email verified field of the Users table
-        const unverifiedUsers = await SELECT.from(Users).where({ emailVerified: false });
-        unverifiedUsers.forEach((user) => {
-            const found = userAndGroup?.btpIASUsers.find((value) => user.email == value.email);
-            user.emailVerified = found?.emailVerified;
-        });
-        await cds.run(UPSERT.into(Users).entries(unverifiedUsers));
     }
 
     /**
@@ -93,7 +85,7 @@ export class UserManagementHelperService {
      * - This method is designed to be used with batch operations where multiple users might be created at once.
      * - It provides robust error handling to manage partial failures or communication errors with the IAS.
      */
-    public async createUsersInIAS(vendorUsers: Users | undefined) {
+    public async createUsersInIAS(vendorUsers: BTPIASUsers | undefined) {
         const iasUsers: IASUser[] = [];
         const iasUser: IASUser = {};
         vendorUsers?.forEach(async (user) => {

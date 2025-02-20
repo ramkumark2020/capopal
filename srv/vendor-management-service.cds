@@ -8,17 +8,17 @@ service VendorManagementService {
     projection on db.Vendors {
       *,
       questionnaires            : Composition[1, * ] of VendorQuestionnaire on questionnaires.vendor.ID = ID,
-      strategicSourcingManagers : Composition[1, * ] of db.Users on strategicSourcingManagers.parentId = ID
-                                  and                               strategicSourcingManagers.userType = 'Sourcing Manager',
-      users                     : Composition[1, * ] of db.Users on users.parentId = ID
-                                  and                               users.userType = 'Vendor Users'
+      strategicSourcingManagers : Composition[1, * ] of db.BTPIASUsers on strategicSourcingManagers.parentId = ID
+                                  and                                     strategicSourcingManagers.userType = 'Sourcing Manager',
+      users                     : Composition[1, * ] of db.BTPIASUsers on users.parentId = ID
+                                  and                                     users.userType = 'Vendor Users'
     }
     actions {
       action blockVendor();
       action unBlockVendor();
     };
 
-  entity Users                         as projection on db.Users;
+
   entity Attachments                   as projection on db.Attachments;
 
   @cds.redirection.target
@@ -140,6 +140,9 @@ service VendorManagementService {
   entity QuestionnaireResults          as projection on db.QuestionnaireResults;
   entity QuestionnaireDepartmentStatus as projection on db.QuestionnaireDepartmentStatus;
   entity QuestionnaireHeader           as projection on db.QuestionnaireHeader;
+  entity QuestionnaireScores           as projection on db.QuestionnaireScores;
+  entity ScoringTemplate               as projection on db.ScoringTemplate;
+  entity QuestionnaireDepartmentScores as projection on db.QuestionnaireDepartmentScores;
   action updateStatusesAndSendNotification();
   action fetchIASUsers();
   action toggleUserStatus(activate : Boolean, email : String);

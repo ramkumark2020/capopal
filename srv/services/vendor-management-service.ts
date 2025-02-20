@@ -1,11 +1,10 @@
 import {
     BTPIASUser,
+    BTPIASUsers,
     Contracts,
     ContractStatusVH,
     QuestionnaireDepartmentStatu,
     QuestionnaireHeader,
-    User,
-    Users,
     Vendor,
     VendorCertificateWithStatus,
     VendorOverview,
@@ -63,7 +62,7 @@ export class VendorService {
      * @param req The request object, providing context and error handling capabilities.
      *
      */
-    public async onBeforeUserCreate(data: User, req: Request) {
+    public async onBeforeUserCreate(data: BTPIASUser, req: Request) {
         //Check if the user is already exist in BTP table it means user is already exist in ias.
         const db = await cds.connect.to("db");
         const { BTPIASUsers } = db.entities("opal.esourcing");
@@ -72,7 +71,7 @@ export class VendorService {
         if (btpIASUser) {
             return;
         } else {
-            const user: Users = [];
+            const user: BTPIASUsers = [];
             user.push(data);
             try {
                 await this.userService.createUsersInIAS(user);
@@ -197,7 +196,7 @@ export class VendorService {
             throw new Error("User not found");
         }
 
-        const sourcingManagers = await SELECT.from(Users).where({ parentId: vendorId });
+        const sourcingManagers = await SELECT.from(BTPIASUsers).where({ parentId: vendorId });
 
         //  Also check if the same template is already in Prequlified status for the same vendor
         const vendorQuestionnaires: VendorQuestionnaire[] = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendorId });
