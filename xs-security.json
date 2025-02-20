@@ -7,6 +7,30 @@
             "description": "UAA"
         },
         {
+            "name": "$XSAPPNAME.SourcingTeam",
+            "description": "Scope for the sourcing team"
+        },
+        {
+            "name": "$XSAPPNAME.SourcingManager",
+            "description": "Scope for the sourcing manager"
+        },
+        {
+            "name": "$XSAPPNAME.SourcingLegalTeam",
+            "description": "Scope for the sourcing legal team"
+        },
+        {
+            "name": "$XSAPPNAME.ContractSubmitter",
+            "description": "Scope to grant access to esourcing for the contract submissions"
+        },
+        {
+            "name": "$XSAPPNAME.ContractSubmitter",
+            "description": "Scope to grant access to esourcing for the contract submissions"
+        },
+        {
+            "name": "$XSAPPNAME.ContractApprover",
+            "description": "Scope to grant access to esourcing for the contract approvals"
+        },
+        {
             "name": "$XSAPPNAME.SchedulerJob",
             "description": "Scope to grant access to esourcing for the job scheduler service",
             "grant-as-authority-to-apps": ["$XSSERVICENAME(jobscheduler)"]
@@ -18,6 +42,28 @@
             "name": "Token_Exchange",
             "description": "UAA",
             "scope-references": ["uaa.user"]
+        },
+        {
+            "name": "SourcingTeam",
+            "description": "Role template for the sourcing team"
+        },
+        {
+            "name": "SourcingManager",
+            "description": "Role template for the sourcing manager"
+        },
+        {
+            "name": "SourcingLegalTeam",
+            "description": "Role template for the sourcing legal team"
+        },
+        {
+            "name": "ContractSubmitter",
+            "description": "Role template for Contract Submitter",
+            "scope-references": ["$XSAPPNAME.ContractSubmitter"]
+        },
+        {
+            "name": "ContractApprover",
+            "description": "Role template for Contract Approver",
+            "scope-references": ["$XSAPPNAME.ContractApprover"]
         }
     ],
     "oauth2-configuration": {

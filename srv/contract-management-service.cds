@@ -1,7 +1,11 @@
 using opal.esourcing as db from '../db/schema';
 using {sap_gateway as external} from './external/sap-gateway.csn';
 
-@(requires: ['authenticated-user'])
+@(requires: [
+  'SourcingTeam',
+  'SourcingManager',
+  'SourcingLegalTeam'
+])
 @(path: 'contract-management')
 service ContractManagementService {
 
@@ -12,7 +16,16 @@ service ContractManagementService {
   @cds.redirection.target
   entity Contracts                  as projection on db.Contracts
     actions {
-      action submit() returns String;
+      @(restrict: [{
+        grant: ['*'],
+        to   : ['ContractSubmitter']
+      }])
+      action submit()  returns String;
+      @(restrict: [{
+        grant: ['*'],
+        to   : ['ContractApprover']
+      }])
+      action approve() returns String;
     };
 
   @cds.redirection.target
@@ -123,5 +136,5 @@ service ContractManagementService {
 
   @cds.redirection.target
   @readonly
-  entity Users                      as projection on db.Users;
+  entity Users                      as projection on db.BTPIASUsers;
 }
