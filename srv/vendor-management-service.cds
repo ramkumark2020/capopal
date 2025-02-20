@@ -8,10 +8,10 @@ service VendorManagementService {
     projection on db.Vendors {
       *,
       questionnaires            : Composition[1, * ] of VendorQuestionnaire on questionnaires.vendor.ID = ID,
-      strategicSourcingManagers : Composition[1, * ] of UsersList on strategicSourcingManagers.vendor.ID = ID
-                                  and                                strategicSourcingManagers.type      = 'Sourcing Manager',
-      users                     : Composition[1, * ] of UsersList on users.vendor.ID = ID
-                                  and                                users.type      = 'Vendor Users'
+      strategicSourcingManagers : redirected to db.UsersList
+        on strategicSourcingManagers.type = 'Sourcing Manager',
+      users                     : redirected to db.UsersList
+        on users.type = 'Vendor Users'
     }
     actions {
       action blockVendor();

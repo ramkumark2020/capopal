@@ -69,6 +69,7 @@ entity Vendors : cuid, managed {
 entity UsersList : cuid, managed {
     type   : db.UserType;
     email  : db.Email;
+    role   : String(100);
     vendor : Association to one Vendors;
     user   : Association to one db.BTPIASUsers
                  on user.email = email;
