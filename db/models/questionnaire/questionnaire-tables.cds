@@ -51,6 +51,18 @@ entity QuestionnaireQuestions {
         template           : Association to QuestionnaireTemplates;
 }
 
+
+entity ScoringTemplate {
+    key departmentId             : db.QuestionnaireId;
+    key scoringQuestionId        : db.QuestionnaireId;
+        scoringQuestionDesc      : String(1000);
+        scoringMinRange          : Int16;
+        scoringMaxRange          : Int16;
+        scoringQuestionFieldType : String;
+        displayOrder             : Int16;
+}
+
+
 entity QuestionnaireResults : cuid, managed {
     vendorQuestionnaire  : Association to one db.VendorQuestionnaire;
     templateId           : UUID;
@@ -76,10 +88,33 @@ entity QuestionnaireAnswers : cuid, managed {
     responseOptionValue  : db.ResponseOption;
     multiSelectValues    : Composition[1, * ] of QuestionnaireMultiSelectField
                                on multiSelectValues.parent = $self;
-    certificate          : Composition[1, 1] of db.certificates
+    certificate          : Composition[1, 1] of db.Certificates
                                on certificate.parentId = $self;
     attachment           : Association to one db.Attachments
                                on attachment.parentId = ID;
+}
+
+entity QuestionnaireDepartmentScores : cuid, managed {
+    departmentId   : db.QuestionnaireId;
+    totalScore     : Int16;
+    departmentName : Association to one db.QuestionnaireDepartments
+                         on departmentName.departmentId = departmentId;
+
+    scoringValues  : Association to many QuestionnaireScores
+                         on scoringValues.department = $self;
+    comments       : String(1000);
+
+    @cascade
+    attachments    : Association to one db.Attachments
+                         on ID = attachments.parentId;
+}
+
+entity QuestionnaireScores : cuid, managed {
+    department        : Association to one QuestionnaireDepartmentScores;
+    scoringQuestionId : db.QuestionnaireId;
+    scoringQuestion   : Association to one db.ScoringTemplate
+                            on scoringQuestion.scoringQuestionId = scoringQuestionId;
+    scoringValue      : Int16;
 }
 
 entity QuestionnaireMultiSelectField : cuid {
@@ -122,7 +157,7 @@ entity QuestionnaireHeader {
 }
 
 
-entity certificates : cuid {
+entity Certificates : cuid {
     vendor              : Association to one db.Vendors;
     parentId            : Association to one db.QuestionnaireAnswers;
     status              : db.CertificationStatus default 'Active';

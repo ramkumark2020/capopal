@@ -38,7 +38,7 @@ entity Vendors : cuid, managed {
     ethicsRating                   :      db.Rating;
     sustainableProcurementRating   :      db.Rating;
     overallRating                  :      db.Rating;
-    strategicSourcingManagers      :      Composition[1, * ] of db.Users
+    strategicSourcingManagers      :      Composition[1, * ] of db.BTPIASUsers
                                               on  strategicSourcingManagers.parentId = ID
                                               and strategicSourcingManagers.userType = 'Sourcing Manager';
     estAnnualSupplierSpend         :      String(100);
@@ -51,13 +51,13 @@ entity Vendors : cuid, managed {
                                               on contacts.vendor = $self;
     @cds.autoexpose contracts      :      Composition[1, * ] of db.Contracts
                                               on contracts.vendor = $self;
-    @cds.autoexpose certificates   :      Composition[1, * ] of db.certificates
+    @cds.autoexpose certificates   :      Composition[1, * ] of db.Certificates
                                               on certificates.vendor = $self;
     @cds.autoexpose questionnaires :      Composition[1, * ] of VendorQuestionnaire
                                               on questionnaires.vendor = $self;
 
     @cds.autoexpose
-    users                          :      Composition[1, * ] of db.Users
+    users                          :      Composition[1, * ] of db.BTPIASUsers
                                               on  users.parentId = ID
                                               and users.userType = 'Vendor Users';
 
