@@ -261,3 +261,15 @@ view StatesVH as
     where
             active   = true
         and category = 'STATES';
+
+@readonly
+view ContractDocTypesVH as
+    select from db.MasterData {
+        key code,
+            description,
+            category,
+            sortOrder
+    }
+    where
+            active   = true
+        and category = 'CONTRACTDOC';
