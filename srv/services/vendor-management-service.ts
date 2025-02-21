@@ -304,13 +304,24 @@ export class VendorService {
         return questionnaireHeader;
     }
 
-    public async beforeQuestionnaireResultsCreate(req: Request) {
+    /**
+     * Deletes all previous questionnaire answers for a department before creating new answers.
+     *
+     * @param {Request} req - The request object containing the questionnaire answers.
+     */
+    public async onBeforeQuestionnaireResultsCreate(req: Request) {
         const { data } = req;
         const db = await cds.connect.to("db");
         const { QuestionnaireAnswers } = db.entities("opal.esourcing");
-        // Find all the department Ids from the data
+
+        // Get unique department IDs from the data
+
         const uniqueDepartmentIds = [
-            ...new Set(data.map((item: QuestionnaireAnswer) => item.departmentId && (item.isSubmit !== null || item.isSubmitAll === true)))
+            ...new Set(
+                data
+                    .filter((item: QuestionnaireAnswer) => item.isSubmit !== null || item.isSubmitAll === true)
+                    .map((item: QuestionnaireAnswer) => item.departmentId)
+            )
         ];
         // Delete all previous records of the same department id records. So it will insert new records
         for (const departmentId of uniqueDepartmentIds) {
@@ -332,11 +343,17 @@ export class VendorService {
         const db = await cds.connect.to("db");
         const { QuestionnaireResults, QuestionnaireDepartmentStatus } = db.entities("opal.esourcing");
         //Find all the department Ids from the data
-        const uniqueDepartmentIds = [...new Set(data.map((item: QuestionnaireAnswer) => item.departmentId && item.isSubmit !== null))];
+        const uniqueDepartmentIds = [
+            ...new Set(
+                data
+                    .filter((item: QuestionnaireAnswer) => item.isSubmit !== null || item.isSubmitAll === true)
+                    .map((item: QuestionnaireAnswer) => item.departmentId)
+            )
+        ];
 
         // Find the value if item.isSubmit
 
-        if ((data.length > 0 && data[0].isSubmitAll === true) || data[0].isSubmit === true) {
+        if (data.length > 0 && data[0].isSubmitAll === true) {
             if (data[0].isSubmitAll === true) {
                 //Update the isSubmittedAlready flag to true
                 await UPDATE(QuestionnaireResults).byKey(data[0].questionnaireResults_ID).set({ isSubmittedAlready: true });
@@ -353,21 +370,21 @@ export class VendorService {
                     await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
                 })
             );
-        }
+        } else {
+            // Get all the records with isSubmit is not null from data
+            const toUpdateDeptRecords = data.filter((item: QuestionnaireAnswer) => item.isSubmit !== null);
 
-        // Get all the records with isSubmit is not null from data
-        const toUpdateDeptRecords = data.filter((item: QuestionnaireAnswer) => item.isSubmit !== null);
-
-        if (toUpdateDeptRecords.length > 0) {
-            // Assuming UI will send only one department data at a time
-            // Update department status
-            const status = toUpdateDeptRecords[0].isSubmit === true ? PrequalificationStatus.PendingApproval : PrequalificationStatus.Draft;
-            const departmentStatusData: QuestionnaireDepartmentStatu = {
-                departmentId: data[0].departmentId as string,
-                status: status,
-                questionnaireResults_ID: data[0].questionnaireResults_ID
-            };
-            await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
+            if (toUpdateDeptRecords.length > 0) {
+                // Assuming UI will send only one department data at a time
+                // Update department status
+                const status = toUpdateDeptRecords[0].isSubmit === true ? PrequalificationStatus.PendingApproval : PrequalificationStatus.Draft;
+                const departmentStatusData: QuestionnaireDepartmentStatu = {
+                    departmentId: data[0].departmentId as string,
+                    status: status,
+                    questionnaireResults_ID: data[0].questionnaireResults_ID
+                };
+                await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
+            }
         }
     }
 
