@@ -90,7 +90,7 @@ entity QuestionnaireAnswers : cuid, managed {
     inputValue           : String(255);
     textAreaValue        : String(1000);
     booleanValue         : Boolean;
-    isSumbit             : Boolean;
+    isSubmit             : Boolean;
     isSubmitAll          : Boolean;
     responseOptionValue  : db.ResponseOption;
     multiSelectValues    : Composition[1, * ] of QuestionnaireMultiSelectField
