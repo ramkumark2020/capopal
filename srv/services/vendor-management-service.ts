@@ -332,11 +332,13 @@ export class VendorService {
         //Find all the department Ids from the data
         const uniqueDepartmentIds = [...new Set(data.map((item: QuestionnaireAnswer) => item.departmentId))];
 
-        if (data.length > 0 && data[0].isSubmitAll === true) {
-            await UPDATE(QuestionnaireResults).byKey(data[0].questionnaireResults_ID).set({ isSubmittedAlready: true });
+        if ((data.length > 0 && data[0].isSubmitAll === true) || data[0].isSumbit === true) {
+            if (data[0].isSubmitAll === true) {
+                //Update the isSubmittedAlready flag to true
+                await UPDATE(QuestionnaireResults).byKey(data[0].questionnaireResults_ID).set({ isSubmittedAlready: true });
+            }
 
-            //If it is submit all update all the department status to Pending Approval
-            //Update department status
+            // Update department status to Pending Approval
             await Promise.all(
                 uniqueDepartmentIds.map(async (departmentId) => {
                     const departmentStatusData: QuestionnaireDepartmentStatu = {
@@ -347,9 +349,9 @@ export class VendorService {
                     await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
                 })
             );
-        } else {
-            //Assuming UI will send only one department data at a time
-            //Update department status
+        } else if (data.length > 0 && data[0].isSubmitAll === false) {
+            // Assuming UI will send only one department data at a time
+            // Update department status
             const departmentStatusData: QuestionnaireDepartmentStatu = {
                 departmentId: data[0].departmentId as string,
                 status: PrequalificationStatus.Draft,
