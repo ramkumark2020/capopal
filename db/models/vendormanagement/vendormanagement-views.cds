@@ -49,10 +49,10 @@ view VendorOverview as
         ''                  as departmentName    : String,
         null                as qaExpirationDate  : Date,
         null                as qaEffectiveDate   : Date,
-        strategicSourcingManagers                : Composition[1, * ] of db.BTPIASUsers on strategicSourcingManagers.parentId = ID
-                                                   and                                     strategicSourcingManagers.userType = 'Sourcing Manager',
-        users                                    : Composition[1, * ] of db.BTPIASUsers on users.parentId = ID
-                                                   and                                     users.userType = 'Vendor Users'
+        strategicSourcingManagers                : Composition[1, * ] of db.UsersList on strategicSourcingManagers.vendor.ID = ID
+                                                   and                                   strategicSourcingManagers.type      = 'Sourcing Manager',
+        users                                    : Composition[1, * ] of db.UsersList on users.vendor.ID = ID
+                                                   and                                   users.type      = 'Vendor Users'
     }
 
 view SourcingManagers as
@@ -76,8 +76,9 @@ view SourcingManagers as
         u.userType = 'Sourcing Manager';
 
 view VendorUsers as
-    select from db.BTPIASUsers as u {
-        *
+    select from db.UsersList as u {
+        *,
+        vendor.ID
     }
     excluding {
         createdAt,
@@ -86,4 +87,4 @@ view VendorUsers as
         modifiedBy
     }
     where
-        u.userType = 'Vendor Users';
+        u.type = 'Vendor Users';

@@ -1,6 +1,6 @@
 import {
-    BTPIASUser,
-    BTPIASUsers,
+    User,
+    Users,
     Contracts,
     ContractStatusVH,
     QuestionnaireDepartmentStatu,
@@ -8,7 +8,8 @@ import {
     Vendor,
     VendorCertificateWithStatus,
     VendorOverview,
-    VendorQuestionnaire
+    VendorQuestionnaire,
+    QuestionnaireAnswer
 } from "#cds-models/VendorManagementService";
 import { Message } from "@microsoft/microsoft-graph-types";
 import cds, { Request } from "@sap/cds";
@@ -62,7 +63,7 @@ export class VendorService {
      * @param req The request object, providing context and error handling capabilities.
      *
      */
-    public async onBeforeUserCreate(data: BTPIASUser, req: Request) {
+    public async onBeforeUserCreate(data: User, req: Request) {
         //Check if the user is already exist in BTP table it means user is already exist in ias.
         const db = await cds.connect.to("db");
         const { BTPIASUsers } = db.entities("opal.esourcing");
@@ -71,7 +72,7 @@ export class VendorService {
         if (btpIASUser) {
             return;
         } else {
-            const user: BTPIASUsers = [];
+            const user: Users = [];
             user.push(data);
             try {
                 await this.userService.createUsersInIAS(user);
@@ -182,7 +183,7 @@ export class VendorService {
         if (!template) {
             throw new Error("Template not found");
         }
-        const users: BTPIASUser[] = [];
+        const users: User[] = [];
         // Find the user from email
         for (const email of emails) {
             const user = await SELECT.one.from(BTPIASUsers).where({ email: email });
@@ -260,7 +261,16 @@ export class VendorService {
         });
     }
 
-    public async getQuestionnaireHeader(resultsId: string) {
+    /**
+     * Retrieves the header information for a questionnaire based on the provided results ID.
+     *
+     * @param {string} resultsId - The ID of the questionnaire results to retrieve the header for.
+     * @returns {Promise<QuestionnaireHeader>} A promise that resolves to the questionnaire header information.
+     * @throws {Error} If the results ID is not provided.
+     * @throws {Error} If no results are found for the provided results ID.
+     * @throws {Error} If no vendor is found for the selected questionnaire.
+     */
+    public async getQuestionnaireHeader(resultsId: string): Promise<QuestionnaireHeader> {
         if (!resultsId) {
             throw new Error("Results Id is required");
         }
@@ -276,10 +286,10 @@ export class VendorService {
             throw new Error("Vendor not found for selected questionnaire");
         }
         const departmentStatus = await SELECT.from(QuestionnaireDepartmentStatus).where({ questionnaireResults_ID: resultsId });
-        const departmentStatuses = departmentStatus.map((status: QuestionnaireDepartmentStatu) => {
+        const departmentStatuses = departmentStatus.map((deptStatus: QuestionnaireDepartmentStatu) => {
             return {
-                departmentId: status.departmentId,
-                status: status.status
+                departmentId: deptStatus.departmentId,
+                status: deptStatus.status
             };
         });
         const questionnaireHeader: QuestionnaireHeader = {
@@ -287,10 +297,68 @@ export class VendorService {
             questionnaireStatus: vendorQuestionniare.status,
             vendorName: vendor.name,
             questionnaireType: vendorQuestionniare.templateName,
-            lastUpdated: vendorQuestionniare.lastUpdated,
+            lastUpdated: departmentStatuses.length > 0 ? departmentStatuses[0].modifiedAt : null,
+            isSubmitAllVisible: result.isSubmittedAlready,
             departments: departmentStatuses
         };
         return questionnaireHeader;
+    }
+
+    public async beforeQuestionnaireResultsCreate(req: Request) {
+        const { data } = req;
+        const db = await cds.connect.to("db");
+        const { QuestionnaireAnswers } = db.entities("opal.esourcing");
+        // Find all the department Ids from the data
+        const uniqueDepartmentIds = [...new Set(data.map((item: QuestionnaireAnswer) => item.departmentId))];
+        //Delete all previous records of the same department id records. So it will insert new records
+        for (const departmentId of uniqueDepartmentIds) {
+            await DELETE.from(QuestionnaireAnswers).where({ departmentId: departmentId });
+        }
+    }
+
+    /**
+     * Retrieves the answers for a questionnaire based on the provided results ID.
+     *
+     * @param {string} resultsId - The ID of the questionnaire results to retrieve the answers for.
+     * @throws {Error} If the results ID is not provided.
+     * @throws {Error} If no results are found for the provided results ID.
+     */
+    public async onQuestionnaireAnswersCreate(req: Request) {
+        // Check if it is submitting for the first time
+        const { data } = req;
+
+        const db = await cds.connect.to("db");
+        const { QuestionnaireResults, QuestionnaireDepartmentStatus } = db.entities("opal.esourcing");
+        //Find all the department Ids from the data
+        const uniqueDepartmentIds = [...new Set(data.map((item: QuestionnaireAnswer) => item.departmentId))];
+
+        if ((data.length > 0 && data[0].isSubmitAll === true) || data[0].isSumbit === true) {
+            if (data[0].isSubmitAll === true) {
+                //Update the isSubmittedAlready flag to true
+                await UPDATE(QuestionnaireResults).byKey(data[0].questionnaireResults_ID).set({ isSubmittedAlready: true });
+            }
+
+            // Update department status to Pending Approval
+            await Promise.all(
+                uniqueDepartmentIds.map(async (departmentId) => {
+                    const departmentStatusData: QuestionnaireDepartmentStatu = {
+                        departmentId: departmentId as string,
+                        status: PrequalificationStatus.PendingApproval,
+                        questionnaireResults_ID: data[0].questionnaireResults_ID
+                    };
+                    await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
+                })
+            );
+        } else if (data.length > 0 && data[0].isSubmitAll === false) {
+            // Assuming UI will send only one department data at a time
+            // Update department status
+            const departmentStatusData: QuestionnaireDepartmentStatu = {
+                departmentId: data[0].departmentId as string,
+                status: PrequalificationStatus.Draft,
+                questionnaireResults_ID: data[0].questionnaireResults_ID
+            };
+            await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
+        }
     }
 
     public async updateStatusesAndSendNotification() {

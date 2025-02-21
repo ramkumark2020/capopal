@@ -38,9 +38,9 @@ entity Vendors : cuid, managed {
     ethicsRating                   :      db.Rating;
     sustainableProcurementRating   :      db.Rating;
     overallRating                  :      db.Rating;
-    strategicSourcingManagers      :      Composition[1, * ] of db.BTPIASUsers
-                                              on  strategicSourcingManagers.parentId = ID
-                                              and strategicSourcingManagers.userType = 'Sourcing Manager';
+    strategicSourcingManagers      :      Composition[1, * ] of db.UsersList
+                                              on  strategicSourcingManagers.vendor = $self
+                                              and strategicSourcingManagers.type   = 'Sourcing Manager';
     estAnnualSupplierSpend         :      String(100);
     financialRating                :      String(100);
     secondarySapNumber             : many db.VendorID;
@@ -57,13 +57,22 @@ entity Vendors : cuid, managed {
                                               on questionnaires.vendor = $self;
 
     @cds.autoexpose
-    users                          :      Composition[1, * ] of db.BTPIASUsers
-                                              on  users.parentId = ID
-                                              and users.userType = 'Vendor Users';
+    users                          :      Composition[1, * ] of db.UsersList
+                                              on  users.vendor = $self
+                                              and users.type   = 'Vendor Users';
 
     @cascade
     additionalDocuments            :      Association to many db.Attachments
                                               on additionalDocuments.parentId = ID;
+}
+
+entity UsersList : cuid, managed {
+    type   : db.UserType;
+    email  : db.Email;
+    role   : String(100);
+    vendor : Association to one Vendors;
+    user   : Association to one db.BTPIASUsers
+                 on user.email = email;
 }
 
 aspect MultiSelect {

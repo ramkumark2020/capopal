@@ -64,6 +64,15 @@ export class VendorManagementService extends cds.ApplicationService {
             return await SAPGatewayService.run(req.query);
         });
 
+        this.before("CREATE", "QuestionnaireAnswers", async (req) => {
+            return await this.vendorManagementService.beforeQuestionnaireResultsCreate(req);
+        });
+
+        this.on("CREATE", "QuestionnaireAnswers", async (req, next) => {
+            await this.vendorManagementService.onQuestionnaireAnswersCreate(req);
+            return await next();
+        });
+
         this.on("blockVendor", async (req) => {
             try {
                 return await this.vendorManagementService.blockVendor(req?.params[0]);

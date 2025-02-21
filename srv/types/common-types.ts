@@ -1,8 +1,7 @@
 import { UUID } from "crypto";
 import { Readable } from "stream";
 import { DateTime } from "luxon/src/datetime";
-import { BTPIASUser } from "#cds-models/VendorManagementService";
-import { BTPIASUsersGroup, BTPIASUsersGroups, QuestionnaireFieldVH } from "#cds-models/opal/esourcing";
+import { BTPIASUser, BTPIASUsersGroup, BTPIASUsersGroups, QuestionnaireFieldVH } from "#cds-models/opal/esourcing";
 import { QuestionnaireDepartment, QuestionnaireQuestion, QuestionnaireSection, QuestionnaireTemplate } from "#cds-models/ManageMasterDataService";
 
 export type DestinationType = {
