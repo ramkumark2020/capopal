@@ -304,20 +304,31 @@ export class VendorService {
         return questionnaireHeader;
     }
 
+    public async beforeQuestionnaireResultsCreate(req: Request) {
+        const { data } = req;
+        const db = await cds.connect.to("db");
+        const { QuestionnaireAnswers } = db.entities("opal.esourcing");
+        // Find all the department Ids from the data
+        const uniqueDepartmentIds = [...new Set(data.map((item: QuestionnaireAnswer) => item.departmentId))];
+        //Delete all previous records of the same department id records. So it will insert new records
+        for (const departmentId of uniqueDepartmentIds) {
+            await DELETE.from(QuestionnaireAnswers).where({ departmentId: departmentId });
+        }
+    }
+
     /**
      * Retrieves the answers for a questionnaire based on the provided results ID.
      *
      * @param {string} resultsId - The ID of the questionnaire results to retrieve the answers for.
-     * @returns {Promise<QuestionnaireAnswer[]>} A promise that resolves to the questionnaire answers.
      * @throws {Error} If the results ID is not provided.
      * @throws {Error} If no results are found for the provided results ID.
      */
-    public async onQuestionnaireAnswersCreate(req: Request): Promise<QuestionnaireAnswer[]> {
+    public async onQuestionnaireAnswersCreate(req: Request) {
         // Check if it is submitting for the first time
         const { data } = req;
 
         const db = await cds.connect.to("db");
-        const { QuestionnaireResults, QuestionnaireAnswers, QuestionnaireDepartmentStatus } = db.entities("opal.esourcing");
+        const { QuestionnaireResults, QuestionnaireDepartmentStatus } = db.entities("opal.esourcing");
         //Find all the department Ids from the data
         const uniqueDepartmentIds = [...new Set(data.map((item: QuestionnaireAnswer) => item.departmentId))];
 
@@ -345,11 +356,6 @@ export class VendorService {
                 questionnaireResults_ID: data[0].questionnaireResults_ID
             };
             await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
-        }
-
-        //Delete all previous records of the same department id records. So it will insert new records
-        for (const departmentId of uniqueDepartmentIds) {
-            await DELETE.from(QuestionnaireAnswers).where({ departmentId: departmentId });
         }
     }
 
