@@ -67,6 +67,7 @@ entity ScoringTemplate {
 entity QuestionnaireResults : cuid, managed {
     vendorQuestionnaire  : Association to one db.VendorQuestionnaire;
     templateId           : UUID;
+    isSubmittedAlready   : Boolean default false;
     questionnaireAnswers : Composition[1, * ] of QuestionnaireAnswers
                                on questionnaireAnswers.questionnaireResults = $self;
     departmentStatus     : Composition[1, * ] of QuestionnaireDepartmentStatus
@@ -75,7 +76,7 @@ entity QuestionnaireResults : cuid, managed {
                                on departmentScores.questionnaireResults = $self;
 }
 
-entity QuestionnaireDepartmentStatus {
+entity QuestionnaireDepartmentStatus : managed {
     key departmentId         : db.QuestionnaireId;
         status               : db.PrequalificationStatus;
         questionnaireResults : Association to one QuestionnaireResults;
@@ -83,11 +84,14 @@ entity QuestionnaireDepartmentStatus {
 
 entity QuestionnaireAnswers : cuid, managed {
     questionnaireResults : Association to one QuestionnaireResults;
+    departmentId         : db.QuestionnaireId not null;
     questionId           : db.QuestionnaireId;
     comments             : String(1000);
     inputValue           : String(255);
     textAreaValue        : String(1000);
     booleanValue         : Boolean;
+    isSumbit             : Boolean;
+    isSubmitAll          : Boolean;
     responseOptionValue  : db.ResponseOption;
     multiSelectValues    : Composition[1, * ] of QuestionnaireMultiSelectField
                                on multiSelectValues.parent = $self;
@@ -158,6 +162,7 @@ entity QuestionnaireHeader {
         vendorName          : db.VendorName;
         questionnaireType   : db.QuestionnaireTemplateName;
         departments         : array of db.deaprtmentStatus;
+        isSubmitAllVisible  : Boolean default true;
 }
 
 
