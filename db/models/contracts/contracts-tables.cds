@@ -102,7 +102,7 @@ entity ContractStakeholders : cuid, managed {
 }
 
 entity ContractReferenceDocuments : cuid, managed {
-    contract              : Association to Contracts;
-    attachment            : Association to db.Attachments;
-    isReviewedContractDoc : Boolean;
+    contract     : Association to Contracts;
+    attachment   : Association to db.Attachments;
+    documentType : Association to db.ContractDocTypesVH;
 }

@@ -137,4 +137,7 @@ service ContractManagementService {
   @cds.redirection.target
   @readonly
   entity Users                      as projection on db.BTPIASUsers;
+
+  @readonly
+  entity ContractDocTypesVH         as projection on db.ContractDocTypesVH;
 }
