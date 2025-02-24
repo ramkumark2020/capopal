@@ -113,14 +113,13 @@ entity VendorContacts : cuid, managed {
     phoneNumber : db.PhoneNumber;
 }
 
-entity VendorQuestionnaire : cuid {
+entity VendorQuestionnaire : cuid, managed {
     vendor               : Association to Vendors;
     effectiveDate        : Date;
     expirationDate       : Date;
     templateId           : UUID;
     templateName         : db.QuestionnaireTemplateName;
     status               : db.PrequalificationStatus;
-    lastUpdated          : DateTime;
     questionnaireResults : Association to one db.QuestionnaireResults
                                on questionnaireResults.vendorQuestionnaire = $self;
 }

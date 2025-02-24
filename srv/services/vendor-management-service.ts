@@ -28,6 +28,8 @@ import {
 import { UserManagementHelperService } from "./user-management-service";
 import { randomUUID } from "crypto";
 import { QuestionnaireResult } from "#cds-models/opal/esourcing";
+import { MyError } from "../types/common-types";
+import { logger } from "@azure/identity";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -286,12 +288,19 @@ export class VendorService {
             throw new Error("Vendor not found for selected questionnaire");
         }
         const departmentStatus = await SELECT.from(QuestionnaireDepartmentStatus).where({ questionnaireResults_ID: resultsId });
-        const departmentStatuses = departmentStatus.map((deptStatus: QuestionnaireDepartmentStatu) => {
+        const departmentStatuses: QuestionnaireDepartmentStatu[] = departmentStatus.map((deptStatus: QuestionnaireDepartmentStatu) => {
             return {
                 departmentId: deptStatus.departmentId,
-                status: deptStatus.status
+                status: deptStatus.status,
+                modifiedAt: deptStatus.modifiedAt
             };
         });
+
+        // find latest modifiedAt from departmentStatuses
+        departmentStatuses.sort((a: QuestionnaireDepartmentStatu, b: QuestionnaireDepartmentStatu) => {
+            return new Date(b.modifiedAt ?? 0).getTime() - new Date(a.modifiedAt ?? 0).getTime();
+        });
+
         const questionnaireHeader: QuestionnaireHeader = {
             resultsId: resultsId,
             questionnaireStatus: vendorQuestionniare.status,
@@ -341,50 +350,81 @@ export class VendorService {
         const { data } = req;
 
         const db = await cds.connect.to("db");
-        const { QuestionnaireResults, QuestionnaireDepartmentStatus } = db.entities("opal.esourcing");
-        //Find all the department Ids from the data
-        const uniqueDepartmentIds = [
-            ...new Set(
-                data
-                    .filter((item: QuestionnaireAnswer) => item.isSubmit !== null || item.isSubmitAll === true)
-                    .map((item: QuestionnaireAnswer) => item.departmentId)
-            )
-        ];
+        const { QuestionnaireResults, QuestionnaireDepartmentStatus, VendorQuestionnaire } = db.entities("opal.esourcing");
 
-        // Find the value if item.isSubmit
+        //Get Vendor Questionnaire from Questionnaire Results
+        try {
+            const questionnaireResults: QuestionnaireResult = await SELECT.one
+                .from(QuestionnaireResults)
+                .where({ ID: data[0].questionnaireResults_ID });
 
-        if (data.length > 0 && data[0].isSubmitAll === true) {
-            if (data[0].isSubmitAll === true) {
-                //Update the isSubmittedAlready flag to true
-                await UPDATE(QuestionnaireResults).byKey(data[0].questionnaireResults_ID).set({ isSubmittedAlready: true });
-            }
+            //Get Vendor Questionnaire from Questionnaire Results
+            const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
+                .from(VendorQuestionnaire)
+                .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
+            //Find all the department Ids from the data
+            const uniqueDepartmentIds = [
+                ...new Set(
+                    data
+                        .filter((item: QuestionnaireAnswer) => item.isSubmit !== null || item.isSubmitAll === true)
+                        .map((item: QuestionnaireAnswer) => item.departmentId)
+                )
+            ];
 
-            // Update department status to Pending Approval
-            await Promise.all(
-                uniqueDepartmentIds.map(async (departmentId) => {
+            // Find the value if item.isSubmit
+
+            if (data.length > 0 && data[0].isSubmitAll === true) {
+                if (data[0].isSubmitAll === true) {
+                    //Update the isSubmittedAlready flag to true
+                    await UPDATE(QuestionnaireResults).byKey(data[0].questionnaireResults_ID).set({ isSubmittedAlready: true });
+
+                    // Update the status of the vendor questionnaire
+                    await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.PendingApproval });
+                }
+
+                // Update department status to Pending Approval
+                await Promise.all(
+                    uniqueDepartmentIds.map(async (departmentId) => {
+                        const departmentStatusData: QuestionnaireDepartmentStatu = {
+                            departmentId: departmentId as string,
+                            status: PrequalificationStatus.PendingApproval,
+                            questionnaireResults_ID: data[0].questionnaireResults_ID
+                        };
+                        await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
+                    })
+                );
+            } else {
+                // Get all the records with isSubmit is not null from data
+                const toUpdateDeptRecords = data.filter((item: QuestionnaireAnswer) => item.isSubmit !== null);
+
+                if (toUpdateDeptRecords.length > 0) {
+                    // Assuming UI will send only one department data at a time
+                    // Update department status
+                    const status = toUpdateDeptRecords[0].isSubmit === true ? PrequalificationStatus.PendingApproval : PrequalificationStatus.Draft;
                     const departmentStatusData: QuestionnaireDepartmentStatu = {
-                        departmentId: departmentId as string,
-                        status: PrequalificationStatus.PendingApproval,
+                        departmentId: data[0].departmentId as string,
+                        status: status,
                         questionnaireResults_ID: data[0].questionnaireResults_ID
                     };
                     await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
-                })
-            );
-        } else {
-            // Get all the records with isSubmit is not null from data
-            const toUpdateDeptRecords = data.filter((item: QuestionnaireAnswer) => item.isSubmit !== null);
-
-            if (toUpdateDeptRecords.length > 0) {
-                // Assuming UI will send only one department data at a time
-                // Update department status
-                const status = toUpdateDeptRecords[0].isSubmit === true ? PrequalificationStatus.PendingApproval : PrequalificationStatus.Draft;
-                const departmentStatusData: QuestionnaireDepartmentStatu = {
-                    departmentId: data[0].departmentId as string,
-                    status: status,
-                    questionnaireResults_ID: data[0].questionnaireResults_ID
-                };
-                await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
+                }
             }
+            // Get all the department status and find status based on status priority
+            const departmentStatus: QuestionnaireDepartmentStatu[] = await SELECT.from(QuestionnaireDepartmentStatus).where({
+                questionnaireResults_ID: data[0].questionnaireResults_ID
+            });
+
+            const lowestPriority = departmentStatus.reduce((min, department) => {
+                const currentPriority = this.getPrequalificationStatusPriority(department.status);
+                const minPriority = this.getPrequalificationStatusPriority(min.status);
+                return currentPriority < minPriority ? department : min;
+            }, departmentStatus[0]);
+
+            await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: lowestPriority.status });
+        } catch (error) {
+            const err = error as MyError;
+            logger.error(err.response.data.detail);
+            throw new Error("Error while fetching Vendor Questionnaire");
         }
     }
 
