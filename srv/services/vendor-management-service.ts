@@ -27,7 +27,7 @@ import {
 } from "../literals/enums";
 import { UserManagementHelperService } from "./user-management-service";
 import { randomUUID } from "crypto";
-import { QuestionnaireResult } from "#cds-models/opal/esourcing";
+import { BTPIASUser, QuestionnaireResult } from "#cds-models/opal/esourcing";
 import { MyError } from "../types/common-types";
 import { logger } from "@azure/identity";
 /**
@@ -179,8 +179,7 @@ export class VendorService {
      */
     public async inviteToQuestionnaire(emails: string[], templateId: string, vendorId: string, comments: string): Promise<void> {
         // Fetch tempplate name
-        const db = await cds.connect.to("db");
-        const { QuestionnaireTemplates, VendorQuestionnaire, QuestionnaireResults, BTPIASUsers } = db.entities("opal.esourcing");
+        const { QuestionnaireTemplates, BTPIASUsers } = cds.entities("opal.esourcing");
         const template = await SELECT.one.from(QuestionnaireTemplates).where({ ID: templateId });
         if (!template) {
             throw new Error("Template not found");
@@ -199,34 +198,12 @@ export class VendorService {
             throw new Error("User not found");
         }
 
-        const sourcingManagers = await SELECT.from(BTPIASUsers).where({ parentId: vendorId });
+        const sourcingManagers = await this.getSourcingManagersByVendor(vendorId);
+        // Validate if the same template is already in Prequlified status for the same vendor
+        await this.validateQuestionnaireTemplate(vendorId, templateId);
 
-        //  Also check if the same template is already in Prequlified status for the same vendor
-        const vendorQuestionnaires: VendorQuestionnaire[] = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendorId });
-        if (vendorQuestionnaires && vendorQuestionnaires.length > 0) {
-            for (const questionnaire of vendorQuestionnaires) {
-                const questionnaireStatus: string = questionnaire.status ? questionnaire.status : "None";
-                if (
-                    questionnaire.templateId === templateId &&
-                    this.getPrequalificationStatusPriority(questionnaireStatus) >=
-                        this.getPrequalificationStatusPriority(PrequalificationStatus.Expiring)
-                ) {
-                    throw new Error(await I18n.getTextfromi18n("ERR_PRE_QUES_ALREADY_EXIST"));
-                }
-            }
-        }
-        const vendorQuestionnaireId = randomUUID();
-
-        //If not already exist create entry in VendorQuestionnaire and also in QuestionnaireResults
-        await INSERT.into(VendorQuestionnaire).entries({
-            ID: vendorQuestionnaireId,
-            vendor_ID: vendorId,
-            templateId: templateId,
-            templateName: template.templateName,
-            status: PrequalificationStatus.Invited
-        });
-
-        await INSERT.into(QuestionnaireResults).entries({ vendorQuestionnaire_ID: vendorQuestionnaireId, templateId: templateId });
+        // Create entries for the questionnaire
+        await this.createEntriesForQuestionnaire(vendorId, templateId, template.templateName);
 
         let assitanceMessage = "";
         if (sourcingManagers.length > 0) {
@@ -526,5 +503,64 @@ export class VendorService {
      */
     private getPrequalificationStatusPriority(status: string | undefined | null): number {
         return PrequalificationStatusPriorities[status as keyof typeof PrequalificationStatusPriorities] ?? PrequalificationStatusPriorities.None;
+    }
+
+    private async getSourcingManagersByVendor(vendorId: string): Promise<BTPIASUser[]> {
+        const { BTPIASUsers } = cds.entities("opal.esourcing");
+        const sourcingManagers: BTPIASUser[] = await SELECT.from(BTPIASUsers).where({ parentId: vendorId });
+        return sourcingManagers;
+    }
+    private async validateQuestionnaireTemplate(vendorId: string, templateId: string) {
+        //  Also check if the same template is already in Prequlified status for the same vendor
+        const vendorQuestionnaires: VendorQuestionnaire[] = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendorId });
+        if (vendorQuestionnaires && vendorQuestionnaires.length > 0) {
+            for (const questionnaire of vendorQuestionnaires) {
+                const questionnaireStatus: string = questionnaire.status ? questionnaire.status : "None";
+                if (
+                    questionnaire.templateId === templateId &&
+                    this.getPrequalificationStatusPriority(questionnaireStatus) <=
+                        this.getPrequalificationStatusPriority(PrequalificationStatus.Expiring)
+                ) {
+                    throw new Error(await I18n.getTextfromi18n("ERR_PRE_QUES_ALREADY_EXIST"));
+                }
+            }
+        }
+    }
+    private async createEntriesForQuestionnaire(vendorId: string, templateId: string, templateName: string) {
+        const { VendorQuestionnaire, QuestionnaireResults, QuestionnaireSections, QuestionnaireQuestions, QuestionnaireAnswers } =
+            cds.entities("opal.esourcing");
+
+        const vendorQuestionnaireId = randomUUID();
+
+        //If not already exist create entry in VendorQuestionnaire and also in QuestionnaireResults
+        await INSERT.into(VendorQuestionnaire).entries({
+            ID: vendorQuestionnaireId,
+            vendor_ID: vendorId,
+            templateId: templateId,
+            templateName: templateName,
+            status: PrequalificationStatus.Invited
+        });
+
+        const resultsId = randomUUID();
+        await INSERT.into(QuestionnaireResults).entries({ ID: resultsId, vendorQuestionnaire_ID: vendorQuestionnaireId, templateId: templateId });
+
+        const questionnaireAnswers: QuestionnaireAnswer[] = [];
+        //Get Questionnaire Sections
+        const sections = await SELECT.from(QuestionnaireSections).where({ template_ID: templateId });
+
+        for (const section of sections) {
+            // Create Questionnaire Answers for all the questions
+            const questions = await SELECT.from(QuestionnaireQuestions).where({ template_ID: templateId, sectionId: section.sectionId });
+            for (const question of questions) {
+                const answer: QuestionnaireAnswer = {
+                    ID: randomUUID(),
+                    departmentId: section.departmentId,
+                    questionId: question.questionId,
+                    questionnaireResults_ID: resultsId
+                };
+                questionnaireAnswers.push(answer);
+            }
+        }
+        await INSERT.into(QuestionnaireAnswers).entries(questionnaireAnswers);
     }
 }
