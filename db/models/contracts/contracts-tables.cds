@@ -61,8 +61,8 @@ entity Contracts : cuid, managed {
                                                      on stakeholders.contract = $self;
     documents                             :      Association to many ContractReferenceDocuments
                                                      on documents.contract = $self;
-    changeLog                             :      Composition of many ContractChangeLog
-                                                     on changeLog.contract = $self;
+    changeLogs                            :      Composition of many ContractChangeLog
+                                                     on changeLogs.contract = $self;
     // Virtual fields
     virtual assignedToTeam                :      String;
     virtual businessUnitKeys              :      String;

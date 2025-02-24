@@ -16,6 +16,10 @@ export class ContractManagementService extends cds.ApplicationService {
             return await SAPGatewayService.run(req.query);
         });
 
+        this.before("DELETE", "Contracts", async () => {
+            //TODO delete associations such as attachments
+        });
+
         this.after("READ", "Contracts", async (data: Array<Contract>) => {
             this.contractService.enrichContractData(data?.[0]);
         });
