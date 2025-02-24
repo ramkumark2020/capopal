@@ -21,7 +21,7 @@ export class ContractManagementService extends cds.ApplicationService {
         });
 
         this.after("CREATE", "Contracts", async (data, req) => {
-            this.contractService.createInitialChangeLog(data, req.user.id);
+            this.contractService.createInitialChangeLog(data?.ID, req.user.id);
         });
 
         this.on("READ", "AssignedToTeamVH", async () => {

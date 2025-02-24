@@ -27,8 +27,7 @@ export class ContractService {
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
     public async submitContract(contractID: string, submittingUser: string): Promise<string> {
-        const contract = (await cds.run(SELECT.one.from(Contract).where({ ID: contractID }))) as Contract;
-        if (!contract) throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_NOT_FOUND"), 404);
+        const contract = await this.getContractById(contractID);
         if (contract.status_code !== ContractStatus.Draft)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_ALREADY_SUBMITTED"), 400);
         const db = await cds.connect.to("db");
@@ -70,12 +69,12 @@ export class ContractService {
     /**
      * Creates a change log entry for a contract.
      * @param contract - The contract for which to create a change log.
-     * @param userID - The ID of the user who created the change log.
+     * @param email - The email of the user who created the change log.
      */
-    public async createInitialChangeLog(contract: Contract, userID: string) {
+    public async createInitialChangeLog(contractID: string, email: string) {
         const changeLog: ContractChangeLog = {
-            contract_ID: contract.ID,
-            user_ID: await this.userManagement.getHanaUserByEmail(userID),
+            contract_ID: contractID,
+            user_ID: (await this.userManagement.getHanaUserByEmail(email))?.ID,
             action: ContractChangeLogAction.CREATED,
             newStatus_code: ContractStatus.Draft,
             actionTitle: "Contract Created",
@@ -87,13 +86,13 @@ export class ContractService {
     /**
      * Creates a change log entry for a contract submission.
      * @param contract - The contract for which to create a change log.
-     * @param userID - The ID of the user who created the change log.
+     * @param email - The email of the user who created the change log.
      * @param newStatusCode - The new status of the contract.
      */
-    private async createSubmitChangeLog(contract: Contract, userID: string, newStatusCode: string) {
+    private async createSubmitChangeLog(contract: Contract, email: string, newStatusCode: string) {
         const changeLog: ContractChangeLog = {
             contract_ID: contract.ID,
-            user_ID: await this.userManagement.getHanaUserByEmail(userID),
+            user_ID: (await this.userManagement.getHanaUserByEmail(email))?.ID,
             action: ContractChangeLogAction.CREATED,
             lastStatus_code: ContractStatus.Draft,
             newStatus_code: newStatusCode,
@@ -111,5 +110,17 @@ export class ContractService {
         const db = await cds.connect.to("db");
         const { ContractChangeLog } = db.entities("opal.esourcing");
         await cds.run(INSERT.into(ContractChangeLog).entries(changeLog));
+    }
+
+    /**
+     * Retrieves a contract by its ID.
+     * @param contractID - The ID of the contract to retrieve.
+     * @returns A promise that resolves to the contract.
+     * @throws GeneralHTTPException if the contract is not found.
+     */
+    private async getContractById(contractID: string): Promise<Contract> {
+        const contract = (await cds.run(SELECT.one.from(Contract).where({ ID: contractID }))) as Contract;
+        if (!contract) throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_NOT_FOUND"), 404);
+        return contract;
     }
 }
