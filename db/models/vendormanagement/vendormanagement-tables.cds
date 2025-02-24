@@ -45,7 +45,7 @@ entity Vendors : cuid, managed {
     financialRating                :      String(100);
     secondarySapNumber             : many db.VendorID;
     sapVendorID                    :      db.VendorID;
-    preQualificationStatus         :      db.PrequalificationStatus default 'Not Invited';
+    virtual preQualificationStatus :      db.PrequalificationStatus default 'Not Invited';
     isActive                       :      Boolean default true;
     @cds.autoexpose contacts       :      Composition[1, * ] of VendorContacts
                                               on contacts.vendor = $self;
@@ -113,14 +113,13 @@ entity VendorContacts : cuid, managed {
     phoneNumber : db.PhoneNumber;
 }
 
-entity VendorQuestionnaire : cuid {
+entity VendorQuestionnaire : cuid, managed {
     vendor               : Association to Vendors;
     effectiveDate        : Date;
     expirationDate       : Date;
     templateId           : UUID;
     templateName         : db.QuestionnaireTemplateName;
     status               : db.PrequalificationStatus;
-    lastUpdated          : DateTime;
     questionnaireResults : Association to one db.QuestionnaireResults
                                on questionnaireResults.vendorQuestionnaire = $self;
 }

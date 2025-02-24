@@ -23,6 +23,7 @@ view QuestionnaireView as
             res.templateId,
         key ques.questionId,
             dept.displayOrder    as departmentDisplayOrder : Integer,
+            dept.departmentId,
             dept.departmentName,
             sect.sectionName,
             sect.displayOrder    as sectionDisplayOrder    : Integer,
@@ -42,21 +43,21 @@ view QuestionnaireView as
             ques.visibleOnQuestion,
             ques.isVisible,
             ques.referenceDocument,
-            ans.ID,
+            ans.ID               as answerId               : UUID,
             ans.comments,
             ans.inputValue,
             ans.textAreaValue,
             ans.booleanValue,
-            ans.responseOptionValue,
-            ans.multiSelectValues,
-            ans.attachment,
-            ans.certificate
+            ans.responseOptionValue
+
+
     }
     group by
         res.ID,
         res.templateId,
         ques.questionId,
         dept.displayOrder,
+        dept.departmentId,
         dept.departmentName,
         sect.sectionName,
         sect.displayOrder,

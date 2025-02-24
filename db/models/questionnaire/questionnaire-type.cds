@@ -21,7 +21,7 @@ type ResponseOption         : String enum {
     ![NA]             = 'N/A';
 }
 
-type deaprtmentStatus {
+type departmentStatus {
     departmentId : QuestionnaireId;
     status       : String(100);
 }

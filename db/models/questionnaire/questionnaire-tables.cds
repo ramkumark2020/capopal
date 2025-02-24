@@ -90,7 +90,7 @@ entity QuestionnaireAnswers : cuid, managed {
     inputValue           : String(255);
     textAreaValue        : String(1000);
     booleanValue         : Boolean;
-    isSumbit             : Boolean;
+    isSubmit             : Boolean;
     isSubmitAll          : Boolean;
     responseOptionValue  : db.ResponseOption;
     multiSelectValues    : Composition[1, * ] of QuestionnaireMultiSelectField
@@ -161,7 +161,7 @@ entity QuestionnaireHeader {
         lastUpdated         : DateTime;
         vendorName          : db.VendorName;
         questionnaireType   : db.QuestionnaireTemplateName;
-        departments         : array of db.deaprtmentStatus;
+        departments         : array of db.departmentStatus;
         isSubmitAllVisible  : Boolean default true;
 }
 

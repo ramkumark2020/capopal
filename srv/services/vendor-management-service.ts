@@ -27,7 +27,9 @@ import {
 } from "../literals/enums";
 import { UserManagementHelperService } from "./user-management-service";
 import { randomUUID } from "crypto";
-import { QuestionnaireResult } from "#cds-models/opal/esourcing";
+import { BTPIASUser, QuestionnaireResult } from "#cds-models/opal/esourcing";
+import { MyError } from "../types/common-types";
+import { logger } from "@azure/identity";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -177,8 +179,7 @@ export class VendorService {
      */
     public async inviteToQuestionnaire(emails: string[], templateId: string, vendorId: string, comments: string): Promise<void> {
         // Fetch tempplate name
-        const db = await cds.connect.to("db");
-        const { QuestionnaireTemplates, VendorQuestionnaire, QuestionnaireResults, BTPIASUsers } = db.entities("opal.esourcing");
+        const { QuestionnaireTemplates, BTPIASUsers } = cds.entities("opal.esourcing");
         const template = await SELECT.one.from(QuestionnaireTemplates).where({ ID: templateId });
         if (!template) {
             throw new Error("Template not found");
@@ -197,34 +198,12 @@ export class VendorService {
             throw new Error("User not found");
         }
 
-        const sourcingManagers = await SELECT.from(BTPIASUsers).where({ parentId: vendorId });
+        const sourcingManagers = await this.getSourcingManagersByVendor(vendorId);
+        // Validate if the same template is already in Prequlified status for the same vendor
+        await this.validateQuestionnaireTemplate(vendorId, templateId);
 
-        //  Also check if the same template is already in Prequlified status for the same vendor
-        const vendorQuestionnaires: VendorQuestionnaire[] = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendorId });
-        if (vendorQuestionnaires && vendorQuestionnaires.length > 0) {
-            for (const questionnaire of vendorQuestionnaires) {
-                const questionnaireStatus: string = questionnaire.status ? questionnaire.status : "None";
-                if (
-                    questionnaire.templateId === templateId &&
-                    this.getPrequalificationStatusPriority(questionnaireStatus) >=
-                        this.getPrequalificationStatusPriority(PrequalificationStatus.Expiring)
-                ) {
-                    throw new Error(await I18n.getTextfromi18n("ERR_PRE_QUES_ALREADY_EXIST"));
-                }
-            }
-        }
-        const vendorQuestionnaireId = randomUUID();
-
-        //If not already exist create entry in VendorQuestionnaire and also in QuestionnaireResults
-        await INSERT.into(VendorQuestionnaire).entries({
-            ID: vendorQuestionnaireId,
-            vendor_ID: vendorId,
-            templateId: templateId,
-            templateName: template.templateName,
-            status: PrequalificationStatus.Invited
-        });
-
-        await INSERT.into(QuestionnaireResults).entries({ vendorQuestionnaire_ID: vendorQuestionnaireId, templateId: templateId });
+        // Create entries for the questionnaire
+        await this.createEntriesForQuestionnaire(vendorId, templateId, template.templateName);
 
         let assitanceMessage = "";
         if (sourcingManagers.length > 0) {
@@ -286,12 +265,19 @@ export class VendorService {
             throw new Error("Vendor not found for selected questionnaire");
         }
         const departmentStatus = await SELECT.from(QuestionnaireDepartmentStatus).where({ questionnaireResults_ID: resultsId });
-        const departmentStatuses = departmentStatus.map((deptStatus: QuestionnaireDepartmentStatu) => {
+        const departmentStatuses: QuestionnaireDepartmentStatu[] = departmentStatus.map((deptStatus: QuestionnaireDepartmentStatu) => {
             return {
                 departmentId: deptStatus.departmentId,
-                status: deptStatus.status
+                status: deptStatus.status,
+                modifiedAt: deptStatus.modifiedAt
             };
         });
+
+        // find latest modifiedAt from departmentStatuses
+        departmentStatuses.sort((a: QuestionnaireDepartmentStatu, b: QuestionnaireDepartmentStatu) => {
+            return new Date(b.modifiedAt ?? 0).getTime() - new Date(a.modifiedAt ?? 0).getTime();
+        });
+
         const questionnaireHeader: QuestionnaireHeader = {
             resultsId: resultsId,
             questionnaireStatus: vendorQuestionniare.status,
@@ -304,13 +290,26 @@ export class VendorService {
         return questionnaireHeader;
     }
 
-    public async beforeQuestionnaireResultsCreate(req: Request) {
+    /**
+     * Deletes all previous questionnaire answers for a department before creating new answers.
+     *
+     * @param {Request} req - The request object containing the questionnaire answers.
+     */
+    public async onBeforeQuestionnaireResultsCreate(req: Request) {
         const { data } = req;
         const db = await cds.connect.to("db");
         const { QuestionnaireAnswers } = db.entities("opal.esourcing");
-        // Find all the department Ids from the data
-        const uniqueDepartmentIds = [...new Set(data.map((item: QuestionnaireAnswer) => item.departmentId))];
-        //Delete all previous records of the same department id records. So it will insert new records
+
+        // Get unique department IDs from the data
+
+        const uniqueDepartmentIds = [
+            ...new Set(
+                data
+                    .filter((item: QuestionnaireAnswer) => item.isSubmit !== null || item.isSubmitAll === true)
+                    .map((item: QuestionnaireAnswer) => item.departmentId)
+            )
+        ];
+        // Delete all previous records of the same department id records. So it will insert new records
         for (const departmentId of uniqueDepartmentIds) {
             await DELETE.from(QuestionnaireAnswers).where({ departmentId: departmentId });
         }
@@ -328,36 +327,81 @@ export class VendorService {
         const { data } = req;
 
         const db = await cds.connect.to("db");
-        const { QuestionnaireResults, QuestionnaireDepartmentStatus } = db.entities("opal.esourcing");
-        //Find all the department Ids from the data
-        const uniqueDepartmentIds = [...new Set(data.map((item: QuestionnaireAnswer) => item.departmentId))];
+        const { QuestionnaireResults, QuestionnaireDepartmentStatus, VendorQuestionnaire } = db.entities("opal.esourcing");
 
-        if ((data.length > 0 && data[0].isSubmitAll === true) || data[0].isSumbit === true) {
-            if (data[0].isSubmitAll === true) {
-                //Update the isSubmittedAlready flag to true
-                await UPDATE(QuestionnaireResults).byKey(data[0].questionnaireResults_ID).set({ isSubmittedAlready: true });
-            }
+        //Get Vendor Questionnaire from Questionnaire Results
+        try {
+            const questionnaireResults: QuestionnaireResult = await SELECT.one
+                .from(QuestionnaireResults)
+                .where({ ID: data[0].questionnaireResults_ID });
 
-            // Update department status to Pending Approval
-            await Promise.all(
-                uniqueDepartmentIds.map(async (departmentId) => {
+            //Get Vendor Questionnaire from Questionnaire Results
+            const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
+                .from(VendorQuestionnaire)
+                .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
+            //Find all the department Ids from the data
+            const uniqueDepartmentIds = [
+                ...new Set(
+                    data
+                        .filter((item: QuestionnaireAnswer) => item.isSubmit !== null || item.isSubmitAll === true)
+                        .map((item: QuestionnaireAnswer) => item.departmentId)
+                )
+            ];
+
+            // Find the value if item.isSubmit
+
+            if (data.length > 0 && data[0].isSubmitAll === true) {
+                if (data[0].isSubmitAll === true) {
+                    //Update the isSubmittedAlready flag to true
+                    await UPDATE(QuestionnaireResults).byKey(data[0].questionnaireResults_ID).set({ isSubmittedAlready: true });
+
+                    // Update the status of the vendor questionnaire
+                    await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.PendingApproval });
+                }
+
+                // Update department status to Pending Approval
+                await Promise.all(
+                    uniqueDepartmentIds.map(async (departmentId) => {
+                        const departmentStatusData: QuestionnaireDepartmentStatu = {
+                            departmentId: departmentId as string,
+                            status: PrequalificationStatus.PendingApproval,
+                            questionnaireResults_ID: data[0].questionnaireResults_ID
+                        };
+                        await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
+                    })
+                );
+            } else {
+                // Get all the records with isSubmit is not null from data
+                const toUpdateDeptRecords = data.filter((item: QuestionnaireAnswer) => item.isSubmit !== null);
+
+                if (toUpdateDeptRecords.length > 0) {
+                    // Assuming UI will send only one department data at a time
+                    // Update department status
+                    const status = toUpdateDeptRecords[0].isSubmit === true ? PrequalificationStatus.PendingApproval : PrequalificationStatus.Draft;
                     const departmentStatusData: QuestionnaireDepartmentStatu = {
-                        departmentId: departmentId as string,
-                        status: PrequalificationStatus.PendingApproval,
+                        departmentId: data[0].departmentId as string,
+                        status: status,
                         questionnaireResults_ID: data[0].questionnaireResults_ID
                     };
                     await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
-                })
-            );
-        } else if (data.length > 0 && data[0].isSubmitAll === false) {
-            // Assuming UI will send only one department data at a time
-            // Update department status
-            const departmentStatusData: QuestionnaireDepartmentStatu = {
-                departmentId: data[0].departmentId as string,
-                status: PrequalificationStatus.Draft,
+                }
+            }
+            // Get all the department status and find status based on status priority
+            const departmentStatus: QuestionnaireDepartmentStatu[] = await SELECT.from(QuestionnaireDepartmentStatus).where({
                 questionnaireResults_ID: data[0].questionnaireResults_ID
-            };
-            await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
+            });
+
+            const lowestPriority = departmentStatus.reduce((min, department) => {
+                const currentPriority = this.getPrequalificationStatusPriority(department.status);
+                const minPriority = this.getPrequalificationStatusPriority(min.status);
+                return currentPriority < minPriority ? department : min;
+            }, departmentStatus[0]);
+
+            await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: lowestPriority.status });
+        } catch (error) {
+            const err = error as MyError;
+            logger.error(err.response.data.detail);
+            throw new Error("Error while fetching Vendor Questionnaire");
         }
     }
 
@@ -373,12 +417,27 @@ export class VendorService {
      * @returns The updated vendor object.
      */
     private async appendStatuses(vendor: VendorOverview) {
+        const prequalificationStatus = await this.determinePrequalificationStatus(vendor);
+        vendor.preQualificationStatus = prequalificationStatus ?? PrequalificationStatus.NotInvited; // Provide a default value in case of null or undefined
         const status = await this.determineCertificateStatus(vendor);
         vendor.certificateStatus = status ?? ""; // Provide a default value in case of null or undefined
         const contractStatus = await this.determineContractStatus(vendor);
         const contractStatusText = contractStatus && (await SELECT.one(ContractStatusVH).where({ code: contractStatus }));
         vendor.contractStatus = contractStatusText?.description ?? "";
         return vendor;
+    }
+    private async determinePrequalificationStatus(vendor: VendorOverview) {
+        const vendorQuestionnaires = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendor.ID });
+        if (vendorQuestionnaires.length > 0) {
+            const lowestStatus = vendorQuestionnaires.reduce((min, questionnaire) => {
+                const currentPriority = this.getPrequalificationStatusPriority(questionnaire.status);
+                const minPriority = this.getPrequalificationStatusPriority(min.status);
+                return currentPriority < minPriority ? questionnaire : min;
+            }, vendorQuestionnaires[0]);
+            return lowestStatus.status;
+        } else {
+            return PrequalificationStatus.NotInvited; // or some default value
+        }
     }
     /**
      * Determines the contract status based on the vendor's contract.
@@ -444,5 +503,64 @@ export class VendorService {
      */
     private getPrequalificationStatusPriority(status: string | undefined | null): number {
         return PrequalificationStatusPriorities[status as keyof typeof PrequalificationStatusPriorities] ?? PrequalificationStatusPriorities.None;
+    }
+
+    private async getSourcingManagersByVendor(vendorId: string): Promise<BTPIASUser[]> {
+        const { BTPIASUsers } = cds.entities("opal.esourcing");
+        const sourcingManagers: BTPIASUser[] = await SELECT.from(BTPIASUsers).where({ parentId: vendorId });
+        return sourcingManagers;
+    }
+    private async validateQuestionnaireTemplate(vendorId: string, templateId: string) {
+        //  Also check if the same template is already in Prequlified status for the same vendor
+        const vendorQuestionnaires: VendorQuestionnaire[] = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendorId });
+        if (vendorQuestionnaires && vendorQuestionnaires.length > 0) {
+            for (const questionnaire of vendorQuestionnaires) {
+                const questionnaireStatus: string = questionnaire.status ? questionnaire.status : "None";
+                if (
+                    questionnaire.templateId === templateId &&
+                    this.getPrequalificationStatusPriority(questionnaireStatus) <=
+                        this.getPrequalificationStatusPriority(PrequalificationStatus.Expiring)
+                ) {
+                    throw new Error(await I18n.getTextfromi18n("ERR_PRE_QUES_ALREADY_EXIST"));
+                }
+            }
+        }
+    }
+    private async createEntriesForQuestionnaire(vendorId: string, templateId: string, templateName: string) {
+        const { VendorQuestionnaire, QuestionnaireResults, QuestionnaireSections, QuestionnaireQuestions, QuestionnaireAnswers } =
+            cds.entities("opal.esourcing");
+
+        const vendorQuestionnaireId = randomUUID();
+
+        //If not already exist create entry in VendorQuestionnaire and also in QuestionnaireResults
+        await INSERT.into(VendorQuestionnaire).entries({
+            ID: vendorQuestionnaireId,
+            vendor_ID: vendorId,
+            templateId: templateId,
+            templateName: templateName,
+            status: PrequalificationStatus.Invited
+        });
+
+        const resultsId = randomUUID();
+        await INSERT.into(QuestionnaireResults).entries({ ID: resultsId, vendorQuestionnaire_ID: vendorQuestionnaireId, templateId: templateId });
+
+        const questionnaireAnswers: QuestionnaireAnswer[] = [];
+        //Get Questionnaire Sections
+        const sections = await SELECT.from(QuestionnaireSections).where({ template_ID: templateId });
+
+        for (const section of sections) {
+            // Create Questionnaire Answers for all the questions
+            const questions = await SELECT.from(QuestionnaireQuestions).where({ template_ID: templateId, sectionId: section.sectionId });
+            for (const question of questions) {
+                const answer: QuestionnaireAnswer = {
+                    ID: randomUUID(),
+                    departmentId: section.departmentId,
+                    questionId: question.questionId,
+                    questionnaireResults_ID: resultsId
+                };
+                questionnaireAnswers.push(answer);
+            }
+        }
+        await INSERT.into(QuestionnaireAnswers).entries(questionnaireAnswers);
     }
 }
