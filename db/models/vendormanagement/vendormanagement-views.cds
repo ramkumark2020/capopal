@@ -40,20 +40,40 @@ view VendorCertficatesStatus as
 
 
 view VendorOverview as
-    select from db.Vendors as v {
-        *,
-        'Prequalificataion' as questionnaireType : String,
-        'Expiring'          as contractStatus    : String,
-        'Active'            as certificateStatus : String,
-        'Draft'             as departmentStatus  : String,
-        ''                  as departmentName    : String,
-        null                as qaExpirationDate  : Date,
-        null                as qaEffectiveDate   : Date,
-        strategicSourcingManagers                : Composition[1, * ] of db.UsersList on strategicSourcingManagers.vendor.ID = ID
-                                                   and                                   strategicSourcingManagers.type      = 'Sourcing Manager',
-        users                                    : Composition[1, * ] of db.UsersList on users.vendor.ID = ID
-                                                   and                                   users.type      = 'Vendor Users'
+    select from db.Vendors as v
+    left outer join db.VendorQuestionnaire as vq
+        on v.ID = vq.vendor.ID
+    left outer join db.QuestionnaireResults as qr
+        on vq.ID = qr.vendorQuestionnaire.ID
+    left outer join db.QuestionnaireDepartmentStatus as qds
+        on qr.ID = qds.questionnaireResults.ID
+    left outer join db.QuestionnaireDepartments as qd
+        on qds.departmentId = qd.departmentId
+    {
+        key v.ID,
+        key qd.departmentId,
+            qds.status        as departmentStatus  : String,
+            vq.templateId,
+            vq.status,
+            vq.questionnaireResults,
+            *,
+            vq.templateName,
+            qd.departmentName as departmentName    : String,
+            'Expiring'        as contractStatus    : String,
+            'Active'          as certificateStatus : String,
+            vq.effectiveDate,
+            vq.expirationDate,
+            strategicSourcingManagers              : Composition[1, * ] of db.UsersList on strategicSourcingManagers.vendor.ID = ID
+                                                     and                                   strategicSourcingManagers.type      = 'Sourcing Manager',
+            users                                  : Composition[1, * ] of db.UsersList on users.vendor.ID = ID
+                                                     and                                   users.type      = 'Vendor Users'
     }
+    excluding {
+        createdAt,
+        createdBy,
+        modifiedAt,
+        modifiedBy
+    };
 
 view SourcingManagers as
     select from db.BTPIASUsers as u {

@@ -161,7 +161,7 @@ entity QuestionnaireHeader {
         lastUpdated         : DateTime;
         vendorName          : db.VendorName;
         questionnaireType   : db.QuestionnaireTemplateName;
-        departments         : array of db.deaprtmentStatus;
+        departments         : array of db.departmentStatus;
         isSubmitAllVisible  : Boolean default true;
 }
 

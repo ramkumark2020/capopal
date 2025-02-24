@@ -440,12 +440,27 @@ export class VendorService {
      * @returns The updated vendor object.
      */
     private async appendStatuses(vendor: VendorOverview) {
+        const prequalificationStatus = await this.determinePrequalificationStatus(vendor);
+        vendor.preQualificationStatus = prequalificationStatus ?? PrequalificationStatus.NotInvited; // Provide a default value in case of null or undefined
         const status = await this.determineCertificateStatus(vendor);
         vendor.certificateStatus = status ?? ""; // Provide a default value in case of null or undefined
         const contractStatus = await this.determineContractStatus(vendor);
         const contractStatusText = contractStatus && (await SELECT.one(ContractStatusVH).where({ code: contractStatus }));
         vendor.contractStatus = contractStatusText?.description ?? "";
         return vendor;
+    }
+    private async determinePrequalificationStatus(vendor: VendorOverview) {
+        const vendorQuestionnaires = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendor.ID });
+        if (vendorQuestionnaires.length > 0) {
+            const lowestStatus = vendorQuestionnaires.reduce((min, questionnaire) => {
+                const currentPriority = this.getPrequalificationStatusPriority(questionnaire.status);
+                const minPriority = this.getPrequalificationStatusPriority(min.status);
+                return currentPriority < minPriority ? questionnaire : min;
+            }, vendorQuestionnaires[0]);
+            return lowestStatus.status;
+        } else {
+            return PrequalificationStatus.NotInvited; // or some default value
+        }
     }
     /**
      * Determines the contract status based on the vendor's contract.

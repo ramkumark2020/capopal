@@ -4,6 +4,7 @@ using {sap_gateway as external} from './external/sap-gateway.csn';
 @(requires: ['authenticated-user'])
 @(path: 'vendor-management')
 service VendorManagementService {
+  @cds.redirection.target
   entity Vendors                       as
     projection on db.Vendors {
       *,
@@ -135,7 +136,8 @@ service VendorManagementService {
   entity QuestionnaireView             as
     projection on db.QuestionnaireView {
       *,
-      certificate : redirected to db.VendorCertficatesStatus
+      attachment  : Association to one db.Attachments on attachment.parentId = answerId,
+      certificate : Composition[1, 1] of db.Certificates on certificate.parentId.ID = answerId
     };
 
   entity QuestionnaireFieldVH          as

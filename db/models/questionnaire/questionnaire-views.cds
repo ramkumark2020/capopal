@@ -43,15 +43,14 @@ view QuestionnaireView as
             ques.visibleOnQuestion,
             ques.isVisible,
             ques.referenceDocument,
-            ans.ID,
+            ans.ID               as answerId               : UUID,
             ans.comments,
             ans.inputValue,
             ans.textAreaValue,
             ans.booleanValue,
             ans.responseOptionValue,
-            ans.multiSelectValues,
-            ans.attachment,
-            ans.certificate
+            ans.multiSelectValues
+
     }
     group by
         res.ID,
