@@ -48,8 +48,8 @@ view QuestionnaireView as
             ans.inputValue,
             ans.textAreaValue,
             ans.booleanValue,
-            ans.responseOptionValue,
-            ans.multiSelectValues
+            ans.responseOptionValue
+
 
     }
     group by

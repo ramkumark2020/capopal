@@ -136,8 +136,9 @@ service VendorManagementService {
   entity QuestionnaireView             as
     projection on db.QuestionnaireView {
       *,
-      attachment  : Association to one db.Attachments on attachment.parentId = answerId,
-      certificate : Composition[1, 1] of db.Certificates on certificate.parentId.ID = answerId
+      attachment        : Association to one db.Attachments on attachment.parentId = answerId,
+      certificate       : Composition[1, 1] of db.Certificates on certificate.parentId.ID = answerId,
+      multiSelectValues : Composition[1, * ] of db.QuestionnaireMultiSelectField on multiSelectValues.parent.ID = answerId
     };
 
   entity QuestionnaireFieldVH          as
