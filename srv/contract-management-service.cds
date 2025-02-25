@@ -20,12 +20,32 @@ service ContractManagementService {
         grant: ['*'],
         to   : ['ContractSubmitter']
       }])
-      action submit()  returns String;
+      action submit()                                                                    returns String;
+      @(restrict: [{
+        grant: ['*'],
+        to   : ['ContractSubmitter']
+      }])
+      action withdraw()                                                                  returns String;
+      @(restrict: [{
+        grant: ['*'],
+        to   : ['ContractSubmitter']
+      }])
+      action execute()                                                                   returns String;
+      @(restrict: [{
+        grant: ['*'],
+        to   : ['ContractSubmitter']
+      }])
+      action close()                                                                     returns String;
       @(restrict: [{
         grant: ['*'],
         to   : ['ContractApprover']
       }])
-      action approve() returns String;
+      action sourcingManagerApproval(isApproved : Boolean, comment : db.ContractComment) returns String;
+      @(restrict: [{
+        grant: ['*'],
+        to   : ['LegalApprover']
+      }])
+      action legalTeamApproval(isApproved : Boolean, comment : db.ContractComment)       returns String;
     };
 
   @cds.redirection.target

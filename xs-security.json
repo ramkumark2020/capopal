@@ -23,8 +23,8 @@
             "description": "Scope to grant access to esourcing for the contract submissions"
         },
         {
-            "name": "$XSAPPNAME.ContractSubmitter",
-            "description": "Scope to grant access to esourcing for the contract submissions"
+            "name": "$XSAPPNAME.LegalApprover",
+            "description": "Scope to grant access to esourcing for the legal review approval"
         },
         {
             "name": "$XSAPPNAME.ContractApprover",
@@ -67,6 +67,11 @@
             "name": "ContractApprover",
             "description": "Role template for Contract Approver",
             "scope-references": ["$XSAPPNAME.ContractApprover"]
+        },
+        {
+            "name": "LegalApprover",
+            "description": "Role template for Legal Team Approvals",
+            "scope-references": ["$XSAPPNAME.LegalApprover"]
         }
     ],
     "oauth2-configuration": {

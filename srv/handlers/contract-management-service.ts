@@ -1,14 +1,17 @@
 import { Contract } from "#cds-models/ContractManagementService";
+import { ContractStatus } from "#cds-models/opal/esourcing";
 import cds, { Request } from "@sap/cds";
 import { container } from "tsyringe";
 import { GenericErrorHandler } from "../exceptions/generic-error-handler";
 import { IASUSERGROUPS } from "../literals/constants";
 import { AttachmentService } from "../services/attachment-service";
 import { ContractService } from "../services/contract-management-service";
+import { UserManagementHelperService } from "../services/user-management-service";
 
 export class ContractManagementService extends cds.ApplicationService {
     attachmentService: AttachmentService = container.resolve(AttachmentService);
     contractService: ContractService = container.resolve(ContractService);
+    userManagement: UserManagementHelperService = container.resolve(UserManagementHelperService);
 
     init() {
         this.on("READ", "SitesVH", async (req: Request) => {
@@ -25,7 +28,13 @@ export class ContractManagementService extends cds.ApplicationService {
         });
 
         this.after("CREATE", "Contracts", async (data, req) => {
-            this.contractService.createInitialChangeLog(data?.ID, req.user.id);
+            const loggedInUserID = (await this.userManagement.getHanaUserByEmail(req.user.id))?.ID;
+            await this.contractService.createChangeLog(data?.ID, loggedInUserID, null, ContractStatus.Draft, "Contract Created", null);
+        });
+
+        this.after("UPDATE", "Contracts", async (data, req) => {
+            const loggedInUserID = (await this.userManagement.getHanaUserByEmail(req.user.id))?.ID;
+            await this.contractService.createChangeLog(data?.ID, loggedInUserID, null, null, "Contract Details Updated", null);
         });
 
         this.on("READ", "AssignedToTeamVH", async () => {
@@ -39,6 +48,46 @@ export class ContractManagementService extends cds.ApplicationService {
         this.on("submit", async (req: Request) => {
             try {
                 return await this.contractService.submitContract(req.params?.[0] as string, req.user.id);
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
+
+        this.on("withdraw", async (req: Request) => {
+            try {
+                return await this.contractService.withdrawContract(req.params?.[0] as string, req.user.id);
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
+
+        this.on("close", async (req: Request) => {
+            try {
+                return await this.contractService.closeContract(req.params?.[0] as string, req.user.id);
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
+
+        this.on("execute", async (req: Request) => {
+            try {
+                return await this.contractService.executeContract(req.params?.[0] as string, req.user.id);
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
+
+        this.on("sourcingManagerApproval", async (req: Request) => {
+            try {
+                return await this.contractService.managerApproval(req.params?.[0] as string, req.user.id, req.data.isApproved, req.data.comment);
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
+
+        this.on("legalTeamApproval", async (req: Request) => {
+            try {
+                return await this.contractService.legalTeamApproval(req.params?.[0] as string, req.user.id, req.data.isApproved, req.data.comment);
             } catch (error) {
                 GenericErrorHandler.handleError(error);
             }
