@@ -16,13 +16,16 @@ export class ContractManagementService extends cds.ApplicationService {
             return await SAPGatewayService.run(req.query);
         });
 
+        // this.before("DELETE", "Contracts", async () => {
+        //     //TODO delete associations such as attachments
+        // });
+
         this.after("READ", "Contracts", async (data: Array<Contract>) => {
-            if (data?.length === 1) {
-                //Assuming read by key is called
-                data[0].businessUnitKeys = data[0].businessUnits?.map((b) => b.code as string)?.join(",") ?? "";
-                data[0].regionsKeys = data[0].regions?.map((r) => r.code as string)?.join(",") ?? "";
-                data[0].sitesKeys = data[0].sites?.map((s) => s.code as string)?.join(",") ?? "";
-            }
+            this.contractService.enrichContractData(data?.[0]);
+        });
+
+        this.after("CREATE", "Contracts", async (data, req) => {
+            this.contractService.createInitialChangeLog(data?.ID, req.user.id);
         });
 
         this.on("READ", "AssignedToTeamVH", async () => {
@@ -40,6 +43,7 @@ export class ContractManagementService extends cds.ApplicationService {
                 GenericErrorHandler.handleError(error);
             }
         });
+
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         this.on("READ", "Attachments", async (req: Request, next: any) => {
             return await this.attachmentService.handleAttachmentRead(req, next);

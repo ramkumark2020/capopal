@@ -1,4 +1,5 @@
 import { BTPIASUsersGroup, IASUser } from "#cds-models/opal/esourcing";
+import { Users } from "#cds-models/VendorManagementService";
 import cds from "@sap/cds";
 import { randomUUID } from "crypto";
 import { autoInjectable } from "tsyringe";
@@ -8,7 +9,6 @@ import { IdentityAuthentication } from "../integrations/ias-service";
 import { OPALCONSTANTS } from "../literals/constants";
 import { ExternalVendorUserRole } from "../literals/enums";
 import { IASGroupUsers, MyError } from "../types/common-types";
-import { Users } from "#cds-models/VendorManagementService";
 
 @autoInjectable()
 export class UserManagementHelperService {
@@ -155,7 +155,7 @@ export class UserManagementHelperService {
      */
     public async getHanaUserByEmail(email: string) {
         const db = await cds.connect.to("db");
-        const { Users } = db.entities("opal.esourcing");
-        return await SELECT.one.from(Users).where({ email: email });
+        const { BTPIASUsers } = db.entities("opal.esourcing");
+        return await cds.run(SELECT.one.from(BTPIASUsers).where({ email: email }));
     }
 }
