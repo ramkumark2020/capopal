@@ -138,3 +138,15 @@ type CertificationType         : String enum {
     ![CERT06]          = 'Workers Compensation Insurance';
     ![CERT07]          = 'Labour Hire Licence';
 }
+
+@asset.range
+type ContractChangeLogAction   : String enum {
+    ![CREATED]         = 'Created';
+    ![ACCEPTED]        = 'Approved';
+    ![REJECTED]        = 'Rejected';
+}
+
+type ContractApprovers {
+    code        : String;
+    description : String;
+}
