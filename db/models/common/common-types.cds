@@ -2,6 +2,7 @@ namespace opal.esourcing;
 
 type VendorID                  : String(10);
 type VendorName                : String(100);
+type ContractComment           : String(1000);
 
 type UserName {
     givenName  : String;
@@ -117,6 +118,8 @@ type ContractStatus            : String(20) enum {
     Draft              = 'DRAFT';
     PendingApproval    = 'PENDINGAPPROVAL';
     Aproved            = 'APPROVED';
+    Rejected           = 'REJECTED';
+    LegalReview        = 'LEGALREVIEW';
     Executed           = 'EXECUTED';
     Closed             = 'CLOSED';
 }
@@ -137,13 +140,6 @@ type CertificationType         : String enum {
     ![CERT05]          = 'Professional Indemnity Insurance';
     ![CERT06]          = 'Workers Compensation Insurance';
     ![CERT07]          = 'Labour Hire Licence';
-}
-
-@asset.range
-type ContractChangeLogAction   : String enum {
-    ![CREATED]         = 'Created';
-    ![ACCEPTED]        = 'Approved';
-    ![REJECTED]        = 'Rejected';
 }
 
 type ContractApprovers {
