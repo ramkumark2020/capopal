@@ -153,7 +153,13 @@ service VendorManagementService {
   entity QuestionnaireHeader           as projection on db.QuestionnaireHeader;
   entity QuestionnaireScores           as projection on db.QuestionnaireScores;
   entity ScoringTemplate               as projection on db.ScoringTemplate;
-  entity QuestionnaireDepartmentScores as projection on db.QuestionnaireDepartmentScores;
+
+  entity QuestionnaireDepartmentScores as
+    projection on db.QuestionnaireDepartmentScores {
+      *,
+      departmentName.departmentName as departmentName
+    };
+
   action updateStatusesAndSendNotification();
   action fetchIASUsers();
   action toggleUserStatus(activate : Boolean, email : String);
