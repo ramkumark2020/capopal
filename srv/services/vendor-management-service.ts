@@ -298,22 +298,37 @@ export class VendorService {
      */
     public async onBeforeQuestionnaireResultsCreate(req: Request) {
         const { data } = req;
-        const db = await cds.connect.to("db");
-        const { QuestionnaireAnswers } = db.entities("opal.esourcing");
+        const { QuestionnaireAnswers, Certificates } = cds.entities("opal.esourcing");
 
-        // Get unique department IDs from the data
+        // Check if data is an object, if yes look for certificate property is not null
+        if (Array.isArray(data)) {
+            // Get unique department IDs from the data
+            const dataArray = data as QuestionnaireAnswer[];
+            const uniqueDepartmentIds = [
+                ...new Set(
+                    dataArray
+                        .filter((item: QuestionnaireAnswer) => item.isSubmit !== null || item.isSubmitAll === true)
+                        .map((item: QuestionnaireAnswer) => item.departmentId)
+                )
+            ];
+            // Delete all previous records of the same department id records. So it will insert new records
+            for (const departmentId of uniqueDepartmentIds) {
+                await DELETE.from(QuestionnaireAnswers).where({ departmentId: departmentId });
+            }
+            //Lopp through the data and delete the certificate if it is not null
+            for (const item of dataArray) {
+                if (item.certificate !== null) {
+                    await DELETE.from(Certificates).where({ ID: item.certificate?.ID });
+                }
+            }
+        } else {
+            //Delete only yhe questionnaire answers for the department
+            await DELETE.from(QuestionnaireAnswers).where({ ID: data.ID });
 
-        const dataArray = Array.isArray(data) ? data : [data];
-        const uniqueDepartmentIds = [
-            ...new Set(
-                dataArray
-                    .filter((item: QuestionnaireAnswer) => item.isSubmit !== null || item.isSubmitAll === true)
-                    .map((item: QuestionnaireAnswer) => item.departmentId)
-            )
-        ];
-        // Delete all previous records of the same department id records. So it will insert new records
-        for (const departmentId of uniqueDepartmentIds) {
-            await DELETE.from(QuestionnaireAnswers).where({ departmentId: departmentId });
+            //Check if data contains certificate property and if yes delete the certificate entry as well
+            if (data.certificate !== null) {
+                await DELETE.from(Certificates).where({ ID: data.certificate.ID });
+            }
         }
     }
 

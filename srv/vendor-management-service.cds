@@ -148,6 +148,12 @@ service VendorManagementService {
     order by
       displayOrder asc;
 
+  entity Certificates                  as
+    projection on db.Certificates {
+      *,
+      attachment : Association to one db.Attachments on attachment.parentId = ID
+    };
+
   entity QuestionnaireResults          as projection on db.QuestionnaireResults;
   entity QuestionnaireDepartmentStatus as projection on db.QuestionnaireDepartmentStatus;
   entity QuestionnaireHeader           as projection on db.QuestionnaireHeader;
