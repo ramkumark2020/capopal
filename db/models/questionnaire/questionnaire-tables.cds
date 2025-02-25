@@ -108,7 +108,7 @@ entity QuestionnaireDepartmentScores : cuid, managed {
     departmentName       : Association to one db.QuestionnaireDepartments
                                on departmentName.departmentId = departmentId;
 
-    scoringValues        : Association to many QuestionnaireScores
+    scoringValues        : Composition[1, * ] of QuestionnaireScores
                                on scoringValues.department = $self;
     comments             : String(1000);
 
@@ -160,6 +160,7 @@ entity QuestionnaireHeader {
         questionnaireStatus : db.PrequalificationStatus;
         lastUpdated         : DateTime;
         vendorName          : db.VendorName;
+        vendorId            : UUID;
         questionnaireType   : db.QuestionnaireTemplateName;
         departments         : array of db.departmentStatus;
         isSubmitAllVisible  : Boolean default true;

@@ -282,6 +282,7 @@ export class VendorService {
             resultsId: resultsId,
             questionnaireStatus: vendorQuestionniare.status,
             vendorName: vendor.name,
+            vendorId: vendor.ID,
             questionnaireType: vendorQuestionniare.templateName,
             lastUpdated: departmentStatuses.length > 0 ? departmentStatuses[0].modifiedAt : null,
             isSubmitAllVisible: result.isSubmittedAlready,
@@ -302,9 +303,10 @@ export class VendorService {
 
         // Get unique department IDs from the data
 
+        const dataArray = Array.isArray(data) ? data : [data];
         const uniqueDepartmentIds = [
             ...new Set(
-                data
+                dataArray
                     .filter((item: QuestionnaireAnswer) => item.isSubmit !== null || item.isSubmitAll === true)
                     .map((item: QuestionnaireAnswer) => item.departmentId)
             )
