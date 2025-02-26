@@ -45,6 +45,16 @@ export class ContractManagementService extends cds.ApplicationService {
             ];
         });
 
+        this.on("getActionPermissions", async (req: Request) => {
+            try {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const user = req.user as any;
+                return await this.contractService.getContractPermissions(req.data?.contractId, user?.tokenInfo);
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
+
         this.on("submit", async (req: Request) => {
             try {
                 return await this.contractService.submitContract(req.params?.[0] as string, req.user.id);

@@ -9,6 +9,8 @@ using {sap_gateway as external} from './external/sap-gateway.csn';
 @(path: 'contract-management')
 service ContractManagementService {
 
+  function getActionPermissions(contractId : String) returns db.ContractPermissions;
+
   //************************************/
   //          Manageable Entities      */
   //************************************/
