@@ -73,7 +73,7 @@ export class ContractService {
         if (contract.status_code !== ContractStatus.Aproved && contract.status_code !== ContractStatus.Executed)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
-        const status = ContractStatus.Draft;
+        const status = ContractStatus.Closed;
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Closed", null);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
