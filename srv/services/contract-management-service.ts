@@ -183,7 +183,10 @@ export class ContractService {
             rejectAllowed: approveAllowed,
             withdrawAllowed: contract.status_code === ContractStatus.PendingApproval,
             closeAllowed: contract.status_code === ContractStatus.Aproved || contract.status_code === ContractStatus.Executed,
-            executionAllowed: contract.status_code === ContractStatus.Aproved
+            executionAllowed: contract.status_code === ContractStatus.Aproved,
+            copyAllowed: contract.status_code !== ContractStatus.Draft,
+            renewAllowed: false,
+            extendAllowed: false
         };
     }
 
