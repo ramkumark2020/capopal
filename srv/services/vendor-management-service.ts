@@ -168,6 +168,21 @@ export class VendorService {
     }
 
     /**
+     * Updates the status for a single vendor or an array of vendors.
+     * @param results The vendor or array of vendors to update.
+     * @returns The vendor(s) with updated statuses.
+     */
+    public async addVendorsStatuses(results: VendorOverview) {
+        // Check if results is an array (multiple vendors) or a single object (one vendor)
+        if (!Array.isArray(results)) {
+            const prequalificationStatus = await this.determinePrequalificationStatus(results);
+            results.preQualificationStatus = prequalificationStatus ?? PrequalificationStatus.NotInvited; // Provide a default value in case of null or undefined
+            return results;
+        }
+        return results;
+    }
+
+    /**
      * Invites a list of email recipients to complete a questionnaire.
      *
      * @param {string[]} emails - An array of email addresses to invite.
@@ -443,6 +458,11 @@ export class VendorService {
         vendor.contractStatus = contractStatusText?.description ?? "";
         return vendor;
     }
+    /**
+     * Determines the prequalification status based on the vendor's questionnaires.
+     * @param vendor The vendor whose questionnaires are to be checked.
+     * @returns The status of the questionnaires.
+     */
     private async determinePrequalificationStatus(vendor: VendorOverview) {
         const vendorQuestionnaires = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendor.ID });
         if (vendorQuestionnaires.length > 0) {
@@ -521,7 +541,12 @@ export class VendorService {
     private getPrequalificationStatusPriority(status: string | undefined | null): number {
         return PrequalificationStatusPriorities[status as keyof typeof PrequalificationStatusPriorities] ?? PrequalificationStatusPriorities.None;
     }
-
+    /**
+     *
+     * @param vendorId
+     * Get Sourcing Managers by Vendor
+     * @returns
+     */
     private async getSourcingManagersByVendor(vendorId: string): Promise<BTPIASUser[]> {
         const { BTPIASUsers } = cds.entities("opal.esourcing");
         const sourcingManagers: BTPIASUser[] = await SELECT.from(BTPIASUsers).where({ parentId: vendorId });
@@ -543,6 +568,16 @@ export class VendorService {
             }
         }
     }
+    /**
+     *
+     * @param vendorId
+     * @param templateId
+     * @param templateName
+     * Create entries for the questionnaire
+     * 1. Create entry in VendorQuestionnaire
+     * 2. Create entry in QuestionnaireResults
+     * 3. Create entry in QuestionnaireAnswers
+     */
     private async createEntriesForQuestionnaire(vendorId: string, templateId: string, templateName: string) {
         const { VendorQuestionnaire, QuestionnaireResults, QuestionnaireSections, QuestionnaireQuestions, QuestionnaireAnswers } =
             cds.entities("opal.esourcing");
