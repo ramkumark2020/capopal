@@ -43,12 +43,7 @@ service VendorManagementService {
   entity Users                         as projection on db.BTPIASUsers;
 
 
-  entity Certificates                  as
-    projection on db.Certificates {
-      *,
-      attachment : Association to one db.Attachments on attachment.parentId = ID
-    };
-
+  entity Certificates                  as projection on db.Certificates;
   entity QuestionnaireResults          as projection on db.QuestionnaireResults;
   entity QuestionnaireDepartmentStatus as projection on db.QuestionnaireDepartmentStatus;
   entity QuestionnaireScores           as projection on db.QuestionnaireScores;

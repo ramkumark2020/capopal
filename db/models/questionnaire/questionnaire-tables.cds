@@ -182,6 +182,6 @@ entity Certificates : cuid {
     virtual description : String(100);
 
     @cascade
-    attachments         : Association to one db.Attachments
-                              on ID = attachments.parentId;
+    attachment          : Association to one db.Attachments
+                              on ID = attachment.parentId;
 }

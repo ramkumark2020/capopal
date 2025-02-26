@@ -6,7 +6,7 @@ using opal.esourcing as db from '../db/schema';
   'SourcingVendorUser'
 ])
 @(path: 'vendor-portal')
-service VendorManagementService {
+service VendorPortalService {
 
 
   //************************************/
