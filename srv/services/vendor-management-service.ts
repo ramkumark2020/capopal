@@ -300,7 +300,7 @@ export class VendorService {
             vendorId: vendor.ID,
             questionnaireType: vendorQuestionniare.templateName,
             lastUpdated: departmentStatuses.length > 0 ? departmentStatuses[0].modifiedAt : null,
-            isSubmitAllVisible: result.isSubmittedAlready,
+            isSubmitAllVisible: !result.isSubmittedAlready,
             departments: departmentStatuses
         };
         return questionnaireHeader;
@@ -332,7 +332,7 @@ export class VendorService {
             }
             //Lopp through the data and delete the certificate if it is not null
             for (const item of dataArray) {
-                if (item.certificate !== null) {
+                if (item.certificate !== undefined && item.certificate !== null) {
                     await DELETE.from(Certificates).where({ ID: item.certificate?.ID });
                 }
             }
@@ -357,7 +357,7 @@ export class VendorService {
     public async onQuestionnaireAnswersCreate(req: Request) {
         // Check if it is submitting for the first time
         const { data } = req;
-
+        if (!Array.isArray(data)) return;
         const db = await cds.connect.to("db");
         const { QuestionnaireResults, QuestionnaireDepartmentStatus, VendorQuestionnaire } = db.entities("opal.esourcing");
 
