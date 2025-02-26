@@ -20,6 +20,11 @@ export class VendorManagementService extends cds.ApplicationService {
             return this.vendorManagementService.addVendorOverviewStatuses(results);
         });
 
+        this.on("READ", "Vendors", async (req, next) => {
+            const results = await next();
+            return this.vendorManagementService.addVendorsStatuses(results);
+        });
+
         this.after("CREATE", "Vendors", async (data, req) => {
             return await this.vendorManagementService.onAfterVendorCreate(data, req);
         });
@@ -69,10 +74,7 @@ export class VendorManagementService extends cds.ApplicationService {
         });
 
         this.on("CREATE", "QuestionnaireAnswers", async (req, next) => {
-            const { data } = req;
-            if (Array.isArray(data)) {
-                return await this.vendorManagementService.onQuestionnaireAnswersCreate(req);
-            }
+            await this.vendorManagementService.onQuestionnaireAnswersCreate(req);
             return await next();
         });
 
