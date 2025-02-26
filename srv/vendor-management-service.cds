@@ -1,9 +1,14 @@
 using opal.esourcing as db from '../db/schema';
 using {sap_gateway as external} from './external/sap-gateway.csn';
 
-@(requires: ['authenticated-user'])
+@(requires: ['SourcingVendorManager'])
 @(path: 'vendor-management')
 service VendorManagementService {
+
+
+  //************************************/
+  //          Manageable Entities      */
+  //************************************/
   @cds.redirection.target
   entity Vendors                       as
     projection on db.Vendors {
@@ -33,78 +38,42 @@ service VendorManagementService {
 
   entity QuestionnaireAnswers          as projection on db.QuestionnaireAnswers;
 
-  @cds.redirection.target
-  entity ProcurementCategory           as
-    projection on db.ProcurementCategory {
-      parent,
-      code,
-      description.description
-    };
-
-  @cds.redirection.target
-  entity BusinessUnit                  as
-    projection on db.BusinessUnit {
-      parent,
-      code,
-      description.description
-    };
-
-  @cds.redirection.target
-  entity Region                        as
-    projection on db.Region {
-      parent,
-      code,
-      description.description
-    };
-
-
-  @cds.redirection.target
-  entity VendorOverview                as
-    projection on db.VendorOverview {
-      *,
-      questionnaires            : redirected to db.VendorQuestionnaire,
-      strategicSourcingManagers : redirected to db.UsersList
-        on strategicSourcingManagers.type = 'Sourcing Manager',
-      users                     : redirected to db.UsersList
-        on users.type = 'Vendor Users'
-    }
-    excluding {
-      createdAt,
-      createdBy,
-      modifiedAt,
-      modifiedBy
-    }
-
-  entity ProcurementCategoryVH         as projection on db.ProcurementCategoryVH;
-  entity BusinessUnitVH                as projection on db.BusinessUnitVH;
-  entity RegionVH                      as projection on db.RegionVH;
-  entity PrequalificationStatusVH      as projection on db.PrequalificationStatusVH;
-  entity CertificateTypeVH             as projection on db.CertificateTypeVH;
-  entity ContactTypeVH                 as projection on db.ContactTypeVH;
-  entity EstAnnualSupplierSpendVH      as projection on db.EstAnnualSupplierSpendVH;
-  entity PreferredSupplierVH           as projection on db.PreferredSupplierVH;
-  entity FinancialRatingVH             as projection on db.FinancialRatingVH;
-  entity EmployeeRoleVH                as projection on db.EmployeeRoleVH;
-  entity ContractTypeVH                as projection on db.ContractTypeVH;
-  entity ContractStatusVH              as projection on db.ContractStatusVH;
-  entity ContractSizeVH                as projection on db.ContractSizeVH;
-  entity PriceReviewFrequencyVH        as projection on db.PriceReviewFrequencyVH;
-  entity PartiesVH                     as projection on db.PartiesVH;
-  entity RebateReviewFrequencyVH       as projection on db.RebateReviewFrequencyVH;
-  entity DeparmentStatusVH             as projection on db.DeparmentStatusVH;
-  entity CertificationStatusVH         as projection on db.CertificationStatusVH;
-  entity SourcingManagersVH            as projection on db.SourcingManagersVH;
-  entity BusinessUnitManagerVH         as projection on db.BusinessUnitManagerVH;
-  entity QuestionnaireTypeVH           as projection on db.QuestionnaireTypeVH;
-  entity CountriesVH                   as projection on db.CountriesVH;
-
 
   @cds.redirection.target
   entity Users                         as projection on db.BTPIASUsers;
 
+
+  entity Certificates                  as
+    projection on db.Certificates {
+      *,
+      attachment : Association to one db.Attachments on attachment.parentId = ID
+    };
+
+  entity QuestionnaireResults          as projection on db.QuestionnaireResults;
+  entity QuestionnaireDepartmentStatus as projection on db.QuestionnaireDepartmentStatus;
+  entity QuestionnaireScores           as projection on db.QuestionnaireScores;
+
+  entity QuestionnaireDepartmentScores as
+    projection on db.QuestionnaireDepartmentScores {
+      *,
+      departmentName.departmentName as departmentName
+    };
+
+  //************************************/
+  //          Read Only Entities       */
+  //************************************/
+
+  @readonly
+  entity QuestionnaireHeader           as projection on db.QuestionnaireHeader;
+
+  @readonly
+  entity ScoringTemplate               as projection on db.ScoringTemplate;
+
+  @readonly
   @cds.redirection.target
   entity StatesVH                      as projection on db.StatesVH;
 
+  @readonly
   @cds.redirection.target
   entity DepartmentsVH                 as projection on db.DepartmentsVH;
 
@@ -132,7 +101,7 @@ service VendorManagementService {
 
     };
 
-
+  @readonly
   entity QuestionnaireView             as
     projection on db.QuestionnaireView {
       *,
@@ -141,6 +110,7 @@ service VendorManagementService {
       multiSelectValues : Composition[1, * ] of db.QuestionnaireMultiSelectField on multiSelectValues.parent.ID = answerId
     };
 
+  @readonly
   entity QuestionnaireFieldVH          as
     projection on db.QuestionnaireFieldVH {
       *
@@ -148,23 +118,117 @@ service VendorManagementService {
     order by
       displayOrder asc;
 
-  entity Certificates                  as
-    projection on db.Certificates {
-      *,
-      attachment : Association to one db.Attachments on attachment.parentId = ID
+  @readonly
+  @cds.redirection.target
+  entity ProcurementCategory           as
+    projection on db.ProcurementCategory {
+      parent,
+      code,
+      description.description
     };
 
-  entity QuestionnaireResults          as projection on db.QuestionnaireResults;
-  entity QuestionnaireDepartmentStatus as projection on db.QuestionnaireDepartmentStatus;
-  entity QuestionnaireHeader           as projection on db.QuestionnaireHeader;
-  entity QuestionnaireScores           as projection on db.QuestionnaireScores;
-  entity ScoringTemplate               as projection on db.ScoringTemplate;
-
-  entity QuestionnaireDepartmentScores as
-    projection on db.QuestionnaireDepartmentScores {
-      *,
-      departmentName.departmentName as departmentName
+  @readonly
+  @cds.redirection.target
+  entity BusinessUnit                  as
+    projection on db.BusinessUnit {
+      parent,
+      code,
+      description.description
     };
+
+  @readonly
+  @cds.redirection.target
+  entity Region                        as
+    projection on db.Region {
+      parent,
+      code,
+      description.description
+    };
+
+
+  @readonly
+  @cds.redirection.target
+  entity VendorOverview                as
+    projection on db.VendorOverview {
+      *,
+      questionnaires            : redirected to db.VendorQuestionnaire,
+      strategicSourcingManagers : redirected to db.UsersList
+        on strategicSourcingManagers.type = 'Sourcing Manager',
+      users                     : redirected to db.UsersList
+        on users.type = 'Vendor Users'
+    }
+    excluding {
+      createdAt,
+      createdBy,
+      modifiedAt,
+      modifiedBy
+    }
+
+  @readonly
+  entity ProcurementCategoryVH         as projection on db.ProcurementCategoryVH;
+
+  @readonly
+  entity BusinessUnitVH                as projection on db.BusinessUnitVH;
+
+  @readonly
+  entity RegionVH                      as projection on db.RegionVH;
+
+  @readonly
+  entity PrequalificationStatusVH      as projection on db.PrequalificationStatusVH;
+
+  @readonly
+  entity CertificateTypeVH             as projection on db.CertificateTypeVH;
+
+  @readonly
+  entity ContactTypeVH                 as projection on db.ContactTypeVH;
+
+  @readonly
+  entity EstAnnualSupplierSpendVH      as projection on db.EstAnnualSupplierSpendVH;
+
+  @readonly
+  entity PreferredSupplierVH           as projection on db.PreferredSupplierVH;
+
+  @readonly
+  entity FinancialRatingVH             as projection on db.FinancialRatingVH;
+
+  @readonly
+  entity EmployeeRoleVH                as projection on db.EmployeeRoleVH;
+
+  @readonly
+  entity ContractTypeVH                as projection on db.ContractTypeVH;
+
+  @readonly
+  entity ContractStatusVH              as projection on db.ContractStatusVH;
+
+  @readonly
+  entity ContractSizeVH                as projection on db.ContractSizeVH;
+
+  @readonly
+  entity PriceReviewFrequencyVH        as projection on db.PriceReviewFrequencyVH;
+
+  @readonly
+  entity PartiesVH                     as projection on db.PartiesVH;
+
+  @readonly
+  entity RebateReviewFrequencyVH       as projection on db.RebateReviewFrequencyVH;
+
+  @readonly
+  entity DeparmentStatusVH             as projection on db.DeparmentStatusVH;
+
+  @readonly
+  entity CertificationStatusVH         as projection on db.CertificationStatusVH;
+
+  @readonly
+  entity SourcingManagersVH            as projection on db.SourcingManagersVH;
+
+  @readonly
+  entity BusinessUnitManagerVH         as projection on db.BusinessUnitManagerVH;
+
+  @readonly
+  entity QuestionnaireTypeVH           as projection on db.QuestionnaireTypeVH;
+
+  @readonly
+  entity CountriesVH                   as projection on db.CountriesVH;
 
   action updateStatusesAndSendNotification();
   action fetchIASUsers();
