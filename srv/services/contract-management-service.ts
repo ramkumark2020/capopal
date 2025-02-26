@@ -130,7 +130,7 @@ export class ContractService {
      */
     public async legalTeamApproval(contractId: string, submittingUserEmail: string, isApproved: boolean, comments: string): Promise<string> {
         const contract = await this.getContractById(contractId);
-        if (contract.status_code !== ContractStatus.PendingApproval)
+        if (contract.status_code !== ContractStatus.LegalReview)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
         const changeLogActivityTitle = isApproved === true ? "Contract Legal Review Approved" : "Contract Legal Review Rejected";
