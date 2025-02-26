@@ -146,3 +146,13 @@ type ContractApprovers {
     code        : String;
     description : String;
 }
+
+type ContractPermissions {
+    updatesAllowed   : Boolean;
+    deleteAllowed    : Boolean;
+    approveAllowed   : Boolean;
+    rejectAllowed    : Boolean;
+    withdrawAllowed  : Boolean;
+    closeAllowed     : Boolean;
+    executionAllowed : Boolean;
+}

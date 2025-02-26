@@ -1,12 +1,12 @@
 import { Contract } from "#cds-models/ContractManagementService";
-import { ContractChangeLog, ContractStatus } from "#cds-models/opal/esourcing";
+import { ContractChangeLog, ContractPermissions, ContractStatus } from "#cds-models/opal/esourcing";
 import cds from "@sap/cds";
 import { autoInjectable, container } from "tsyringe";
 import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
 import { GraphService } from "../integrations/graph-service";
-import { IASUSERGROUPS } from "../literals/constants";
+import { IASUSERGROUPS, XSSCOPES } from "../literals/constants";
 import { UserManagementHelperService } from "./user-management-service";
 /**
  * A helper class for contract-management handlers
@@ -21,20 +21,20 @@ export class ContractService {
 
     /**
      * Submits a contract for approval.
-     * @param contractID - The ID of the contract to be submitted.
+     * @param contractId - The ID of the contract to be submitted.
      * @param submittingUserEmail - The user who is submitting the contract.
      * @returns A promise that resolves to a success message.
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
-    public async submitContract(contractID: string, submittingUserEmail: string): Promise<string> {
-        const contract = await this.getContractById(contractID);
+    public async submitContract(contractId: string, submittingUserEmail: string): Promise<string> {
+        const contract = await this.getContractById(contractId);
         if (contract.status_code !== ContractStatus.Draft && contract.status_code !== ContractStatus.Rejected)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_ALREADY_SUBMITTED"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
         const status = contract.isExecutedContract ? ContractStatus.Executed : ContractStatus.PendingApproval;
-        await this.saveContract(contractID, { status_code: status, submittedBy_ID: loggedInUserID });
+        await this.saveContract(contractId, { status_code: status, submittedBy_ID: loggedInUserID });
         await this.createChangeLog(
-            contractID,
+            contractId,
             loggedInUserID,
             ContractStatus.Draft,
             status,
@@ -46,66 +46,66 @@ export class ContractService {
 
     /**
      * Withdraws a contract from approval.
-     * @param contractID - The ID of the contract to be submitted.
+     * @param contractId - The ID of the contract to be submitted.
      * @param submittingUserEmail - The user who is submitting the contract.
      * @returns A promise that resolves to a success message.
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
-    public async withdrawContract(contractID: string, submittingUserEmail: string): Promise<string> {
-        const contract = await this.getContractById(contractID);
+    public async withdrawContract(contractId: string, submittingUserEmail: string): Promise<string> {
+        const contract = await this.getContractById(contractId);
         if (contract.status_code !== ContractStatus.PendingApproval)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
         const status = ContractStatus.Draft;
-        await this.saveContract(contractID, { status_code: status });
-        await this.createChangeLog(contractID, loggedInUserID, contract.status_code, status, "Contract Withdrawn", null);
+        await this.saveContract(contractId, { status_code: status });
+        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Withdrawn", null);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
     /**
      * Close a contract by setting the status to Closed.
-     * @param contractID - The ID of the contract to be submitted.
+     * @param contractId - The ID of the contract to be submitted.
      * @param submittingUserEmail - The user who is submitting the contract.
      * @returns A promise that resolves to a success message.
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
-    public async closeContract(contractID: string, submittingUserEmail: string): Promise<string> {
-        const contract = await this.getContractById(contractID);
+    public async closeContract(contractId: string, submittingUserEmail: string): Promise<string> {
+        const contract = await this.getContractById(contractId);
         if (contract.status_code !== ContractStatus.Aproved && contract.status_code !== ContractStatus.Executed)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
         const status = ContractStatus.Draft;
-        await this.saveContract(contractID, { status_code: status });
-        await this.createChangeLog(contractID, loggedInUserID, contract.status_code, status, "Contract Closed", null);
+        await this.saveContract(contractId, { status_code: status });
+        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Closed", null);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
     /**
      * Executes contract.
-     * @param contractID - The ID of the contract to be submitted.
+     * @param contractId - The ID of the contract to be submitted.
      * @param submittingUserEmail - The user who is submitting the contract.
      * @returns A promise that resolves to a success message.
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
-    public async executeContract(contractID: string, submittingUserEmail: string): Promise<string> {
-        const contract = await this.getContractById(contractID);
+    public async executeContract(contractId: string, submittingUserEmail: string): Promise<string> {
+        const contract = await this.getContractById(contractId);
         if (contract.status_code !== ContractStatus.Aproved)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
         const status = ContractStatus.Executed;
-        await this.saveContract(contractID, { status_code: status });
-        await this.createChangeLog(contractID, loggedInUserID, contract.status_code, status, "Contract Excuted", null);
+        await this.saveContract(contractId, { status_code: status });
+        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Excuted", null);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
     /**
      * Handles sourcing manager approval action approve/reject
-     * @param contractID - The ID of the contract to be submitted.
+     * @param contractId - The ID of the contract to be submitted.
      * @param submittingUserEmail - The user who is submitting the contract.
      * @param isApproved - The flag to determine if outcome was approved or rejected.
      * @param comments - Manager comments.
      * @returns A promise that resolves to a success message.
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
-    public async managerApproval(contractID: string, submittingUserEmail: string, isApproved: boolean, comments: string): Promise<string> {
-        const contract = await this.getContractById(contractID);
+    public async managerApproval(contractId: string, submittingUserEmail: string, isApproved: boolean, comments: string): Promise<string> {
+        const contract = await this.getContractById(contractId);
         if (contract.status_code !== ContractStatus.PendingApproval)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
@@ -115,28 +115,28 @@ export class ContractService {
             status = ContractStatus.LegalReview;
             changeLogActivityTitle = "Approved and Sent for Legal Review";
         }
-        await this.saveContract(contractID, { status_code: status });
-        await this.createChangeLog(contractID, loggedInUserID, contract.status_code, status, changeLogActivityTitle, comments);
+        await this.saveContract(contractId, { status_code: status });
+        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, changeLogActivityTitle, comments);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
     /**
      * Handles legal team approval action approve/reject
-     * @param contractID - The ID of the contract to be submitted.
+     * @param contractId - The ID of the contract to be submitted.
      * @param submittingUserEmail - The user who is submitting the contract.
      * @param isApproved - The flag to determine if outcome was approved or rejected.
      * @param comments - Manager comments.
      * @returns A promise that resolves to a success message.
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
-    public async legalTeamApproval(contractID: string, submittingUserEmail: string, isApproved: boolean, comments: string): Promise<string> {
-        const contract = await this.getContractById(contractID);
+    public async legalTeamApproval(contractId: string, submittingUserEmail: string, isApproved: boolean, comments: string): Promise<string> {
+        const contract = await this.getContractById(contractId);
         if (contract.status_code !== ContractStatus.PendingApproval)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
         const changeLogActivityTitle = isApproved === true ? "Contract Legal Review Approved" : "Contract Legal Review Rejected";
         const status: ContractStatus = isApproved === true ? ContractStatus.Aproved : ContractStatus.Rejected;
-        await this.saveContract(contractID, { status_code: status });
-        await this.createChangeLog(contractID, loggedInUserID, contract.status_code, status, changeLogActivityTitle, comments);
+        await this.saveContract(contractId, { status_code: status });
+        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, changeLogActivityTitle, comments);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
 
@@ -155,16 +155,41 @@ export class ContractService {
 
     /**
      * Creates a change log entry for a contract.
-     * @param contract - The contract for which to create a change log.
+     * @param contractId - The ID of the contract to be submitted.
      * @param email - The email of the user who created the change log.
      */
-    public async createInitialChangeLog(contractID: string, email: string) {
-        await this.createChangeLog(contractID, email, null, ContractStatus.Draft, "Contract Created", null);
+    public async createInitialChangeLog(contractId: string, email: string) {
+        await this.createChangeLog(contractId, email, null, ContractStatus.Draft, "Contract Created", null);
+    }
+    /**
+     * Method to check what contract actons are allowed.
+     * @param contractId - The ID of the contract to be submitted.
+     * @param jwt - User token req.user.tokenInfo
+     * @returns Promise<ContractPermissions>
+     */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    public async getContractPermissions(contractId: string, jwt: any): Promise<ContractPermissions> {
+        const contract = await this.getContractById(contractId);
+        const clientId = jwt.clientId?.replace("sb-", "");
+        const userScopes: string[] = jwt.scopes;
+        const approveAllowed =
+            (contract.status_code === ContractStatus.PendingApproval && userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER}`)) ||
+            (contract.status_code === ContractStatus.LegalReview && userScopes.includes(`${clientId}.${XSSCOPES.LEGAL_REVIEW_APPROVER}`));
+
+        return {
+            updatesAllowed: contract.status_code === ContractStatus.Draft || contract.status_code === ContractStatus.PendingApproval,
+            deleteAllowed: contract.status_code === ContractStatus.Draft,
+            approveAllowed: approveAllowed,
+            rejectAllowed: approveAllowed,
+            withdrawAllowed: contract.status_code === ContractStatus.PendingApproval,
+            closeAllowed: contract.status_code === ContractStatus.Aproved || contract.status_code === ContractStatus.Executed,
+            executionAllowed: contract.status_code === ContractStatus.Aproved
+        };
     }
 
     /**
      * Creates a change log entry for a contract submission.
-     * @param contractID - The ID of contract for which to create a change log.
+     * @param contractId - The ID of contract for which to create a change log.
      * @param submittingUserID - The ID of the user who created the change log.
      * @param lastStatus - The last status of the contract.
      * @param newStatus - The new status of the contract.
@@ -172,7 +197,7 @@ export class ContractService {
      * @param notes - Any note to log such as rejection comments.
      */
     public async createChangeLog(
-        contractID: string,
+        contractId: string,
         submittingUserID: string,
         lastStatus: string | null,
         newStatus: string | null,
@@ -180,7 +205,7 @@ export class ContractService {
         notes?: string | null
     ) {
         const changeLog: ContractChangeLog = {
-            contract_ID: contractID,
+            contract_ID: contractId,
             user_ID: submittingUserID,
             lastStatus_code: lastStatus,
             newStatus_code: newStatus,
@@ -194,12 +219,12 @@ export class ContractService {
 
     /**
      * Retrieves a contract by its ID.
-     * @param contractID - The ID of the contract to retrieve.
+     * @param contractId - The ID of the contract to retrieve.
      * @returns A promise that resolves to the contract.
      * @throws GeneralHTTPException if the contract is not found.
      */
-    private async getContractById(contractID: string): Promise<Contract> {
-        const contract = (await cds.run(SELECT.one.from(Contract).where({ ID: contractID }))) as Contract;
+    private async getContractById(contractId: string): Promise<Contract> {
+        const contract = (await cds.run(SELECT.one.from(Contract).where({ ID: contractId }))) as Contract;
         if (!contract) throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_NOT_FOUND"), 404);
         return contract;
     }
@@ -220,13 +245,13 @@ export class ContractService {
     }
     /**
      * Saves contract data
-     * @param contractID - The ID of contract
+     * @param contractId - The ID of contract
      * @param contractData - Data to save
      */
-    private async saveContract(contractID: string, contractData: Contract) {
+    private async saveContract(contractId: string, contractData: Contract) {
         const db = await cds.connect.to("db");
         const { Contracts } = db.entities("opal.esourcing");
-        await cds.run(UPDATE(Contracts).set(contractData).where({ ID: contractID }));
+        await cds.run(UPDATE(Contracts).set(contractData).where({ ID: contractId }));
     }
     /**
      * Checks if legal review required for a contract
