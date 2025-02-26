@@ -19,7 +19,7 @@ view VendorCertficatesStatus as
             location,
             comments,
             certType.description as certificateTypeDesc : String(100),
-            attachments,
+            attachment,
             expiryDate,
             parentId,
             case
