@@ -64,6 +64,11 @@ export abstract class IASUSERGROUPS {
     static readonly SOURCING_TEAM = { ID: "SourcingTeam", DISPLAYNAME: "Sourcing Team" };
 }
 
+export abstract class XSSCOPES {
+    static readonly CONTRACT_APPROVER = "ContractApprover";
+    static readonly LEGAL_REVIEW_APPROVER = "LegalApprover";
+}
+
 export abstract class QUESTIONNAIREDOCTYPES {
     static readonly OPAL_SUPPLIER_CODE_OF_CONDUCT = "OPAL_SUPPLIER_CODE_OF_CONDUCT";
     static readonly HSSE_PERFORMANCE = "HSSE_PERFORMANCE";
