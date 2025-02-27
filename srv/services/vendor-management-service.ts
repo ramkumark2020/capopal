@@ -1,18 +1,21 @@
+import { BTPIASUser, QuestionnaireResult } from "#cds-models/opal/esourcing";
 import {
-    User,
-    Users,
     Contracts,
     ContractStatusVH,
+    QuestionnaireAnswer,
     QuestionnaireDepartmentStatu,
     QuestionnaireHeader,
+    User,
+    Users,
     Vendor,
     VendorCertificateWithStatus,
     VendorOverview,
-    VendorQuestionnaire,
-    QuestionnaireAnswer
+    VendorQuestionnaire
 } from "#cds-models/VendorManagementService";
 import { Message } from "@microsoft/microsoft-graph-types";
 import cds, { Request } from "@sap/cds";
+import logger from "cf-nodejs-logging-support";
+import { randomUUID } from "crypto";
 import { autoInjectable, container } from "tsyringe";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
@@ -25,11 +28,8 @@ import {
     PrequalificationStatus,
     PrequalificationStatusPriorities
 } from "../literals/enums";
-import { UserManagementHelperService } from "./user-management-service";
-import { randomUUID } from "crypto";
-import { BTPIASUser, QuestionnaireResult } from "#cds-models/opal/esourcing";
 import { MyError } from "../types/common-types";
-import { logger } from "@azure/identity";
+import { UserManagementHelperService } from "./user-management-service";
 /**
  * A helper class for managing vendor-management handlers
  */

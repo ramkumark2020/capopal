@@ -12,8 +12,11 @@ export class DestinationService {
     public async getDMSDestination() {
         return await this.getDestination(DESTINATIONS.DMS);
     }
-    private async getDestination(destinationName: string) {
-        const destination = await getDestination({ destinationName: destinationName });
+    public async getCAPDestination() {
+        return await this.getDestination(DESTINATIONS.CAP);
+    }
+    private async getDestination(destinationName: string, jwt: string | undefined = undefined) {
+        const destination = await getDestination({ destinationName: destinationName, jwt: jwt });
         return destination?.originalProperties;
     }
 }

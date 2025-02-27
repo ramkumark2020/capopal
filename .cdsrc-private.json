@@ -1,0 +1,82 @@
+{
+    "requires": {
+        "[hybrid]": {
+            "sap_gateway": {
+                "kind": "odata-v2",
+                "model": "srv/external/sap-gateway",
+                "credentials": {
+                    "destination": "SAPGatewayBasicAuth",
+                    "path": "/sap/opu/odata/SAP/ZSGS_ZM_ESOURCE_SRV",
+                    "requestTimeout": 80000,
+                    "forwardAuthToken": false
+                }
+            },
+            "connectivity": {
+                "binding": {
+                    "type": "cf",
+                    "apiEndpoint": "https://api.cf.ap20.hana.ondemand.com",
+                    "org": "opaldev",
+                    "space": "dev",
+                    "instance": "esourcing-connectivity",
+                    "key": "esourcing-connectivity-key",
+                    "resolved": false,
+                    "credentials": {
+                        "onpremise_proxy_host": "localhost"
+                    }
+                },
+                "kind": "connectivity",
+                "credentials": {
+                    "onpremise_proxy_host": "localhost"
+                },
+                "vcap": {
+                    "name": "connectivity"
+                }
+            },
+            "destinations": {
+                "binding": {
+                    "type": "cf",
+                    "apiEndpoint": "https://api.cf.ap20.hana.ondemand.com",
+                    "org": "opaldev",
+                    "space": "dev",
+                    "instance": "esourcing-destination",
+                    "key": "esourcing-destination-key",
+                    "resolved": false
+                },
+                "kind": "destinations",
+                "vcap": {
+                    "name": "destinations"
+                }
+            },
+            "auth": {
+                "binding": {
+                    "type": "cf",
+                    "apiEndpoint": "https://api.cf.ap20.hana.ondemand.com",
+                    "org": "opaldev",
+                    "space": "dev",
+                    "instance": "esourcing-auth",
+                    "key": "esourcing-auth-key",
+                    "resolved": false
+                },
+                "kind": "xsuaa-auth",
+                "vcap": {
+                    "name": "auth"
+                }
+            },
+            "db": {
+                "binding": {
+                    "type": "cf",
+                    "apiEndpoint": "https://api.cf.ap20.hana.ondemand.com",
+                    "org": "opaldev",
+                    "space": "dev",
+                    "instance": "esourcing-db",
+                    "key": "esourcing-db-key",
+                    "resolved": false
+                },
+                "kind": "hana",
+                "vcap": {
+                    "name": "db"
+                }
+            }
+        }
+    }
+}

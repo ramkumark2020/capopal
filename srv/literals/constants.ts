@@ -5,6 +5,7 @@ export abstract class DESTINATIONS {
     static readonly SAP_GATEWAY = "SAPGatewayBasicAuth";
     static readonly MSGRAPH = "MSGraphAPIs";
     static readonly DMS = "DocumentManagementService";
+    static readonly CAP = "ESourcingCAPService";
 }
 
 export abstract class HTTPMETHOD {

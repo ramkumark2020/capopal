@@ -50,6 +50,8 @@ modules:
       memory: 256M
     build-parameters:
       ignore:
+        - ".cdsrc-private.json"
+        - ".env"
         - "default-env.json"
         - "node_modules"
     requires:

@@ -5,8 +5,8 @@ import { autoInjectable, container } from "tsyringe";
 import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
-import { GraphService } from "../integrations/graph-service";
 import { IASUSERGROUPS, XSSCOPES } from "../literals/constants";
+import { EmailService } from "./email-service";
 import { UserManagementHelperService } from "./user-management-service";
 /**
  * A helper class for contract-management handlers
@@ -14,8 +14,8 @@ import { UserManagementHelperService } from "./user-management-service";
 @autoInjectable()
 export class ContractService {
     dmsService: DMSService = container.resolve(DMSService);
-    graphService: GraphService = container.resolve(GraphService);
     userManagement: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    emailService: EmailService = container.resolve(EmailService);
 
     readonly contractAmountThreshold = 500000;
 
@@ -41,6 +41,7 @@ export class ContractService {
             status === ContractStatus.Executed ? "Contract Executed" : "Contract Submitted",
             null
         );
+        await this.emailService.sendContractSubmitEmail(contractId);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
 
@@ -227,7 +228,8 @@ export class ContractService {
      * @throws GeneralHTTPException if the contract is not found.
      */
     private async getContractById(contractId: string): Promise<Contract> {
-        const contract = (await cds.run(SELECT.one.from(Contract).where({ ID: contractId }))) as Contract;
+        const { Contracts } = cds.entities("opal.esourcing");
+        const contract = (await cds.run(SELECT.one.from(Contracts).where({ ID: contractId }))) as Contract;
         if (!contract) throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_NOT_FOUND"), 404);
         return contract;
     }
