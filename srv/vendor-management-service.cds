@@ -1,7 +1,7 @@
 using opal.esourcing as db from '../db/schema';
 using {sap_gateway as external} from './external/sap-gateway.csn';
 
-@(requires: ['SourcingVendorManager'])
+@(requires: ['authenticated-user'])
 @(path: 'vendor-management')
 service VendorManagementService {
 
@@ -46,13 +46,24 @@ service VendorManagementService {
   entity Certificates                  as projection on db.Certificates;
   entity QuestionnaireResults          as projection on db.QuestionnaireResults;
   entity QuestionnaireDepartmentStatus as projection on db.QuestionnaireDepartmentStatus;
-  entity QuestionnaireScores           as projection on db.QuestionnaireScores;
+
 
   entity QuestionnaireDepartmentScores as
     projection on db.QuestionnaireDepartmentScores {
       *,
-      departmentName.departmentName as departmentName
+      departmentName.departmentName as departmentName,
     };
+
+  entity QuestionnaireScores           as
+    projection on db.QuestionnaireScores {
+      *,
+      scoringQuestion.scoringMaxRange,
+      scoringQuestion.displayOrder,
+      scoringQuestion.scoringQuestionFieldType,
+      scoringQuestion.scoringMinRange,
+      scoringQuestion.scoringQuestionDesc
+
+    }
 
   //************************************/
   //          Read Only Entities       */
