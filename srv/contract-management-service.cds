@@ -18,6 +18,9 @@ service ContractManagementService {
   @cds.redirection.target
   entity Contracts                  as projection on db.Contracts
     actions {
+      action copy()                                                                      returns String;
+      action renew()                                                                     returns String;
+      action extendContract()                                                            returns String;
       @(restrict: [{
         grant: ['*'],
         to   : ['ContractSubmitter']

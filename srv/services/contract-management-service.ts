@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Contract } from "#cds-models/ContractManagementService";
 import { ContractChangeLog, ContractPermissions, ContractStatus } from "#cds-models/opal/esourcing";
 import cds from "@sap/cds";
@@ -6,6 +7,7 @@ import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
 import { IASUSERGROUPS, XSSCOPES } from "../literals/constants";
+import Utils from "../utils/util";
 import { EmailService } from "./email-service";
 import { UserManagementHelperService } from "./user-management-service";
 /**
@@ -140,6 +142,75 @@ export class ContractService {
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, changeLogActivityTitle, comments);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
+    /* Copies contract to a new contract except attachments
+     * @param contractId - The ID of the contract to be submitted.
+     * @param submittingUserEmail - The user who is submitting the contract.
+     * @returns A promise that resolves to a new contract ID.
+     * @throws GeneralHTTPException if the contract is not found or already submitted.
+     */
+    public async copyContract(contractId: string, submittingUserEmail: string) {
+        const copyFromContract = await this.getContractById(contractId, true);
+        const newContract = Utils.deepClone(copyFromContract);
+        //delete unwanted fields
+        delete newContract.ID;
+        delete newContract.documents;
+        delete newContract.changeLogs;
+        delete newContract.createdAt;
+        delete newContract.createdBy;
+        delete newContract.modifiedAt;
+        delete newContract.modifiedBy;
+        newContract.stakeholders = copyFromContract.stakeholders?.map((stakeholder) => {
+            return { user_ID: stakeholder.user_ID };
+        });
+        newContract.sites = copyFromContract.sites?.map((site) => {
+            return { code: site.code, description: site.description };
+        });
+        newContract.businessUnits = copyFromContract.businessUnits?.map((bs) => {
+            return { code: bs.code };
+        });
+        newContract.regions = copyFromContract.regions?.map((region) => {
+            return { code: region.code };
+        });
+        //add new fields
+        newContract.copyFrom_ID = contractId;
+        newContract.contractName = `Copy from ${copyFromContract.contractName}`;
+        newContract.status_code = ContractStatus.Draft;
+        newContract.changeLogs = [];
+        const results = (await this.createContract(newContract)) as any[];
+        const resultKeys = [...results];
+        const newContractId = resultKeys[0].ID;
+        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        await this.createChangeLog(
+            newContractId,
+            loggedInUserID,
+            null,
+            ContractStatus.Draft,
+            `Contract Copied from ${copyFromContract.contractName}`,
+            null
+        );
+        return newContractId;
+    }
+    /* Renews contract. It creates new contract
+     * @param contractId - The ID of the contract to be submitted.
+     * @param submittingUserEmail - The user who is submitting the contract.
+     * @returns A promise that resolves to a new contract ID.
+     * @throws GeneralHTTPException if the contract is not found or already submitted.
+     */
+    public async renewContract(contractId: string, submittingUserEmail: string) {
+        const newContractId = await this.copyContract(contractId, submittingUserEmail);
+        // const newContract = await this.getContractById(contractId);
+        return newContractId;
+    }
+    /* Extends contract. It creates new contract
+     * @param contractId - The ID of the contract to be submitted.
+     * @param submittingUserEmail - The user who is submitting the contract.
+     * @returns A promise that resolves to a new contract ID.
+     * @throws GeneralHTTPException if the contract is not found or already submitted.
+     */
+    public async extendContract() {
+        // const newContractId = await this.copyContract(contractId);
+        return "";
+    }
 
     /**
      * Enriches the contract data with additional information.
@@ -190,7 +261,6 @@ export class ContractService {
             extendAllowed: false
         };
     }
-
     /**
      * Creates a change log entry for a contract submission.
      * @param contractId - The ID of contract for which to create a change log.
@@ -224,14 +294,48 @@ export class ContractService {
     /**
      * Retrieves a contract by its ID.
      * @param contractId - The ID of the contract to retrieve.
+     * @param expandAll - flag to determine if expand on associations is required.
      * @returns A promise that resolves to the contract.
      * @throws GeneralHTTPException if the contract is not found.
      */
-    private async getContractById(contractId: string): Promise<Contract> {
+    private async getContractById(contractId: string, expandAll: boolean = false): Promise<Contract> {
         const { Contracts } = cds.entities("opal.esourcing");
-        const contract = (await cds.run(SELECT.one.from(Contracts).where({ ID: contractId }))) as Contract;
+        const query = SELECT.one.from(Contracts).where({ ID: contractId });
+        if (expandAll) {
+            query.columns((c) => {
+                c("*");
+                c.sites((s: any) => {
+                    s("*");
+                });
+                c.businessUnits((b: any) => {
+                    b("*");
+                });
+                c.regions((r: any) => {
+                    r("*");
+                });
+                c.documents((d: any) => {
+                    d("*");
+                });
+                c.changeLogs((l: any) => {
+                    l("*");
+                });
+                c.stakeholders((k: any) => {
+                    k("*");
+                });
+            });
+        }
+        const contract = (await cds.run(query)) as Contract;
         if (!contract) throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_NOT_FOUND"), 404);
         return contract;
+    }
+    /**
+     * Create an entry into contracts table
+     * @param contract - Payload to create contract
+     * @returns Returns promise with success response.
+     */
+    private async createContract(contract: Contract) {
+        const { Contracts } = cds.entities("opal.esourcing");
+        return await cds.run(INSERT.into(Contracts).entries([contract]));
     }
 
     /**

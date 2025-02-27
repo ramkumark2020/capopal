@@ -55,6 +55,30 @@ export class ContractManagementService extends cds.ApplicationService {
             }
         });
 
+        this.on("copy", async (req: Request) => {
+            try {
+                return await this.contractService.copyContract(req.params?.[0] as string, req.user.id);
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
+
+        this.on("renew", async (req: Request) => {
+            try {
+                return await this.contractService.renewContract(req.params?.[0] as string, req.user.id);
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
+
+        this.on("extendContract", async (req: Request) => {
+            try {
+                return await this.contractService.extendContract(req.params?.[0] as string, req.user.id);
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
+
         this.on("submit", async (req: Request) => {
             try {
                 return await this.contractService.submitContract(req.params?.[0] as string, req.user.id);
