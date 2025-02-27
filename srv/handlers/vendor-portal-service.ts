@@ -6,7 +6,7 @@ import { AttachmentService } from "../services/attachment-service";
 import { UserManagementHelperService } from "../services/user-management-service";
 import { VendorService } from "../services/vendor-management-service";
 
-export class VendorProfileService extends cds.ApplicationService {
+export class VendorPortalService extends cds.ApplicationService {
     vendorManagementService: VendorService = container.resolve(VendorService);
     userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
     attachmentService: AttachmentService = container.resolve(AttachmentService);

@@ -33,14 +33,14 @@ export class VendorManagementService extends cds.ApplicationService {
             return await this.vendorManagementService.onAfterVendorCreate(data, req);
         });
 
-        this.before("CREATE", "Users", async (req) => {
+        this.before("CREATE", "UsersList", async (req) => {
             const { data } = req;
-            if (data.userType == UserTypes.VendorUsers) {
+            if (data.type == UserTypes.VendorUsers) {
                 return await this.vendorManagementService.onBeforeUserCreate(data, req);
             }
         });
 
-        this.before("UPDATE", "VendorUsers", async (req) => {
+        this.before("UPDATE", "UsersList", async (req) => {
             return await this.vendorManagementService.onBeforeUserUpdate(req);
         });
 

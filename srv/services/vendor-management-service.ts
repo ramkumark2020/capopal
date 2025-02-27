@@ -111,10 +111,10 @@ export class VendorService {
     public async onBeforeUserUpdate(req: Request) {
         const { data } = req;
         const db = await cds.connect.to("db");
-        const { BTPIASUsers, VendorUsers } = db.entities("opal.esourcing");
+        const { BTPIASUsers, UsersList } = db.entities("opal.esourcing");
         //if there is a role change update the user group in IAS.
         if (data.role) {
-            const vendorUser = await SELECT.one.from(VendorUsers).where({ id: data.id });
+            const vendorUser = await SELECT.one.from(UsersList).where({ ID: data.ID });
             if (vendorUser) {
                 const btpIASUser = await SELECT.one.from(BTPIASUsers).where({ email: vendorUser.email });
                 if (btpIASUser) {
@@ -124,6 +124,8 @@ export class VendorService {
                         this.userService.toggleUserGroups(btpIASUser.id, ExternalVendorUserRole.Representative, ExternalVendorUserRole.Admin);
                     }
                 }
+            } else {
+                throw new Error("User not found");
             }
         }
     }
@@ -194,7 +196,7 @@ export class VendorService {
      */
     public async inviteToQuestionnaire(emails: string[], templateId: string, vendorId: string, comments: string): Promise<void> {
         // Fetch tempplate name
-        const { QuestionnaireTemplates, BTPIASUsers } = cds.entities("opal.esourcing");
+        const { QuestionnaireTemplates, UsersList } = cds.entities("opal.esourcing");
         const template = await SELECT.one.from(QuestionnaireTemplates).where({ ID: templateId });
         if (!template) {
             throw new Error("Template not found");
@@ -202,7 +204,7 @@ export class VendorService {
         const users: User[] = [];
         // Find the user from email
         for (const email of emails) {
-            const user = await SELECT.one.from(BTPIASUsers).where({ email: email });
+            const user = await SELECT.one.from(UsersList).where({ email: email });
             if (!user) {
                 throw new Error("User not found");
             } else {
