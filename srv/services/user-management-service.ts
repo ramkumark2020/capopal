@@ -158,4 +158,22 @@ export class UserManagementHelperService {
         const { BTPIASUsers } = db.entities("opal.esourcing");
         return await cds.run(SELECT.one.from(BTPIASUsers).where({ email: email }));
     }
+    /**
+     * Method to get sourcing managers
+     * @returns List of users
+     */
+    public async getSourcingManagers() {
+        const db = await cds.connect.to("db");
+        const { SourcingManagersVH } = db.entities("opal.esourcing");
+        return await cds.run(SELECT.from(SourcingManagersVH));
+    }
+    /**
+     * Method to get legal team members
+     * @returns List of users
+     */
+    public async getLegalReviewers() {
+        const db = await cds.connect.to("db");
+        const { LegalTeamUsers } = db.entities("opal.esourcing");
+        return await cds.run(SELECT.from(LegalTeamUsers));
+    }
 }
