@@ -5,17 +5,14 @@ import { UserTypes } from "../literals/enums";
 import { AttachmentService } from "../services/attachment-service";
 import { UserManagementHelperService } from "../services/user-management-service";
 import { VendorService } from "../services/vendor-management-service";
+import { VendorPortalHelperService } from "../services/vendor-portal-service";
 
 export class VendorPortalService extends cds.ApplicationService {
     vendorManagementService: VendorService = container.resolve(VendorService);
-    userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    vendorPortalService: VendorPortalHelperService = container.resolve(VendorPortalHelperService);
+    userManagement: UserManagementHelperService = container.resolve(UserManagementHelperService);
     attachmentService: AttachmentService = container.resolve(AttachmentService);
     init() {
-        this.on("READ", "Vendors", async (req, next) => {
-            const results = await next();
-            return this.vendorManagementService.addVendorsStatuses(results);
-        });
-
         this.before("CREATE", "UsersList", async (req) => {
             const { data } = req;
             if (data.userType == UserTypes.VendorUsers) {
@@ -57,6 +54,9 @@ export class VendorPortalService extends cds.ApplicationService {
             } catch (oError) {
                 await GenericErrorHandler.handleError(oError, req);
             }
+        });
+        this.on("getVendorId", async (req) => {
+            this.vendorPortalService.getVendorId(req.user.id);
         });
         return super.init();
     }
