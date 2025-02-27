@@ -262,7 +262,6 @@ export class ContractService {
      * @returns boolean flag
      */
     private isLegalReviewRequired(contract: Contract) {
-        if ((contract?.contractValue ?? 0) > this.contractAmountThreshold) return true;
-        return false;
+        return contract.isOpalPrecedent === false;
     }
 }
