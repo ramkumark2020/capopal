@@ -8,6 +8,8 @@ using {
 using {opal.esourcing as db} from '../../schema';
 
 entity Contracts : cuid, managed {
+    parentContract                        :      Association to Contracts;
+    copyFrom                              :      Association to Contracts;
     vendor                                :      Association to db.Vendors not null;
     status                                :      Association to db.ContractStatusVH default 'DRAFT';
     submittedBy                           :      Association to db.BTPIASUsers;
@@ -20,7 +22,6 @@ entity Contracts : cuid, managed {
     extendedOn                            :      DateTime              @title: 'Extended On';
     contractValue                         :      db.DollarValue;
     contractTerm                          :      Integer               @title: 'Contract Term';
-    copyFrom                              :      Association to Contracts;
     contractType                          :      Association to db.ContractTypeVH;
     contractHierarchy                     :      Association to db.ContractHierarchyVH;
     procurementCategory                   :      Association to db.ProcurementCategoryVH;

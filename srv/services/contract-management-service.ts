@@ -149,45 +149,17 @@ export class ContractService {
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
     public async copyContract(contractId: string, submittingUserEmail: string) {
-        const copyFromContract = await this.getContractById(contractId, true);
-        const newContract = Utils.deepClone(copyFromContract);
-        //delete unwanted fields
-        delete newContract.ID;
-        delete newContract.documents;
-        delete newContract.changeLogs;
-        delete newContract.createdAt;
-        delete newContract.createdBy;
-        delete newContract.modifiedAt;
-        delete newContract.modifiedBy;
-        newContract.stakeholders = copyFromContract.stakeholders?.map((stakeholder) => {
-            return { user_ID: stakeholder.user_ID };
-        });
-        newContract.sites = copyFromContract.sites?.map((site) => {
-            return { code: site.code, description: site.description };
-        });
-        newContract.businessUnits = copyFromContract.businessUnits?.map((bs) => {
-            return { code: bs.code };
-        });
-        newContract.regions = copyFromContract.regions?.map((region) => {
-            return { code: region.code };
-        });
+        const contract = await this.getContractById(contractId, true);
+        const newContract = this.createCopyOfContract(contract);
         //add new fields
         newContract.copyFrom_ID = contractId;
-        newContract.contractName = `Copy from ${copyFromContract.contractName}`;
+        newContract.contractName = `Copy from ${contract.contractName}`;
         newContract.status_code = ContractStatus.Draft;
         newContract.changeLogs = [];
         const results = (await this.createContract(newContract)) as any[];
-        const resultKeys = [...results];
-        const newContractId = resultKeys[0].ID;
+        const newContractId = [...results][0].ID;
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
-        await this.createChangeLog(
-            newContractId,
-            loggedInUserID,
-            null,
-            ContractStatus.Draft,
-            `Contract Copied from ${copyFromContract.contractName}`,
-            null
-        );
+        await this.createChangeLog(newContractId, loggedInUserID, null, ContractStatus.Draft, `Contract Copied from ${contract.contractName}`, null);
         return newContractId;
     }
     /* Renews contract. It creates new contract
@@ -196,9 +168,25 @@ export class ContractService {
      * @returns A promise that resolves to a new contract ID.
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
-    public async renewContract(contractId: string, submittingUserEmail: string) {
-        const newContractId = await this.copyContract(contractId, submittingUserEmail);
-        // const newContract = await this.getContractById(contractId);
+    public async renewContract(contractId: string, submittingUserEmail: string): Promise<string> {
+        const contract = await this.getContractById(contractId, true);
+        const newContract = this.createCopyOfContract(contract);
+        //add new fields
+        newContract.parentContract_ID = contractId;
+        newContract.contractName = `Renewal contract of ${contract.contractName}`;
+        newContract.status_code = ContractStatus.Draft;
+        newContract.changeLogs = [];
+        const results = (await this.createContract(newContract)) as any[];
+        const newContractId = [...results][0].ID;
+        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        await this.createChangeLog(
+            newContractId,
+            loggedInUserID,
+            null,
+            ContractStatus.Draft,
+            `Created Renewal Contract from ${contract.contractName}`,
+            null
+        );
         return newContractId;
     }
     /* Extends contract. It creates new contract
@@ -207,9 +195,26 @@ export class ContractService {
      * @returns A promise that resolves to a new contract ID.
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
-    public async extendContract() {
-        // const newContractId = await this.copyContract(contractId);
-        return "";
+    public async extendContract(contractId: string, submittingUserEmail: string) {
+        const contract = await this.getContractById(contractId, true);
+        const newContract = this.createCopyOfContract(contract);
+        //add new fields
+        newContract.parentContract_ID = contractId;
+        newContract.contractName = `Extension contract of ${contract.contractName}`;
+        newContract.status_code = ContractStatus.Draft;
+        newContract.changeLogs = [];
+        const results = (await this.createContract(newContract)) as any[];
+        const newContractId = [...results][0].ID;
+        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        await this.createChangeLog(
+            newContractId,
+            loggedInUserID,
+            null,
+            ContractStatus.Draft,
+            `Created Extension Contract from ${contract.contractName}`,
+            null
+        );
+        return newContractId;
     }
 
     /**
@@ -257,8 +262,8 @@ export class ContractService {
             closeAllowed: contract.status_code === ContractStatus.Aproved || contract.status_code === ContractStatus.Executed,
             executionAllowed: contract.status_code === ContractStatus.Aproved,
             copyAllowed: contract.status_code !== ContractStatus.Draft,
-            renewAllowed: false,
-            extendAllowed: false
+            renewAllowed: contract.status_code === ContractStatus.Aproved,
+            extendAllowed: contract.status_code === ContractStatus.Aproved
         };
     }
     /**
@@ -369,5 +374,34 @@ export class ContractService {
      */
     private isLegalReviewRequired(contract: Contract) {
         return contract.isOpalPrecedent === false;
+    }
+    /**
+     * Creates a copy of given contract
+     * @param contract Contract to copy
+     * @returns New contract object
+     */
+    private createCopyOfContract(contract: Contract) {
+        const newContract = Utils.deepClone(contract);
+        //delete unwanted fields
+        delete newContract.ID;
+        delete newContract.documents;
+        delete newContract.changeLogs;
+        delete newContract.createdAt;
+        delete newContract.createdBy;
+        delete newContract.modifiedAt;
+        delete newContract.modifiedBy;
+        newContract.stakeholders = contract.stakeholders?.map((stakeholder) => {
+            return { user_ID: stakeholder.user_ID };
+        });
+        newContract.sites = contract.sites?.map((site) => {
+            return { code: site.code, description: site.description };
+        });
+        newContract.businessUnits = contract.businessUnits?.map((bs) => {
+            return { code: bs.code };
+        });
+        newContract.regions = contract.regions?.map((region) => {
+            return { code: region.code };
+        });
+        return newContract;
     }
 }

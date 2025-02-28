@@ -1,7 +1,12 @@
 using opal.esourcing as db from '../db/schema';
 using {sap_gateway as external} from './external/sap-gateway.csn';
 
-@(requires: ['authenticated-user'])
+@(requires: [
+  'SourcingVendorManager',
+  'HealthSafetyApprover',
+  'EnvironmentalApprover',
+  'ProcurementApprover'
+])
 @(path: 'vendor-management')
 service VendorManagementService {
 
