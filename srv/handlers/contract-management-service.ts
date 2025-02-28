@@ -1,142 +1,142 @@
-import { Contract } from "#cds-models/ContractManagementService";
-import { ContractStatus } from "#cds-models/opal/esourcing";
-import cds, { Request } from "@sap/cds";
-import { container } from "tsyringe";
-import { GenericErrorHandler } from "../exceptions/generic-error-handler";
-import { IASUSERGROUPS } from "../literals/constants";
-import { AttachmentService } from "../services/attachment-service";
-import { ContractService } from "../services/contract-management-service";
-import { UserManagementHelperService } from "../services/user-management-service";
+// import { Contract } from "#cds-models/ContractManagementService";
+// import { ContractStatus } from "#cds-models/opal/esourcing";
+// import cds, { Request } from "@sap/cds";
+// import { container } from "tsyringe";
+// import { GenericErrorHandler } from "../exceptions/generic-error-handler";
+// import { IASUSERGROUPS } from "../literals/constants";
+// import { AttachmentService } from "../services/attachment-service";
+// import { ContractService } from "../services/contract-management-service";
+// import { UserManagementHelperService } from "../services/user-management-service";
 
-export class ContractManagementService extends cds.ApplicationService {
-    attachmentService: AttachmentService = container.resolve(AttachmentService);
-    contractService: ContractService = container.resolve(ContractService);
-    userManagement: UserManagementHelperService = container.resolve(UserManagementHelperService);
+// export class ContractManagementService extends cds.ApplicationService {
+//     attachmentService: AttachmentService = container.resolve(AttachmentService);
+//     contractService: ContractService = container.resolve(ContractService);
+//     userManagement: UserManagementHelperService = container.resolve(UserManagementHelperService);
 
-    init() {
-        this.on("READ", "SitesVH", async (req: Request) => {
-            const SAPGatewayService = await cds.connect.to("sap_gateway");
-            return await SAPGatewayService.run(req.query);
-        });
+//     init() {
+//         this.on("READ", "SitesVH", async (req: Request) => {
+//             const SAPGatewayService = await cds.connect.to("sap_gateway");
+//             return await SAPGatewayService.run(req.query);
+//         });
 
-        // this.before("DELETE", "Contracts", async () => {
-        //     //TODO delete associations such as attachments
-        // });
+//         // this.before("DELETE", "Contracts", async () => {
+//         //     //TODO delete associations such as attachments
+//         // });
 
-        this.after("READ", "Contracts", async (data: Array<Contract>) => {
-            this.contractService.enrichContractData(data?.[0]);
-        });
+//         this.after("READ", "Contracts", async (data: Array<Contract>) => {
+//             this.contractService.enrichContractData(data?.[0]);
+//         });
 
-        this.after("CREATE", "Contracts", async (data, req) => {
-            const loggedInUserID = (await this.userManagement.getHanaUserByEmail(req.user.id))?.ID;
-            await this.contractService.createChangeLog(data?.ID, loggedInUserID, null, ContractStatus.Draft, "Contract Created", null);
-        });
+//         this.after("CREATE", "Contracts", async (data, req) => {
+//             const loggedInUserID = (await this.userManagement.getHanaUserByEmail(req.user.id))?.ID;
+//             await this.contractService.createChangeLog(data?.ID, loggedInUserID, null, ContractStatus.Draft, "Contract Created", null);
+//         });
 
-        this.after("UPDATE", "Contracts", async (data, req) => {
-            const loggedInUserID = (await this.userManagement.getHanaUserByEmail(req.user.id))?.ID;
-            await this.contractService.createChangeLog(data?.ID, loggedInUserID, null, null, "Contract Details Updated", null);
-        });
+//         this.after("UPDATE", "Contracts", async (data, req) => {
+//             const loggedInUserID = (await this.userManagement.getHanaUserByEmail(req.user.id))?.ID;
+//             await this.contractService.createChangeLog(data?.ID, loggedInUserID, null, null, "Contract Details Updated", null);
+//         });
 
-        this.on("READ", "AssignedToTeamVH", async () => {
-            return [
-                { code: IASUSERGROUPS.SOURCING_TEAM.ID, description: IASUSERGROUPS.SOURCING_TEAM.DISPLAYNAME },
-                { code: IASUSERGROUPS.SOURCING_MGR.ID, description: IASUSERGROUPS.SOURCING_MGR.DISPLAYNAME },
-                { code: IASUSERGROUPS.LEGAL_TEAM.ID, description: IASUSERGROUPS.LEGAL_TEAM.DISPLAYNAME }
-            ];
-        });
+//         this.on("READ", "AssignedToTeamVH", async () => {
+//             return [
+//                 { code: IASUSERGROUPS.SOURCING_TEAM.ID, description: IASUSERGROUPS.SOURCING_TEAM.DISPLAYNAME },
+//                 { code: IASUSERGROUPS.SOURCING_MGR.ID, description: IASUSERGROUPS.SOURCING_MGR.DISPLAYNAME },
+//                 { code: IASUSERGROUPS.LEGAL_TEAM.ID, description: IASUSERGROUPS.LEGAL_TEAM.DISPLAYNAME }
+//             ];
+//         });
 
-        this.on("getActionPermissions", async (req: Request) => {
-            try {
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const user = req.user as any;
-                return await this.contractService.getContractPermissions(req.data?.contractId, user?.tokenInfo);
-            } catch (error) {
-                GenericErrorHandler.handleError(error);
-            }
-        });
+//         this.on("getActionPermissions", async (req: Request) => {
+//             try {
+//                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+//                 const user = req.user as any;
+//                 return await this.contractService.getContractPermissions(req.data?.contractId, user?.tokenInfo);
+//             } catch (error) {
+//                 GenericErrorHandler.handleError(error);
+//             }
+//         });
 
-        this.on("copy", async (req: Request) => {
-            try {
-                return await this.contractService.copyContract(req.params?.[0] as string, req.user.id);
-            } catch (error) {
-                GenericErrorHandler.handleError(error);
-            }
-        });
+//         this.on("copy", async (req: Request) => {
+//             try {
+//                 return await this.contractService.copyContract(req.params?.[0] as string, req.user.id);
+//             } catch (error) {
+//                 GenericErrorHandler.handleError(error);
+//             }
+//         });
 
-        this.on("renew", async (req: Request) => {
-            try {
-                return await this.contractService.renewContract(req.params?.[0] as string, req.user.id);
-            } catch (error) {
-                GenericErrorHandler.handleError(error);
-            }
-        });
+//         this.on("renew", async (req: Request) => {
+//             try {
+//                 return await this.contractService.renewContract(req.params?.[0] as string, req.user.id);
+//             } catch (error) {
+//                 GenericErrorHandler.handleError(error);
+//             }
+//         });
 
-        this.on("extendContract", async (req: Request) => {
-            try {
-                return await this.contractService.extendContract(req.params?.[0] as string, req.user.id);
-            } catch (error) {
-                GenericErrorHandler.handleError(error);
-            }
-        });
+//         this.on("extendContract", async (req: Request) => {
+//             try {
+//                 return await this.contractService.extendContract(req.params?.[0] as string, req.user.id);
+//             } catch (error) {
+//                 GenericErrorHandler.handleError(error);
+//             }
+//         });
 
-        this.on("submit", async (req: Request) => {
-            try {
-                return await this.contractService.submitContract(req.params?.[0] as string, req.user.id);
-            } catch (error) {
-                GenericErrorHandler.handleError(error);
-            }
-        });
+//         this.on("submit", async (req: Request) => {
+//             try {
+//                 return await this.contractService.submitContract(req.params?.[0] as string, req.user.id);
+//             } catch (error) {
+//                 GenericErrorHandler.handleError(error);
+//             }
+//         });
 
-        this.on("withdraw", async (req: Request) => {
-            try {
-                return await this.contractService.withdrawContract(req.params?.[0] as string, req.user.id);
-            } catch (error) {
-                GenericErrorHandler.handleError(error);
-            }
-        });
+//         this.on("withdraw", async (req: Request) => {
+//             try {
+//                 return await this.contractService.withdrawContract(req.params?.[0] as string, req.user.id);
+//             } catch (error) {
+//                 GenericErrorHandler.handleError(error);
+//             }
+//         });
 
-        this.on("close", async (req: Request) => {
-            try {
-                return await this.contractService.closeContract(req.params?.[0] as string, req.user.id);
-            } catch (error) {
-                GenericErrorHandler.handleError(error);
-            }
-        });
+//         this.on("close", async (req: Request) => {
+//             try {
+//                 return await this.contractService.closeContract(req.params?.[0] as string, req.user.id);
+//             } catch (error) {
+//                 GenericErrorHandler.handleError(error);
+//             }
+//         });
 
-        this.on("execute", async (req: Request) => {
-            try {
-                return await this.contractService.executeContract(req.params?.[0] as string, req.user.id);
-            } catch (error) {
-                GenericErrorHandler.handleError(error);
-            }
-        });
+//         this.on("execute", async (req: Request) => {
+//             try {
+//                 return await this.contractService.executeContract(req.params?.[0] as string, req.user.id);
+//             } catch (error) {
+//                 GenericErrorHandler.handleError(error);
+//             }
+//         });
 
-        this.on("sourcingManagerApproval", async (req: Request) => {
-            try {
-                return await this.contractService.managerApproval(req.params?.[0] as string, req.user.id, req.data.isApproved, req.data.comment);
-            } catch (error) {
-                GenericErrorHandler.handleError(error);
-            }
-        });
+//         this.on("sourcingManagerApproval", async (req: Request) => {
+//             try {
+//                 return await this.contractService.managerApproval(req.params?.[0] as string, req.user.id, req.data.isApproved, req.data.comment);
+//             } catch (error) {
+//                 GenericErrorHandler.handleError(error);
+//             }
+//         });
 
-        this.on("legalTeamApproval", async (req: Request) => {
-            try {
-                return await this.contractService.legalTeamApproval(req.params?.[0] as string, req.user.id, req.data.isApproved, req.data.comment);
-            } catch (error) {
-                GenericErrorHandler.handleError(error);
-            }
-        });
+//         this.on("legalTeamApproval", async (req: Request) => {
+//             try {
+//                 return await this.contractService.legalTeamApproval(req.params?.[0] as string, req.user.id, req.data.isApproved, req.data.comment);
+//             } catch (error) {
+//                 GenericErrorHandler.handleError(error);
+//             }
+//         });
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        this.on("READ", "Attachments", async (req: Request, next: any) => {
-            return await this.attachmentService.handleAttachmentRead(req, next);
-        });
-        this.on("DELETE", "Attachments", async (req: Request) => {
-            return await this.attachmentService.handleAttachmentDelete(req);
-        });
-        this.on("UPDATE", "Attachments", async (req: Request) => {
-            return await this.attachmentService.handleAttachmentCreateInDMS(req);
-        });
-        return super.init();
-    }
-}
+//         // eslint-disable-next-line @typescript-eslint/no-explicit-any
+//         this.on("READ", "Attachments", async (req: Request, next: any) => {
+//             return await this.attachmentService.handleAttachmentRead(req, next);
+//         });
+//         this.on("DELETE", "Attachments", async (req: Request) => {
+//             return await this.attachmentService.handleAttachmentDelete(req);
+//         });
+//         this.on("UPDATE", "Attachments", async (req: Request) => {
+//             return await this.attachmentService.handleAttachmentCreateInDMS(req);
+//         });
+//         return super.init();
+//     }
+// }

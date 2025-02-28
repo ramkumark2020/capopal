@@ -159,3 +159,17 @@ type ContractPermissions {
     renewAllowed     : Boolean;
     extendAllowed    : Boolean;
 }
+
+
+type VendorManagementPermissions {
+    healthAndSafetyApproveAllowed : Boolean;
+    environmentalApproveAllowed   : Boolean;
+    procurementApproveAllowed     : Boolean;
+    allApproveAllowed             : Boolean;
+    vendorCreationAllowed         : Boolean;
+    inviteToQuestionnaireAllowed  : Boolean;
+}
+
+type VendorPortalPermissions {
+    addUserAllowed : Boolean;
+}

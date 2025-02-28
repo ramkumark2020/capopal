@@ -241,12 +241,13 @@ service VendorManagementService {
   @readonly
   entity CountriesVH                   as projection on db.CountriesVH;
 
-  action updateStatusesAndSendNotification();
-  action fetchIASUsers();
-  action fetchIASGroups();
-  action toggleUserStatus(activate : Boolean, email : String);
-  action sendEmail(email : String);
-  action inviteToQuestionnaire(emails : array of String, templateId : UUID, vendorId : UUID, comments : String(1000));
+  action   updateStatusesAndSendNotification();
+  action   fetchIASUsers();
+  action   fetchIASGroups();
+  action   toggleUserStatus(activate : Boolean, email : String);
+  action   sendEmail(email : String);
+  action   inviteToQuestionnaire(emails : array of String, templateId : UUID, vendorId : UUID, comments : String(1000));
+  function getActionPermissions() returns db.VendorManagementPermissions;
 }
 
 @(path: 'job-scheduler')

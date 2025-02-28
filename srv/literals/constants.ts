@@ -68,6 +68,9 @@ export abstract class IASUSERGROUPS {
 export abstract class XSSCOPES {
     static readonly CONTRACT_APPROVER = "ContractApprover";
     static readonly LEGAL_REVIEW_APPROVER = "LegalApprover";
+    static readonly VENDOR_MANAGER = "SourcingVendorManager";
+    static readonly VENDOR_USER = "SourcingVendorUser";
+    static readonly VENDOR_ADMIN = "SourcingVendorAdmin";
 }
 
 export abstract class QUESTIONNAIREDOCTYPES {

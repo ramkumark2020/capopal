@@ -1,4 +1,4 @@
-import { BTPIASUser, QuestionnaireResult } from "#cds-models/opal/esourcing";
+import { BTPIASUser, QuestionnaireResult, VendorManagementPermissions } from "#cds-models/opal/esourcing";
 import {
     Contracts,
     ContractStatusVH,
@@ -23,7 +23,7 @@ import { autoInjectable, container } from "tsyringe";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
 import { GraphService } from "../integrations/graph-service";
-import { OPALCONSTANTS } from "../literals/constants";
+import { OPALCONSTANTS, XSSCOPES } from "../literals/constants";
 import {
     CertificateStatusPriorities,
     ContractStatusPriorities,
@@ -454,7 +454,7 @@ export class VendorService {
      *
      * @returns {Promise<void>} A promise that resolves when the operation is complete.
      */
-    public async beforeScoringCreate(req: Request) {
+    public async onBeforeScoringCreate(req: Request) {
         const { data } = req;
         const { QuestionnaireDepartmentScores, QuestionnaireScores } = cds.entities("opal.esourcing");
 
@@ -478,6 +478,26 @@ export class VendorService {
             //Delete only yhe questionnaire  scores for the department
             await DELETE.from(QuestionnaireScores).where({ department_ID: data.ID });
         }
+    }
+
+    /**
+     * Method to check what contract actons are allowed.
+     * @param jwt - User token req.user.tokenInfo
+     * @returns Promise<VendorManagementPermissions>
+     */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    public async getVendorManagementPermissions(jwt: any): Promise<VendorManagementPermissions> {
+        const clientId = jwt.clientId?.replace("sb-", "");
+        const userScopes: string[] = jwt.scopes;
+        const isVendorManager = userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER}`);
+        return {
+            healthAndSafetyApproveAllowed: false,
+            environmentalApproveAllowed: false,
+            procurementApproveAllowed: false,
+            allApproveAllowed: isVendorManager,
+            vendorCreationAllowed: isVendorManager,
+            inviteToQuestionnaireAllowed: isVendorManager
+        };
     }
 
     public async updateStatusesAndSendNotification() {
