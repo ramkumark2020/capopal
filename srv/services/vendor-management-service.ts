@@ -3,8 +3,11 @@ import {
     Contracts,
     ContractStatusVH,
     QuestionnaireAnswer,
+    QuestionnaireDepartmentScore,
     QuestionnaireDepartmentStatu,
     QuestionnaireHeader,
+    QuestionnaireScore,
+    ScoringTemplate,
     User,
     Users,
     Vendor,
@@ -328,9 +331,10 @@ export class VendorService {
                         .map((item: QuestionnaireAnswer) => item.departmentId)
                 )
             ];
+            const questionnaireResultsId = dataArray[0].questionnaireResults_ID;
             // Delete all previous records of the same department id records. So it will insert new records
             for (const departmentId of uniqueDepartmentIds) {
-                await DELETE.from(QuestionnaireAnswers).where({ departmentId: departmentId });
+                await DELETE.from(QuestionnaireAnswers).where({ departmentId: departmentId, questionnaireResults_ID: questionnaireResultsId });
             }
             //Lopp through the data and delete the certificate if it is not null
             for (const item of dataArray) {
@@ -436,6 +440,43 @@ export class VendorService {
             const err = error as MyError;
             logger.error(err.response.data.detail);
             throw new Error("Error while fetching Vendor Questionnaire");
+        }
+    }
+
+    /**
+     * Handles the logic to be executed before creating a scoring entry.
+     *
+     * This function deletes existing questionnaire department scores and questionnaire scores
+     * for the given department ID(s) to ensure that new records can be inserted without conflicts.
+     *
+     * @param req - The request object containing the data to be processed.
+     * @param req.data - The data to be processed, which can be an array of department scores or a single department score.
+     *
+     * @returns {Promise<void>} A promise that resolves when the operation is complete.
+     */
+    public async beforeScoringCreate(req: Request) {
+        const { data } = req;
+        const { QuestionnaireDepartmentScores, QuestionnaireScores } = cds.entities("opal.esourcing");
+
+        // Check if data is an object, if yes look for certificate property is not null
+        if (Array.isArray(data)) {
+            // Get unique department IDs from the data
+            const dataArray = data as QuestionnaireDepartmentScore[];
+            // Delete all previous records of the same department id records. So it will insert new records
+            for (const departmentScore of dataArray) {
+                await DELETE.from(QuestionnaireDepartmentScores).where({
+                    ID: departmentScore.ID
+                });
+                await DELETE.from(QuestionnaireScores).where({
+                    department_ID: departmentScore.ID
+                });
+            }
+        } else {
+            //Delete only yhe questionnaire department scores for the department
+            await DELETE.from(QuestionnaireDepartmentScores).where({ ID: data.ID });
+
+            //Delete only yhe questionnaire  scores for the department
+            await DELETE.from(QuestionnaireScores).where({ department_ID: data.ID });
         }
     }
 
@@ -581,8 +622,16 @@ export class VendorService {
      * 3. Create entry in QuestionnaireAnswers
      */
     private async createEntriesForQuestionnaire(vendorId: string, templateId: string, templateName: string) {
-        const { VendorQuestionnaire, QuestionnaireResults, QuestionnaireSections, QuestionnaireQuestions, QuestionnaireAnswers } =
-            cds.entities("opal.esourcing");
+        const {
+            VendorQuestionnaire,
+            QuestionnaireResults,
+            QuestionnaireSections,
+            QuestionnaireQuestions,
+            QuestionnaireAnswers,
+            ScoringTemplate,
+            QuestionnaireDepartmentScores,
+            QuestionnaireScores
+        } = cds.entities("opal.esourcing");
 
         const vendorQuestionnaireId = randomUUID();
 
@@ -616,5 +665,36 @@ export class VendorService {
             }
         }
         await INSERT.into(QuestionnaireAnswers).entries(questionnaireAnswers);
+
+        //Create Entries for Scoring
+        const scoringTemplates: ScoringTemplate[] = await SELECT.from(ScoringTemplate);
+        if (scoringTemplates.length > 0) {
+            const uniqueDepartmentIds = [...new Set(scoringTemplates.map((item: ScoringTemplate) => item.departmentId))];
+            const departmentScores: QuestionnaireDepartmentScore[] = [];
+            for (const departmentId of uniqueDepartmentIds) {
+                const departmentScore: QuestionnaireDepartmentScore = {
+                    ID: randomUUID(),
+                    departmentId: departmentId,
+                    questionnaireResults_ID: resultsId,
+                    totalScore: 0
+                };
+                departmentScores.push(departmentScore);
+            }
+            await INSERT.into(QuestionnaireDepartmentScores).entries(departmentScores);
+            for (const departmentScore of departmentScores) {
+                const scoringQuestions = scoringTemplates.filter((item: ScoringTemplate) => item.departmentId === departmentScore.departmentId);
+                const scores: QuestionnaireScore[] = [];
+                for (const scoringQuestion of scoringQuestions) {
+                    const score: QuestionnaireScore = {
+                        ID: randomUUID(),
+                        department_ID: departmentScore.ID,
+                        scoringQuestionId: scoringQuestion.scoringQuestionId,
+                        scoringValue: 0
+                    };
+                    scores.push(score);
+                }
+                await INSERT.into(QuestionnaireScores).entries(scores);
+            }
+        }
     }
 }
