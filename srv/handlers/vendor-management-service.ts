@@ -102,6 +102,8 @@ export class VendorManagementService extends cds.ApplicationService {
 
         this.on("fetchIASUsers", this.userService.fetchAndUpdateIASUsers);
 
+        this.on("fetchIASGroups", this.userService.fetchIASGroups);
+
         this.on("toggleUserStatus", async (req) => {
             try {
                 return await UserManagementHelperService.toggleUserStatus(req?.data?.email, req?.data?.activate, req.user.id);

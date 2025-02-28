@@ -1,4 +1,4 @@
-import { BTPIASUsersGroup, IASUser } from "#cds-models/opal/esourcing";
+import { BTPIASGroup, BTPIASUsersGroup, IASUser } from "#cds-models/opal/esourcing";
 import { Users } from "#cds-models/VendorManagementService";
 import cds from "@sap/cds";
 import { randomUUID } from "crypto";
@@ -32,6 +32,31 @@ export class UserManagementHelperService {
             await cds.run(UPSERT.into(BTPIASUsers).entries(userAndGroup?.btpIASUsers));
             await cds.run(UPSERT.into(BTPIASUsersGroups).entries(userAndGroup?.btpIASUsersGroups));
         }
+    }
+
+    /**
+     * Fetches IAS (Identity Authentication Service) groups and upserts them into the BTPIASGroups entity.
+     *
+     * This method retrieves IAS groups using the `IdentityAuthentication.getIASGroups` method,
+     * transforms the data into the `BTPIASGroup` format, and then upserts the transformed data
+     * into the `BTPIASGroups` entity in the `opal.esourcing` namespace.
+     *
+     * @returns {Promise<void>} A promise that resolves when the operation is complete.
+     */
+    public async fetchIASGroups() {
+        const iasGroups = await IdentityAuthentication.getIASGroups();
+        const btpIASGroup: BTPIASGroup[] = [];
+        if (!iasGroups) return;
+        for (const iasGroup of iasGroups) {
+            const group: BTPIASGroup = {
+                groupDisplayName: iasGroup.displayName,
+                groupName: iasGroup["urn:sap:cloud:scim:schemas:extension:custom:2.0:Group"].name,
+                groupId: iasGroup.id
+            };
+            btpIASGroup.push(group);
+        }
+        const { BTPIASGroups } = cds.entities("opal.esourcing");
+        await UPSERT.into(BTPIASGroups).entries(btpIASGroup);
     }
 
     /**
