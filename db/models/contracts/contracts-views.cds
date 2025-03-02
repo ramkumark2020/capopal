@@ -27,8 +27,7 @@ view ContractsOverview as
         contractTerm,
         case
             when
-                status.code         = 'PENDINGAPPROVAL'
-                and isOpalPrecedent = true
+                status.code = 'LEGALREVIEW'
             then
                 'SourcingLegalTeam'
             when
