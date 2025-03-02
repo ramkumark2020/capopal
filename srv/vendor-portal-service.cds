@@ -1,7 +1,10 @@
 using opal.esourcing as db from '../db/schema';
 
 
-@(requires: ['authenticated-user'])
+@(requires: [
+  'SourcingVendorAdmin',
+  'SourcingVendorUser'
+])
 @(path: 'vendor-portal')
 service VendorPortalService {
 
@@ -99,5 +102,4 @@ service VendorPortalService {
   }])
   action toggleUserStatus(activate : Boolean, email : String);
 
-  action getVendorId() returns UUID;
 }

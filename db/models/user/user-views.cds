@@ -15,7 +15,7 @@ view SourcingManagersVH as
             Users.lastName
     }
     where
-        Users.userGroup.groupName = 'Sourcing Manager';
+        Users.userGroup.iasGroup.groupName = 'SourcingManager';
 
 @readonly
 view LegalTeamUsers as
@@ -31,4 +31,4 @@ view LegalTeamUsers as
             Users.ID as ID
     }
     where
-        Users.userGroup.groupName = 'Sourcing Legal Team';
+        Users.userGroup.iasGroup.groupName = 'SourcingLegalTeam';

@@ -73,13 +73,13 @@ export class VendorManagementService extends cds.ApplicationService {
             return await this.vendorManagementService.onBeforeQuestionnaireResultsCreate(req);
         });
 
-        this.on("CREATE", "QuestionnaireDepartmentScores", async (req, next) => {
-            await this.vendorManagementService.beforeScoringCreate(req);
+        this.on("CREATE", "QuestionnaireAnswers", async (req, next) => {
+            await this.vendorManagementService.onQuestionnaireAnswersCreate(req);
             return await next();
         });
 
-        this.before("CREATE", "QuestionnaireAnswers", async (req) => {
-            return await this.vendorManagementService.onBeforeQuestionnaireResultsCreate(req);
+        this.before("CREATE", "QuestionnaireDepartmentScores", async (req) => {
+            return await this.vendorManagementService.onBeforeScoringCreate(req);
         });
 
         this.on("blockVendor", async (req) => {
@@ -102,6 +102,8 @@ export class VendorManagementService extends cds.ApplicationService {
 
         this.on("fetchIASUsers", this.userService.fetchAndUpdateIASUsers);
 
+        this.on("fetchIASGroups", this.userService.fetchIASGroups);
+
         this.on("toggleUserStatus", async (req) => {
             try {
                 return await UserManagementHelperService.toggleUserStatus(req?.data?.email, req?.data?.activate, req.user.id);
@@ -122,7 +124,15 @@ export class VendorManagementService extends cds.ApplicationService {
                 await GenericErrorHandler.handleError(oError, req);
             }
         });
-
+        this.on("getActionPermissions", async (req: Request) => {
+            try {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const user = req.user as any;
+                return await this.vendorManagementService.getVendorManagementPermissions(user?.tokenInfo);
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
         return super.init();
     }
 }

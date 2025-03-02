@@ -1,7 +1,12 @@
 using opal.esourcing as db from '../db/schema';
 using {sap_gateway as external} from './external/sap-gateway.csn';
 
-@(requires: ['authenticated-user'])
+@(requires: [
+  'SourcingVendorManager',
+  'HealthSafetyApprover',
+  'EnvironmentalApprover',
+  'ProcurementApprover'
+])
 @(path: 'vendor-management')
 service VendorManagementService {
 
@@ -236,11 +241,13 @@ service VendorManagementService {
   @readonly
   entity CountriesVH                   as projection on db.CountriesVH;
 
-  action updateStatusesAndSendNotification();
-  action fetchIASUsers();
-  action toggleUserStatus(activate : Boolean, email : String);
-  action sendEmail(email : String);
-  action inviteToQuestionnaire(emails : array of String, templateId : UUID, vendorId : UUID, comments : String(1000));
+  action   updateStatusesAndSendNotification();
+  action   fetchIASUsers();
+  action   fetchIASGroups();
+  action   toggleUserStatus(activate : Boolean, email : String);
+  action   sendEmail(email : String);
+  action   inviteToQuestionnaire(emails : array of String, templateId : UUID, vendorId : UUID, comments : String(1000));
+  function getActionPermissions() returns db.VendorManagementPermissions;
 }
 
 @(path: 'job-scheduler')
@@ -252,4 +259,5 @@ service VendorManagementService {
 service jobscheduler {
   action updateStatusesAndSendNotification();
   action fetchIASUsers();
+  action fetchIASGroups();
 }

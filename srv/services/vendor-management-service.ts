@@ -1,4 +1,4 @@
-import { BTPIASUser, QuestionnaireResult } from "#cds-models/opal/esourcing";
+import { BTPIASUser, QuestionnaireResult, VendorManagementPermissions } from "#cds-models/opal/esourcing";
 import {
     Contracts,
     ContractStatusVH,
@@ -10,12 +10,12 @@ import {
     ScoringTemplate,
     User,
     Users,
+    UsersList,
     Vendor,
     VendorCertificateWithStatus,
     VendorOverview,
     VendorQuestionnaire
 } from "#cds-models/VendorManagementService";
-import { Message } from "@microsoft/microsoft-graph-types";
 import cds, { Request } from "@sap/cds";
 import logger from "cf-nodejs-logging-support";
 import { randomUUID } from "crypto";
@@ -23,7 +23,7 @@ import { autoInjectable, container } from "tsyringe";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
 import { GraphService } from "../integrations/graph-service";
-import { OPALCONSTANTS } from "../literals/constants";
+import { OPALCONSTANTS, XSSCOPES } from "../literals/constants";
 import {
     CertificateStatusPriorities,
     ContractStatusPriorities,
@@ -33,6 +33,7 @@ import {
 } from "../literals/enums";
 import { MyError } from "../types/common-types";
 import { UserManagementHelperService } from "./user-management-service";
+import { EmailService } from "./email-service";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -41,6 +42,7 @@ export class VendorService {
     dmsService: DMSService = container.resolve(DMSService);
     graphService: GraphService = container.resolve(GraphService);
     userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    emailService: EmailService = container.resolve(EmailService);
     /**
      * Handles post-creation logic for vendors by initiating the creation of associated user accounts in an external Identity Access Management (IAM) system.
      * This method is triggered after a new vendor record is successfully created in the database.
@@ -197,14 +199,14 @@ export class VendorService {
      * @returns {Promise<void>} A promise that resolves when the invitation process is complete.
      * @throws {Error} If the template or user is not found, or if the questionnaire already exists for the vendor.
      */
-    public async inviteToQuestionnaire(emails: string[], templateId: string, vendorId: string, comments: string): Promise<void> {
+    public async inviteToQuestionnaire(emails: string[], templateId: string, vendorId: string, comments: string): Promise<string> {
         // Fetch tempplate name
         const { QuestionnaireTemplates, UsersList } = cds.entities("opal.esourcing");
         const template = await SELECT.one.from(QuestionnaireTemplates).where({ ID: templateId });
         if (!template) {
             throw new Error("Template not found");
         }
-        const users: User[] = [];
+        const users: UsersList[] = [];
         // Find the user from email
         for (const email of emails) {
             const user = await SELECT.one.from(UsersList).where({ email: email });
@@ -223,41 +225,12 @@ export class VendorService {
         await this.validateQuestionnaireTemplate(vendorId, templateId);
 
         // Create entries for the questionnaire
-        await this.createEntriesForQuestionnaire(vendorId, templateId, template.templateName);
+        const resultsId = await this.createEntriesForQuestionnaire(vendorId, templateId, template.templateName);
 
-        let assitanceMessage = "";
-        if (sourcingManagers.length > 0) {
-            assitanceMessage = `If you need any assistance, please reach out to ${sourcingManagers[0].firstName} ${sourcingManagers[0].lastName} at ${sourcingManagers[0].email}`;
-        }
-        const addComments = comments ? `Additional Comments: ${comments}` : "";
-        users.forEach((user) => {
-            const content = `
-            <h1>Hi ${user.firstName},</h1>
-            <p>Please use the below link to access the Opal eSOURCE Vendor Portal:</p>
-            <p><a href="https://opaldev.launchpad.cfapps.ap20.hana.ondemand.com/site/default#VendorMgmt-manage?sap-ui-app-id-hint=saas_approuter_au.com.opal.esource.vendormgmt">Questionnaire</a></p>
-            <p>${assitanceMessage}</p>
-            <p>Note: This questionnaire will expire after 14 days if not accessed and your account will be deactivated.</p>
-            <p>${addComments}</p>
-            <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>`;
+        //Send email to the users
+        await this.emailService.sendInviteToQuestionnaireEmail(sourcingManagers, users, comments, resultsId);
 
-            // Construct email
-            const emailContent: Message = {
-                toRecipients: [
-                    {
-                        emailAddress: {
-                            address: user.email
-                        }
-                    }
-                ],
-                subject: "You’ve Been Assigned a Questionnaire!",
-                body: {
-                    content: content,
-                    contentType: "html"
-                }
-            };
-            this.graphService.sendEmail(emailContent);
-        });
+        return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
 
     /**
@@ -454,7 +427,7 @@ export class VendorService {
      *
      * @returns {Promise<void>} A promise that resolves when the operation is complete.
      */
-    public async beforeScoringCreate(req: Request) {
+    public async onBeforeScoringCreate(req: Request) {
         const { data } = req;
         const { QuestionnaireDepartmentScores, QuestionnaireScores } = cds.entities("opal.esourcing");
 
@@ -478,6 +451,26 @@ export class VendorService {
             //Delete only yhe questionnaire  scores for the department
             await DELETE.from(QuestionnaireScores).where({ department_ID: data.ID });
         }
+    }
+
+    /**
+     * Method to check what contract actons are allowed.
+     * @param jwt - User token req.user.tokenInfo
+     * @returns Promise<VendorManagementPermissions>
+     */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    public async getVendorManagementPermissions(jwt: any): Promise<VendorManagementPermissions> {
+        const clientId = jwt.clientId?.replace("sb-", "");
+        const userScopes: string[] = jwt.scopes;
+        const isVendorManager = userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER}`);
+        return {
+            healthAndSafetyApproveAllowed: false,
+            environmentalApproveAllowed: false,
+            procurementApproveAllowed: false,
+            allApproveAllowed: isVendorManager,
+            vendorCreationAllowed: isVendorManager,
+            inviteToQuestionnaireAllowed: isVendorManager
+        };
     }
 
     public async updateStatusesAndSendNotification() {
@@ -696,5 +689,6 @@ export class VendorService {
                 await INSERT.into(QuestionnaireScores).entries(scores);
             }
         }
+        return resultsId;
     }
 }

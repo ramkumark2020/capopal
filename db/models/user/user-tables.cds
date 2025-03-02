@@ -12,7 +12,14 @@ entity BTPIASUsers : cuid, db.UserDetails {
 }
 
 entity BTPIASUsersGroups {
-    key groupId   : String;
-        groupName : String;
-    key user      : Association to BTPIASUsers;
+    key user     : Association to BTPIASUsers;
+    key groupId  : String;
+        iasGroup : Association to many BTPIASGroups
+                       on iasGroup.groupId = groupId;
+}
+
+entity BTPIASGroups {
+    key groupId          : String;
+        groupName        : String;
+        groupDisplayName : String;
 }

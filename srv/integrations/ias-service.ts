@@ -53,6 +53,31 @@ export abstract class IdentityAuthentication {
     }
 
     /**
+     * Fetches all groups from the IAS system.
+     * @returns A promise that resolves to an array of groups, or undefined if an error occurs.
+     */
+    public static async getIASGroups(): Promise<IASGroup[] | undefined> {
+        try {
+            const url = `/scim/Groups`;
+
+            let retries = 0;
+            while (retries < 3) {
+                try {
+                    const response: AxiosResponse = await axios.get(url);
+                    return response?.data?.Resources || [];
+                } catch (error) {
+                    const e = error as MyError;
+                    if (e.code === "ECONNRESET") retries++;
+                    else throw error;
+                }
+            }
+        } catch (error) {
+            const e = error as MyError;
+            logger.error(e?.message);
+        }
+    }
+
+    /**
      * Converts an IASUser object from the IAS API into a BTPIASUser object used within our system.
      * @param iasUser The user information retrieved from IAS.
      * @returns A transformed user object including extended properties like user groups.
@@ -72,7 +97,6 @@ export abstract class IdentityAuthentication {
         if (iasUser.meta["groups.cnt"] > 0) {
             hanaUser.userGroup = iasUser.groups.map((group) => ({
                 groupId: group.value,
-                groupName: group.display,
                 user_ID: iasUser.id
             }));
         }
