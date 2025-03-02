@@ -5,6 +5,10 @@ using {opal.esourcing as db} from '../../schema';
 view ContractsOverview as
     select from db.Contracts {
         ID,
+        createdAt,
+        createdBy,
+        modifiedAt,
+        modifiedBy,
         status.code                     as status,
         status.description              as statusDescription,
         contractName,
@@ -38,3 +42,5 @@ view ContractsOverview as
                 'SourcingTeam'
         end                             as assignedToTeam : String,
     }
+    order by
+        createdAt desc;
