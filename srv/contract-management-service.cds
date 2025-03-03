@@ -43,6 +43,11 @@ service ContractManagementService {
       action close()                                                                     returns String;
       @(restrict: [{
         grant: ['*'],
+        to   : ['ContractSubmitter']
+      }])
+      action reopen()                                                                    returns String;
+      @(restrict: [{
+        grant: ['*'],
         to   : ['ContractApprover']
       }])
       action sourcingManagerApproval(isApproved : Boolean, comment : db.ContractComment) returns String;

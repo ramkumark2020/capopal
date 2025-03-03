@@ -103,6 +103,14 @@ export class ContractManagementService extends cds.ApplicationService {
             }
         });
 
+        this.on("repen", async (req: Request) => {
+            try {
+                return await this.contractService.reOpenContract(req.params?.[0] as string, req.user.id);
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
+
         this.on("execute", async (req: Request) => {
             try {
                 return await this.contractService.executeContract(req.params?.[0] as string, req.user.id);

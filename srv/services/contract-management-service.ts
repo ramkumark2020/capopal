@@ -82,6 +82,25 @@ export class ContractService {
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
     /**
+     * Re-opens contract to previous status
+     * @param contractId - The ID of the contract to be submitted.
+     * @param submittingUserEmail - The user who is submitting the contract.
+     * @returns A promise that resolves to a success message.
+     * @throws GeneralHTTPException if the contract is not found or already submitted.
+     */
+    public async reOpenContract(contractId: string, submittingUserEmail: string): Promise<string> {
+        const contract = await this.getContractById(contractId, true);
+        if (contract.status_code !== ContractStatus.Closed)
+            throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
+        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const changeLogs = contract.changeLogs?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        const lastStatusChangeLog = changeLogs?.find((log: any) => log.newStatus !== null && log.newStatus !== "");
+        const status = lastStatusChangeLog?.newStatus as string;
+        await this.saveContract(contractId, { status_code: status });
+        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Re-opened", null);
+        return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
+    }
+    /**
      * Executes contract.
      * @param contractId - The ID of the contract to be submitted.
      * @param submittingUserEmail - The user who is submitting the contract.
