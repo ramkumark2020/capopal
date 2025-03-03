@@ -56,7 +56,7 @@ export class VendorPortalService extends cds.ApplicationService {
             }
         });
         this.on("getVendorId", async (req) => {
-            this.vendorPortalService.getVendorId(req.user.id);
+            return await this.vendorPortalService.getVendorId(req.user.id);
         });
         return super.init();
     }
