@@ -154,6 +154,7 @@ type ContractPermissions {
     rejectAllowed    : Boolean;
     withdrawAllowed  : Boolean;
     closeAllowed     : Boolean;
+    reopenAllowed    : Boolean;
     executionAllowed : Boolean;
     copyAllowed      : Boolean;
     renewAllowed     : Boolean;

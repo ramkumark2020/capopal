@@ -279,6 +279,7 @@ export class ContractService {
             rejectAllowed: approveAllowed,
             withdrawAllowed: contract.status_code === ContractStatus.PendingApproval,
             closeAllowed: contract.status_code === ContractStatus.Aproved || contract.status_code === ContractStatus.Executed,
+            reopenAllowed: contract.status_code === ContractStatus.Closed,
             executionAllowed: contract.status_code === ContractStatus.Aproved,
             copyAllowed: contract.status_code !== ContractStatus.Draft,
             renewAllowed: contract.status_code === ContractStatus.Aproved,
