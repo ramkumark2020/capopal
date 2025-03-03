@@ -247,6 +247,7 @@ export class ContractService {
         contract.regionsKeys = contract.regions?.map((r) => r.code as string)?.join(",") ?? "";
         contract.sitesKeys = contract.sites?.map((s) => s.code as string)?.join(",") ?? "";
         contract.approvers = await this.getContractApprovers(contract);
+        contract.assignedToTeam = contract?.approvers?.find((approver) => approver.active === true)?.code;
     }
 
     /**
@@ -377,10 +378,19 @@ export class ContractService {
      */
     private async getContractApprovers(contract: Contract) {
         if (!contract) throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_NOT_FOUND"), 404);
-        if (contract?.isExecutedContract) return [{ code: IASUSERGROUPS.SOURCING_TEAM.ID, description: IASUSERGROUPS.SOURCING_TEAM.DISPLAYNAME }];
-        const approvers = [{ code: IASUSERGROUPS.SOURCING_MGR.ID, description: IASUSERGROUPS.SOURCING_MGR.DISPLAYNAME }];
+        let isWithSourcingTeam = false,
+            isWithSourcingManager = false,
+            isWithLegalTeam = false;
+        if (contract.status_code === ContractStatus.PendingApproval) isWithSourcingManager = true;
+        else if (contract.status_code === ContractStatus.LegalReview) isWithLegalTeam = true;
+        else isWithSourcingTeam = true;
+        if (contract?.isExecutedContract)
+            return [{ code: IASUSERGROUPS.SOURCING_TEAM.ID, description: IASUSERGROUPS.SOURCING_TEAM.DISPLAYNAME, active: isWithSourcingTeam }];
+        const approvers = [
+            { code: IASUSERGROUPS.SOURCING_MGR.ID, description: IASUSERGROUPS.SOURCING_MGR.DISPLAYNAME, active: isWithSourcingManager }
+        ];
         if (this.isLegalReviewRequired(contract))
-            approvers.push({ code: IASUSERGROUPS.LEGAL_TEAM.ID, description: IASUSERGROUPS.LEGAL_TEAM.DISPLAYNAME });
+            approvers.push({ code: IASUSERGROUPS.LEGAL_TEAM.ID, description: IASUSERGROUPS.LEGAL_TEAM.DISPLAYNAME, active: isWithLegalTeam });
         return approvers;
     }
     /**

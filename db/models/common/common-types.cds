@@ -145,6 +145,7 @@ type CertificationType         : String enum {
 type ContractApprovers {
     code        : String;
     description : String;
+    active      : Boolean; //currenly assigned to
 }
 
 type ContractPermissions {
