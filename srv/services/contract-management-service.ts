@@ -95,7 +95,8 @@ export class ContractService {
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
         const changeLogs = contract.changeLogs?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         const lastStatusChangeLog = changeLogs?.find((log: any) => log.newStatus !== null && log.newStatus !== "");
-        const status = lastStatusChangeLog?.newStatus as string;
+        const status = lastStatusChangeLog?.newStatus_code as string;
+        if (!status) throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_REOPEN_ERROR"), 500);
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Re-opened", null);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
