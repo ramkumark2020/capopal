@@ -282,8 +282,14 @@ export class ContractService {
             reopenAllowed: contract.status_code === ContractStatus.Closed,
             executionAllowed: contract.status_code === ContractStatus.Aproved,
             copyAllowed: contract.status_code !== ContractStatus.Draft,
-            renewAllowed: contract.status_code === ContractStatus.Aproved,
-            extendAllowed: contract.status_code === ContractStatus.Aproved
+            renewAllowed:
+                contract.status_code === ContractStatus.Aproved ||
+                contract.status_code === ContractStatus.Executed ||
+                contract.status_code === ContractStatus.Expired,
+            extendAllowed:
+                contract.status_code === ContractStatus.Aproved ||
+                contract.status_code === ContractStatus.Executed ||
+                contract.status_code === ContractStatus.Expired
         };
     }
     /**
