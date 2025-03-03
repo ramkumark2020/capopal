@@ -100,6 +100,8 @@ service VendorPortalService {
     grant: ['*'],
     to   : ['SourcingVendorAdmin']
   }])
-  action toggleUserStatus(activate : Boolean, email : String);
+  action   toggleUserStatus(activate : Boolean, email : String);
+
+  function getVendorId() returns String;
 
 }
