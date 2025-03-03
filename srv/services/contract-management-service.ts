@@ -240,6 +240,22 @@ export class ContractService {
     }
 
     /**
+     * Deletes all contract attachments
+     * @param contractId - The ID of the contract to be submitted.
+     * @param email - The email of the user who created the change log.
+     */
+    public async deleteAllContractAttachments(contractId: string) {
+        const contract = await this.getContractById(contractId, true);
+        if (!contract.documents?.length) return;
+        const { ContractReferenceDocuments, Attachments } = cds.entities("opal.esourcing");
+        for (const document of contract.documents) {
+            if (document?.attachment?.dmsID) await this.dmsService.deleteDocument(document.attachment.dmsID);
+            if (document.attachment_ID) await DELETE.from(Attachments).byKey(document.attachment_ID);
+            await DELETE.from(ContractReferenceDocuments).byKey(document.ID);
+        }
+    }
+
+    /**
      * Enriches the contract data with additional information.
      * @param contract - The contract to be enriched.
      */
@@ -349,6 +365,9 @@ export class ContractService {
                 });
                 c.documents((d: any) => {
                     d("*");
+                    d.attachment((a: any) => {
+                        a("*");
+                    });
                 });
                 c.changeLogs((l: any) => {
                     l("*");
