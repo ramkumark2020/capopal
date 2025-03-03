@@ -95,7 +95,7 @@ export class ContractService {
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
         const changeLogs = contract.changeLogs?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         const lastStatusChangeLog = changeLogs?.find(
-            (log: any) => log.newStatus !== null && log.newStatus !== "" && log.newStatus !== ContractStatus.Closed
+            (log: any) => log.newStatus_code !== null && log.newStatus_code !== "" && log.newStatus_code !== ContractStatus.Closed
         );
         const status = lastStatusChangeLog?.newStatus_code as string;
         if (!status) throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_REOPEN_ERROR"), 500);
@@ -245,12 +245,11 @@ export class ContractService {
      */
     public async enrichContractData(contract: Contract) {
         if (!contract) return;
-        //Assuming read by key is called
         contract.businessUnitKeys = contract.businessUnits?.map((b) => b.code as string)?.join(",") ?? "";
         contract.regionsKeys = contract.regions?.map((r) => r.code as string)?.join(",") ?? "";
         contract.sitesKeys = contract.sites?.map((s) => s.code as string)?.join(",") ?? "";
-        contract.approvers = await this.getContractApprovers(contract);
-        contract.assignedToTeam = contract?.approvers?.find((approver) => approver.active === true)?.code;
+        contract.approvers = await this.getAssignedToInfo(contract);
+        contract.assignedToTeam = contract?.approvers?.find((approver) => approver.active === true)?.code || "";
     }
 
     /**
@@ -379,7 +378,7 @@ export class ContractService {
      * @returns A promise that resolves to a list of approvers.
      * @throws GeneralHTTPException if the contract is not found.
      */
-    private async getContractApprovers(contract: Contract) {
+    private async getAssignedToInfo(contract: Contract) {
         if (!contract) throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_NOT_FOUND"), 404);
         let isWithSourcingTeam = false,
             isWithSourcingManager = false,
@@ -387,9 +386,8 @@ export class ContractService {
         if (contract.status_code === ContractStatus.PendingApproval) isWithSourcingManager = true;
         else if (contract.status_code === ContractStatus.LegalReview) isWithLegalTeam = true;
         else isWithSourcingTeam = true;
-        if (contract?.isExecutedContract)
-            return [{ code: IASUSERGROUPS.SOURCING_TEAM.ID, description: IASUSERGROUPS.SOURCING_TEAM.DISPLAYNAME, active: isWithSourcingTeam }];
         const approvers = [
+            { code: IASUSERGROUPS.SOURCING_TEAM.ID, description: IASUSERGROUPS.SOURCING_TEAM.DISPLAYNAME, active: isWithSourcingTeam },
             { code: IASUSERGROUPS.SOURCING_MGR.ID, description: IASUSERGROUPS.SOURCING_MGR.DISPLAYNAME, active: isWithSourcingManager }
         ];
         if (this.isLegalReviewRequired(contract))
