@@ -19,9 +19,6 @@ export class AttachmentService {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     public async handleAttachmentCreateInDMS(req: any) {
         try {
-            // if (req?.req?.files?.length !== 1) {
-            //     return req.reject(400, SERVERMESSAGES.ERROR_ONE_FILE_EXPECTED);
-            // }
             const fileBuffer = await AttachmentUtils.getFileBufferFromHTTPReq(req.data.content);
             const db = await cds.connect.to("db");
             const { Attachments } = db.entities("opal.esourcing");
@@ -36,7 +33,6 @@ export class AttachmentService {
                 logger.info(SERVERMESSAGES.ILLEGAL_ATTACHMENT);
                 return req.error(403, SERVERMESSAGES.ILLEGAL_ATTACHMENT);
             }
-
             if (attachmentData.dmsID) return req.reject(400, SERVERMESSAGES.ATTACHMENT_ALREADY_EXIST);
             const sDMSFileID = await this.dmsService.createAttachment(attachmentData.fileName, attachmentData.mediaType, fileBuffer);
             if (!sDMSFileID) return req.reject(404, SERVERMESSAGES.DMS_UPLOAD_FAIL);

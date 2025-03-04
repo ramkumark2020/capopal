@@ -8,5 +8,9 @@ parameters:
   opal-esourcing-srv_health_check_timeout: 150
 properties:
   ENV_TYPE: test
-  WorkzoneBaseUrl: https://opalqas.launchpad.cfapps.ap20.hana.ondemand.com/site/default
-  VendorPortalUrl: https://opalqas-qas-esource-vendorportal.cfapps.ap20.hana.ondemand.com/aucomopalesourcevendorportal/index.html
+  
+modules:
+  - name: esourcing-srv
+    properties:
+      WorkzoneBaseUrl: https://opalqas.launchpad.cfapps.ap20.hana.ondemand.com/site/default
+      VendorPortalUrl: https://opalqas-qas-esource-vendorportal.cfapps.ap20.hana.ondemand.com/aucomopalesourcevendorportal/index.html
