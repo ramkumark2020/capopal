@@ -113,7 +113,7 @@ entity QuestionnaireDepartmentScores : cuid, managed {
     comments             : String(1000);
 
     @cascade
-    attachments          : Association to one db.Attachments
+    attachments          : Association to many db.Attachments
                                on ID = attachments.parentId;
 }
 
