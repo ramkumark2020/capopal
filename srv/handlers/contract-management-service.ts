@@ -19,9 +19,9 @@ export class ContractManagementService extends cds.ApplicationService {
             return await SAPGatewayService.run(req.query);
         });
 
-        // this.before("DELETE", "Contracts", async () => {
-        //     //TODO delete associations such as attachments
-        // });
+        this.before("DELETE", "Contracts", async (req) => {
+            await this.contractService.deleteAllContractAttachments(req.data?.ID);
+        });
 
         this.after("READ", "Contracts", async (data: Array<Contract>) => {
             this.contractService.enrichContractData(data?.[0]);
@@ -98,6 +98,14 @@ export class ContractManagementService extends cds.ApplicationService {
         this.on("close", async (req: Request) => {
             try {
                 return await this.contractService.closeContract(req.params?.[0] as string, req.user.id);
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
+
+        this.on("reopen", async (req: Request) => {
+            try {
+                return await this.contractService.reOpenContract(req.params?.[0] as string, req.user.id);
             } catch (error) {
                 GenericErrorHandler.handleError(error);
             }

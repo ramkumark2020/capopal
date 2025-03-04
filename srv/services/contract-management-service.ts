@@ -82,6 +82,28 @@ export class ContractService {
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
     /**
+     * Re-opens contract to previous status
+     * @param contractId - The ID of the contract to be submitted.
+     * @param submittingUserEmail - The user who is submitting the contract.
+     * @returns A promise that resolves to a success message.
+     * @throws GeneralHTTPException if the contract is not found or already submitted.
+     */
+    public async reOpenContract(contractId: string, submittingUserEmail: string): Promise<string> {
+        const contract = await this.getContractById(contractId, true);
+        if (contract.status_code !== ContractStatus.Closed)
+            throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
+        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const changeLogs = contract.changeLogs?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        const lastStatusChangeLog = changeLogs?.find(
+            (log: any) => log.newStatus_code !== null && log.newStatus_code !== "" && log.newStatus_code !== ContractStatus.Closed
+        );
+        const status = lastStatusChangeLog?.newStatus_code as string;
+        if (!status) throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_REOPEN_ERROR"), 500);
+        await this.saveContract(contractId, { status_code: status });
+        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Re-opened", null);
+        return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
+    }
+    /**
      * Executes contract.
      * @param contractId - The ID of the contract to be submitted.
      * @param submittingUserEmail - The user who is submitting the contract.
@@ -218,16 +240,32 @@ export class ContractService {
     }
 
     /**
+     * Deletes all contract attachments
+     * @param contractId - The ID of the contract to be submitted.
+     * @param email - The email of the user who created the change log.
+     */
+    public async deleteAllContractAttachments(contractId: string) {
+        const contract = await this.getContractById(contractId, true);
+        if (!contract.documents?.length) return;
+        const { ContractReferenceDocuments, Attachments } = cds.entities("opal.esourcing");
+        for (const document of contract.documents) {
+            if (document?.attachment?.dmsID) await this.dmsService.deleteDocument(document.attachment.dmsID);
+            if (document.attachment_ID) await DELETE.from(Attachments).byKey(document.attachment_ID);
+            await DELETE.from(ContractReferenceDocuments).byKey(document.ID);
+        }
+    }
+
+    /**
      * Enriches the contract data with additional information.
      * @param contract - The contract to be enriched.
      */
     public async enrichContractData(contract: Contract) {
         if (!contract) return;
-        //Assuming read by key is called
         contract.businessUnitKeys = contract.businessUnits?.map((b) => b.code as string)?.join(",") ?? "";
         contract.regionsKeys = contract.regions?.map((r) => r.code as string)?.join(",") ?? "";
         contract.sitesKeys = contract.sites?.map((s) => s.code as string)?.join(",") ?? "";
-        contract.approvers = await this.getContractApprovers(contract);
+        contract.approvers = await this.getAssignedToInfo(contract);
+        contract.assignedToTeam = contract?.approvers?.find((approver) => approver.active === true)?.code || "";
     }
 
     /**
@@ -260,10 +298,17 @@ export class ContractService {
             rejectAllowed: approveAllowed,
             withdrawAllowed: contract.status_code === ContractStatus.PendingApproval,
             closeAllowed: contract.status_code === ContractStatus.Aproved || contract.status_code === ContractStatus.Executed,
+            reopenAllowed: contract.status_code === ContractStatus.Closed,
             executionAllowed: contract.status_code === ContractStatus.Aproved,
             copyAllowed: contract.status_code !== ContractStatus.Draft,
-            renewAllowed: contract.status_code === ContractStatus.Aproved,
-            extendAllowed: contract.status_code === ContractStatus.Aproved
+            renewAllowed:
+                contract.status_code === ContractStatus.Aproved ||
+                contract.status_code === ContractStatus.Executed ||
+                contract.status_code === ContractStatus.Expired,
+            extendAllowed:
+                contract.status_code === ContractStatus.Aproved ||
+                contract.status_code === ContractStatus.Executed ||
+                contract.status_code === ContractStatus.Expired
         };
     }
     /**
@@ -320,6 +365,9 @@ export class ContractService {
                 });
                 c.documents((d: any) => {
                     d("*");
+                    d.attachment((a: any) => {
+                        a("*");
+                    });
                 });
                 c.changeLogs((l: any) => {
                     l("*");
@@ -349,12 +397,20 @@ export class ContractService {
      * @returns A promise that resolves to a list of approvers.
      * @throws GeneralHTTPException if the contract is not found.
      */
-    private async getContractApprovers(contract: Contract) {
+    private async getAssignedToInfo(contract: Contract) {
         if (!contract) throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_NOT_FOUND"), 404);
-        if (contract?.isExecutedContract) return [{ code: IASUSERGROUPS.SOURCING_TEAM.ID, description: IASUSERGROUPS.SOURCING_TEAM.DISPLAYNAME }];
-        const approvers = [{ code: IASUSERGROUPS.SOURCING_MGR.ID, description: IASUSERGROUPS.SOURCING_MGR.DISPLAYNAME }];
+        let isWithSourcingTeam = false,
+            isWithSourcingManager = false,
+            isWithLegalTeam = false;
+        if (contract.status_code === ContractStatus.PendingApproval) isWithSourcingManager = true;
+        else if (contract.status_code === ContractStatus.LegalReview) isWithLegalTeam = true;
+        else isWithSourcingTeam = true;
+        const approvers = [
+            { code: IASUSERGROUPS.SOURCING_TEAM.ID, description: IASUSERGROUPS.SOURCING_TEAM.DISPLAYNAME, active: isWithSourcingTeam },
+            { code: IASUSERGROUPS.SOURCING_MGR.ID, description: IASUSERGROUPS.SOURCING_MGR.DISPLAYNAME, active: isWithSourcingManager }
+        ];
         if (this.isLegalReviewRequired(contract))
-            approvers.push({ code: IASUSERGROUPS.LEGAL_TEAM.ID, description: IASUSERGROUPS.LEGAL_TEAM.DISPLAYNAME });
+            approvers.push({ code: IASUSERGROUPS.LEGAL_TEAM.ID, description: IASUSERGROUPS.LEGAL_TEAM.DISPLAYNAME, active: isWithLegalTeam });
         return approvers;
     }
     /**
