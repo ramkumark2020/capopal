@@ -22,4 +22,8 @@ export default class SystemService {
                 return "";
         }
     }
+
+    public getCAPServiceURL() {
+        return process.env?.CAPServiceURL;
+    }
 }

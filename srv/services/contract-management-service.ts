@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Contract, ContractChangeLog, ContractPermissions, ContractStatus } from "#cds-models/opal/esourcing";
 import cds from "@sap/cds";
+import moment from "moment";
 import { autoInjectable, container } from "tsyringe";
 import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 import { I18n } from "../i18n/i18n";
@@ -287,8 +288,12 @@ export class ContractService {
     public async markContractsAsExpired() {
         const db = await cds.connect.to("db");
         const { Contracts } = db.entities("opal.esourcing");
-        const expiredContracts = await cds.run(SELECT.from(Contracts).where({ expirationDate: new Date().toISOString() }));
-        for (const contract of expiredContracts) {
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        yesterday.setHours(0, 0, 0, 0);
+        const query = SELECT.from(Contracts).where({ expirationDate: moment(yesterday).format("YYYY-MM-DD") });
+        const contracts = await cds.run(query);
+        for (const contract of contracts) {
             await this.saveContract(contract.ID, { status_code: ContractStatus.Expired });
             await this.createChangeLog(contract.ID, "System", contract.status_code, ContractStatus.Expired, "Marked Contract as Expired", null);
         }
@@ -314,7 +319,11 @@ export class ContractService {
         const { Contracts } = db.entities("opal.esourcing");
         const futureDate = new Date();
         futureDate.setDate(futureDate.getDate() + 90);
-        const contracts = await cds.run(SELECT.from(Contracts).where({ expirationDate: futureDate.toISOString() }).columns(["ID", "expirationDate"]));
+        const contracts = await cds.run(
+            SELECT.from(Contracts)
+                .where({ expirationDate: moment(futureDate).format("YYYY-MM-DD") })
+                .columns(["ID", "expirationDate"])
+        );
         for (const contract of contracts) {
             const expiringContract = await this.getContractById(contract.ID, true);
             await this.emailService.sendContractExpiringEmail(expiringContract);
