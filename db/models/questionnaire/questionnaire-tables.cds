@@ -74,6 +74,8 @@ entity QuestionnaireResults : cuid, managed {
                                on departmentStatus.questionnaireResults = $self;
     departmentScores     : Composition[1, * ] of QuestionnaireDepartmentScores
                                on departmentScores.questionnaireResults = $self;
+    comments             : Composition[1, * ] of QuestionnaireComments
+                               on comments.questionnaireResults = $self;
 }
 
 entity QuestionnaireDepartmentStatus : managed {
@@ -110,7 +112,7 @@ entity QuestionnaireDepartmentScores : cuid, managed {
 
     scoringValues        : Composition[1, * ] of QuestionnaireScores
                                on scoringValues.department = $self;
-    comments             : String(1000);
+    comments             : db.Comment;
 
     @cascade
     attachments          : Association to many db.Attachments
@@ -138,6 +140,12 @@ entity QuestionnaireFieldVH {
         displayOrder : Integer;
 }
 
+entity QuestionnaireComments : cuid, managed {
+    questionnaireResults : Association to one QuestionnaireResults;
+    comment              : db.Comment;
+    displayName          : Association to one db.BTPIASUsers
+                               on displayName.email = createdBy;
+}
 
 /**
  * Dummy entity for QuestionnaireTemplate

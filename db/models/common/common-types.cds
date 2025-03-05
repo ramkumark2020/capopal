@@ -3,6 +3,7 @@ namespace opal.esourcing;
 type VendorID                  : String(10);
 type VendorName                : String(100);
 type ContractComment           : String(1000);
+type Comment                   : String(1000);
 
 type UserName {
     givenName  : String;
