@@ -4,10 +4,14 @@ import cookieParser from "cookie-parser";
 import { Application } from "express";
 import morgan from "morgan";
 import "reflect-metadata";
+import { container } from "tsyringe";
 import { CSRF } from "./config/csrf";
 import { HeaderSecurity } from "./config/header-security";
 import { InterceptorService } from "./config/interceptor-service";
 import { I18n } from "./i18n/i18n";
+import { JobSchedulingService } from "./integrations/btp-job-scheduler";
+const jobSchedulingService: JobSchedulingService = container.resolve(JobSchedulingService);
+
 cds.on("bootstrap", (app: Application) => {
     // app.use(multer().any());
     // Middleware for parsing cookies
@@ -23,6 +27,10 @@ cds.on("bootstrap", (app: Application) => {
     I18n.initialize();
     //odata v2 support
     app.use(cov2ap({ path: "v2" }));
+    //perform bootstrap operations
+    setTimeout(() => {
+        jobSchedulingService.scheduleJobsOnAppStart();
+    }, 5000);
 });
 
 module.exports = cds.server;

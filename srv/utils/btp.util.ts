@@ -1,5 +1,6 @@
 import { Destination, getDestination } from "@sap-cloud-sdk/connectivity";
 import { encodeAllParameters, executeHttpRequest } from "@sap-cloud-sdk/http-client";
+import axios from "axios";
 export default class BTPUtils {
     public static async readDestinationProperties(cfDestinationName: string) {
         const oDestination = await getDestination({
@@ -37,5 +38,22 @@ export default class BTPUtils {
         return await executeHttpRequest(destination, requestObject, {
             fetchCsrfToken: false
         });
+    }
+
+    public static async getClientCredentialsToken(tokenUrl: string, clientId: string, clientSecret: string) {
+        const tokenResponse = await axios.post(
+            tokenUrl,
+            new URLSearchParams({
+                grant_type: "client_credentials",
+                client_id: clientId,
+                client_secret: clientSecret
+            }),
+            {
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded"
+                }
+            }
+        );
+        return tokenResponse.data.access_token;
     }
 }

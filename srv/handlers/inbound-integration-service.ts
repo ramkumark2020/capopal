@@ -8,6 +8,7 @@ export class InboundIntegrationService extends cds.ApplicationService {
     vendorManagementService: VendorService = container.resolve(VendorService);
     contractService: ContractService = container.resolve(ContractService);
     userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
+
     init() {
         this.on("updateStatusesAndSendNotification", this.vendorManagementService.updateStatusesAndSendNotification);
 

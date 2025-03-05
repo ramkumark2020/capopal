@@ -78,3 +78,9 @@ export abstract class QUESTIONNAIREDOCTYPES {
     static readonly HSSE_PERFORMANCE = "HSSE_PERFORMANCE";
     static readonly MGMT_DISPOSAL_WASTE = "MGMT_DISPOSAL_WASTE";
 }
+export abstract class JOBSCHEDULER {
+    static readonly RECURRING_TYPE = "recurring";
+    static readonly ONE_TIME_TYPE = "one-time";
+    static readonly DAILY_JOB_NAME = "DailyOnceADayJob";
+    static readonly DAILY_JOB_CRON = "6.00am";
+}
