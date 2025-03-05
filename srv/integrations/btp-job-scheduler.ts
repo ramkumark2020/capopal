@@ -10,10 +10,17 @@ import SystemService from "../services/system-service";
 export class JobSchedulingService {
     systemService: SystemService = container.resolve(SystemService);
 
+    /**
+     * Schedules jobs on application start.
+     */
     public async scheduleJobsOnAppStart() {
         if (!(await this.getJobByName(JOBSCHEDULER.DAILY_JOB_NAME))) await this.createRecurringDailyJob();
     }
 
+    /**
+     * Creates a recurring daily job.
+     * @returns A promise that resolves to the job response or undefined if an error occurs.
+     */
     public async createRecurringDailyJob(): Promise<JobResponse | undefined> {
         try {
             const actionURL = `${this.systemService.getCAPServiceURL()}/odata/v4/inbound-integration-service/triggerDailyJob()`;
@@ -38,6 +45,10 @@ export class JobSchedulingService {
         }
     }
 
+    /**
+     * Retrieves all jobs.
+     * @returns A promise that resolves to the list of all jobs or undefined if an error occurs.
+     */
     public async getAllJobs(): Promise<AllJobsResponse | undefined> {
         try {
             const response = await (await this.getApiClient()).get(`/scheduler/jobs`);
@@ -47,6 +58,11 @@ export class JobSchedulingService {
         }
     }
 
+    /**
+     * Retrieves a job by its name.
+     * @param jobName - The name of the job to retrieve.
+     * @returns A promise that resolves to the job result or undefined if the job is not found or an error occurs.
+     */
     public async getJobByName(jobName: string): Promise<JobResult | undefined> {
         try {
             const response = await (await this.getApiClient()).get(`/scheduler/jobs?name=${jobName}`);
@@ -58,6 +74,11 @@ export class JobSchedulingService {
         }
     }
 
+    /**
+     * Retrieves a job by its ID.
+     * @param jobId - The ID of the job to retrieve.
+     * @returns A promise that resolves to the job result or undefined if the job is not found or an error occurs.
+     */
     public async getJob(jobId: string): Promise<JobResult | undefined> {
         try {
             const response = await (await this.getApiClient()).get(`/scheduler/jobs/${jobId}`);
@@ -69,6 +90,10 @@ export class JobSchedulingService {
         }
     }
 
+    /**
+     * Deletes a job by its ID.
+     * @param jobId - The ID of the job to delete.
+     */
     public async deleteJob(jobId: string) {
         try {
             await (await this.getApiClient()).delete(`/scheduler/jobs/${jobId}`);
@@ -77,6 +102,10 @@ export class JobSchedulingService {
         }
     }
 
+    /**
+     * Retrieves the API client for job scheduler.
+     * @returns A promise that resolves to the Axios instance.
+     */
     private async getApiClient(): Promise<AxiosInstance> {
         const jobSchedulerCreds = xsenv.serviceCredentials({ tag: "jobscheduler" }) as {
             url: string;
@@ -97,6 +126,11 @@ export class JobSchedulingService {
         });
     }
 
+    /**
+     * Handles errors by logging and throwing them.
+     * @param message - The error message.
+     * @param error - The error object.
+     */
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     private handleError(message: string, error: any) {
         logger.error(`Job Scheduler Error, ${message}`, error.response?.data || error.message);
