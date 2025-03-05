@@ -68,7 +68,13 @@ service VendorManagementService {
       scoringQuestion.scoringMinRange,
       scoringQuestion.scoringQuestionDesc
 
-    }
+    };
+
+  entity QuestionnaireComments         as
+    projection on db.QuestionnaireComments {
+      *,
+      displayName.displayName as displayName
+    };
 
   //************************************/
   //          Read Only Entities       */
