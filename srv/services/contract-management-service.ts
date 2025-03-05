@@ -139,6 +139,10 @@ export class ContractService {
         }
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, changeLogActivityTitle, comments);
+        //send emails
+        if (status === ContractStatus.Aproved) await this.emailService.sendContractApprovedEmail(contract);
+        else if (status === ContractStatus.Rejected) await this.emailService.sendContractRejectedEmail(contract);
+        else if (status === ContractStatus.LegalReview) await this.emailService.sendContractLegalReviewEmail(contract);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
     /**
@@ -159,6 +163,9 @@ export class ContractService {
         const status: ContractStatus = isApproved === true ? ContractStatus.Aproved : ContractStatus.Rejected;
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, changeLogActivityTitle, comments);
+        //send emails
+        if (status === ContractStatus.Aproved) await this.emailService.sendContractApprovedEmail(contract);
+        else if (status === ContractStatus.Rejected) await this.emailService.sendContractRejectedEmail(contract);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
     /* Copies contract to a new contract except attachments
@@ -265,18 +272,51 @@ export class ContractService {
         contract.assignedToTeam = contract?.approvers?.find((approver) => approver.active === true)?.code ?? "";
     }
 
+    /**
+     * Handles daily tasks for contract management.
+     */
     public async handleDailyTasks() {
-        await this.sendContractExpiringEmails();
+        await this.markContractsAsExpired();
+        await this.sendContractsExpiredEmails();
+        await this.sendContractsExpiringEmails();
     }
 
-    public async sendContractExpiringEmails() {
+    /**
+     * Marks contracts as expired if expiration date is today.
+     */
+    public async markContractsAsExpired() {
+        const db = await cds.connect.to("db");
+        const { Contracts } = db.entities("opal.esourcing");
+        const expiredContracts = await cds.run(SELECT.from(Contracts).where({ expirationDate: new Date().toISOString() }));
+        for (const contract of expiredContracts) {
+            await this.saveContract(contract.ID, { status_code: ContractStatus.Expired });
+            await this.createChangeLog(contract.ID, "System", contract.status_code, ContractStatus.Expired, "Marked Contract as Expired", null);
+        }
+    }
+
+    /**
+     * Sends email to stakeholders for contracts expired today.
+     */
+    public async sendContractsExpiredEmails() {
+        const db = await cds.connect.to("db");
+        const { Contracts } = db.entities("opal.esourcing");
+        const expiredContracts = await cds.run(SELECT.from(Contracts).where({ status_code: ContractStatus.Expired }).columns(["ID"]));
+        for (const contract of expiredContracts) {
+            const expiredContract = await this.getContractById(contract.ID, true);
+            await this.emailService.sendContractExpiredEmail(expiredContract);
+        }
+    }
+    /**
+     * Sends email to stakeholders for contracts expiring in 90 days.
+     */
+    public async sendContractsExpiringEmails() {
         const db = await cds.connect.to("db");
         const { Contracts } = db.entities("opal.esourcing");
         const futureDate = new Date();
         futureDate.setDate(futureDate.getDate() + 90);
-        const contracts = await cds.run(SELECT.from(Contracts).where({ expirationDate: futureDate }).columns(["ID", "expirationDate"]));
+        const contracts = await cds.run(SELECT.from(Contracts).where({ expirationDate: futureDate.toISOString() }).columns(["ID", "expirationDate"]));
         for (const contract of contracts) {
-            const expiringContract = await this.getContractById(contract.ID);
+            const expiringContract = await this.getContractById(contract.ID, true);
             await this.emailService.sendContractExpiringEmail(expiringContract);
         }
     }
