@@ -1,4 +1,3 @@
-import { Contract } from "#cds-models/ContractManagementService";
 import { ContractStatus } from "#cds-models/opal/esourcing";
 import cds, { Request } from "@sap/cds";
 import { container } from "tsyringe";
@@ -23,7 +22,8 @@ export class ContractManagementService extends cds.ApplicationService {
             await this.contractService.deleteAllContractAttachments(req.data?.ID);
         });
 
-        this.after("READ", "Contracts", async (data: Array<Contract>) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        this.after("READ", "Contracts", async (data: any) => {
             this.contractService.enrichContractData(data?.[0]);
         });
 

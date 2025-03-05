@@ -1,6 +1,6 @@
 import cds from "@sap/cds";
-import { ContractService } from "srv/services/contract-management-service";
 import { container } from "tsyringe";
+import { ContractService } from "../services/contract-management-service";
 import { UserManagementHelperService } from "../services/user-management-service";
 import { VendorService } from "../services/vendor-management-service";
 

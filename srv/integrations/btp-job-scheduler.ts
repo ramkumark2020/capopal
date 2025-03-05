@@ -1,10 +1,10 @@
 import xsenv from "@sap/xsenv";
 import axios, { AxiosInstance } from "axios";
 import logger from "cf-nodejs-logging-support";
-import BTPUtils from "srv/utils/btp.util";
 import { autoInjectable, container } from "tsyringe";
 import { HTTPMETHOD, JOBSCHEDULER } from "../literals/constants";
 import SystemService from "../services/system-service";
+import BTPUtils from "../utils/btp.util";
 
 @autoInjectable()
 export class JobSchedulingService {
