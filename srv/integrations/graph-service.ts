@@ -1,13 +1,15 @@
-import { autoInjectable, container } from "tsyringe";
-import "isomorphic-fetch";
-import { DestinationService } from "./destination-service";
-import { getDestination } from "@sap-cloud-sdk/connectivity";
-import { DESTINATIONS, MSGRAPH } from "../literals/constants";
 import { Client } from "@microsoft/microsoft-graph-client";
-import { GeneralHTTPException } from "../exceptions/custom-exceptions";
-import { MyError } from "../types/common-types";
 import { Message } from "@microsoft/microsoft-graph-types";
+import { getDestination } from "@sap-cloud-sdk/connectivity";
+import logger from "cf-nodejs-logging-support";
+import "isomorphic-fetch";
+import { autoInjectable, container } from "tsyringe";
+import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 import { I18n } from "../i18n/i18n";
+import { DESTINATIONS, MSGRAPH } from "../literals/constants";
+import { MyError } from "../types/common-types";
+import { DestinationService } from "./destination-service";
+
 @autoInjectable()
 export class GraphService {
     /**
@@ -44,6 +46,10 @@ export class GraphService {
      */
     public async sendEmail(mailContent: Message): Promise<void> {
         try {
+            if (!mailContent.toRecipients?.length) {
+                logger.warn(`No recipient provided for email. Email will be discarded`, mailContent);
+                return;
+            }
             const destination = await getDestination({
                 destinationName: DESTINATIONS.MSGRAPH
             });
