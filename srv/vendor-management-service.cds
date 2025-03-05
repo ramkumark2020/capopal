@@ -255,15 +255,3 @@ service VendorManagementService {
   action   inviteToQuestionnaire(emails : array of String, templateId : UUID, vendorId : UUID, comments : String(1000));
   function getActionPermissions() returns db.VendorManagementPermissions;
 }
-
-@(path: 'job-scheduler')
-@(requires: 'system-user')
-@(restrict: [{
-  grant: '*',
-  to   : 'SchedulerJob'
-}])
-service jobscheduler {
-  action updateStatusesAndSendNotification();
-  action fetchIASUsers();
-  action fetchIASGroups();
-}

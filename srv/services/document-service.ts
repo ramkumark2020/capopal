@@ -1,8 +1,8 @@
+import logger from "cf-nodejs-logging-support";
 import fs from "fs";
 import { GeneralHTTPException } from "../exceptions/custom-exceptions";
-import { DocumentDetails, MyError } from "../types/common-types";
-import { logger } from "@azure/identity";
 import { QUESTIONNAIREDOCTYPES } from "../literals/constants";
+import { DocumentDetails, MyError } from "../types/common-types";
 
 export abstract class DocumentService {
     /**

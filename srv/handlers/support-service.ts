@@ -1,9 +1,9 @@
-import { logger } from "@azure/identity";
 import cds from "@sap/cds";
+import logger from "cf-nodejs-logging-support";
+import { Readable } from "stream";
 import { GenericErrorHandler } from "../exceptions/generic-error-handler";
 import { I18n } from "../i18n/i18n";
 import { DocumentService } from "../services/document-service";
-import { Readable } from "stream";
 
 export class SupportService extends cds.ApplicationService {
     init() {
