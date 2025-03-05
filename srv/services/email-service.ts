@@ -43,7 +43,7 @@ export class EmailService {
     /** Sends an email to legal team review notifying of contract L2 approval
      * @param contract - The contract object with required expands e.g. vendor, lawyerReview
      */
-    public async sendContractEmailForLegalApproval(contract: Contract) {
+    public async sendContractLegalReviewEmail(contract: Contract) {
         try {
             const recipients: Recipient[] = [];
             if (contract.lawyerReview?.email) {
