@@ -262,7 +262,23 @@ export class ContractService {
         contract.regionsKeys = contract.regions?.map((r) => r.code as string)?.join(",") ?? "";
         contract.sitesKeys = contract.sites?.map((s) => s.code as string)?.join(",") ?? "";
         contract.approvers = await this.getAssignedToInfo(contract);
-        contract.assignedToTeam = contract?.approvers?.find((approver) => approver.active === true)?.code || "";
+        contract.assignedToTeam = contract?.approvers?.find((approver) => approver.active === true)?.code ?? "";
+    }
+
+    public async handleDailyTasks() {
+        await this.sendContractExpiringEmails();
+    }
+
+    public async sendContractExpiringEmails() {
+        const db = await cds.connect.to("db");
+        const { Contracts } = db.entities("opal.esourcing");
+        const futureDate = new Date();
+        futureDate.setDate(futureDate.getDate() + 90);
+        const contracts = await cds.run(SELECT.from(Contracts).where({ expirationDate: futureDate }).columns(["ID", "expirationDate"]));
+        for (const contract of contracts) {
+            const expiringContract = await this.getContractById(contract.ID);
+            await this.emailService.sendContractExpiringEmail(expiringContract);
+        }
     }
 
     /**
