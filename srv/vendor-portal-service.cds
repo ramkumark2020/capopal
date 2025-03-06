@@ -111,6 +111,6 @@ service VendorPortalService {
   }])
   action   toggleUserStatus(activate : Boolean, email : String);
 
-  function getVendorId() returns String;
+  function getInitialInfo() returns db.VendorPortalInitialInfo;
 
 }

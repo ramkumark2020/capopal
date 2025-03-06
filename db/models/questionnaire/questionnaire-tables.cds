@@ -78,7 +78,7 @@ entity QuestionnaireResults : cuid, managed {
                                on comments.questionnaireResults = $self;
 }
 
-entity QuestionnaireDepartmentStatus : managed {
+entity QuestionnaireDepartmentStatus : cuid, managed {
     key departmentId         : db.QuestionnaireId;
         status               : db.PrequalificationStatus;
         questionnaireResults : Association to one QuestionnaireResults;

@@ -173,6 +173,7 @@ type VendorManagementPermissions {
     inviteToQuestionnaireAllowed  : Boolean;
 }
 
-type VendorPortalPermissions {
-    addUserAllowed : Boolean;
+type VendorPortalInitialInfo {
+    isVendorAdmin : Boolean;
+    vendorId      : String
 }

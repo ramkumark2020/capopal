@@ -375,12 +375,12 @@ export class VendorService {
                 // Update department status to Pending Approval
                 await Promise.all(
                     uniqueDepartmentIds.map(async (departmentId) => {
-                        const departmentStatusData: QuestionnaireDepartmentStatu = {
-                            departmentId: departmentId as string,
-                            status: PrequalificationStatus.PendingApproval,
-                            questionnaireResults_ID: data[0].questionnaireResults_ID
-                        };
-                        await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
+                        await UPDATE(QuestionnaireDepartmentStatus)
+                            .where({
+                                questionnaireResults_ID: data[0].questionnaireResults_ID,
+                                departmentId: departmentId
+                            })
+                            .set({ status: PrequalificationStatus.PendingApproval });
                     })
                 );
             } else {
@@ -391,12 +391,12 @@ export class VendorService {
                     // Assuming UI will send only one department data at a time
                     // Update department status
                     const status = toUpdateDeptRecords[0].isSubmit === true ? PrequalificationStatus.PendingApproval : PrequalificationStatus.Draft;
-                    const departmentStatusData: QuestionnaireDepartmentStatu = {
-                        departmentId: data[0].departmentId as string,
-                        status: status,
-                        questionnaireResults_ID: data[0].questionnaireResults_ID
-                    };
-                    await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
+                    await UPDATE(QuestionnaireDepartmentStatus)
+                        .where({
+                            questionnaireResults_ID: data[0].questionnaireResults_ID,
+                            departmentId: data[0].departmentId as string
+                        })
+                        .set({ status: status });
                 }
             }
             // Get all the department status and find status based on status priority
@@ -464,7 +464,7 @@ export class VendorService {
     public async getVendorManagementPermissions(jwt: any): Promise<VendorManagementPermissions> {
         const clientId = jwt.clientId?.replace("sb-", "");
         const userScopes: string[] = jwt.scopes;
-        const isVendorManager = userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER}`);
+        const isVendorManager = userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`);
         return {
             healthAndSafetyApproveAllowed: false,
             environmentalApproveAllowed: false,
@@ -486,7 +486,7 @@ export class VendorService {
         switch (actionType) {
             case QuestionnaireActions.Approve:
                 await UPDATE(QuestionnaireDepartmentStatus)
-                    .byKey({
+                    .where({
                         questionnaireResults_ID: resultsId,
                         departmentId: departmentId
                     })
@@ -494,7 +494,7 @@ export class VendorService {
                 break;
             case QuestionnaireActions.Reject:
                 await UPDATE(QuestionnaireDepartmentStatus)
-                    .byKey({
+                    .where({
                         questionnaireResults_ID: resultsId,
                         departmentId: departmentId
                     })
@@ -502,7 +502,7 @@ export class VendorService {
                 break;
             case QuestionnaireActions.RFI:
                 await UPDATE(QuestionnaireDepartmentStatus)
-                    .byKey({
+                    .where({
                         questionnaireResults_ID: resultsId,
                         departmentId: departmentId
                     })
@@ -686,11 +686,13 @@ export class VendorService {
             VendorQuestionnaire,
             QuestionnaireResults,
             QuestionnaireSections,
+            QuestionnaireDepartments,
             QuestionnaireQuestions,
             QuestionnaireAnswers,
             ScoringTemplate,
             QuestionnaireDepartmentScores,
-            QuestionnaireScores
+            QuestionnaireScores,
+            QuestionnaireDepartmentStatus
         } = cds.entities("opal.esourcing");
 
         const vendorQuestionnaireId = randomUUID();
@@ -725,6 +727,21 @@ export class VendorService {
             }
         }
         await INSERT.into(QuestionnaireAnswers).entries(questionnaireAnswers);
+
+        //Get Questionnaire departments
+        const departments = await SELECT.from(QuestionnaireDepartments).where({ template_ID: templateId });
+
+        //Create QuestionnaireDepartmentStatus entries
+        const departmentStatuses: QuestionnaireDepartmentStatu[] = [];
+        for (const department of departments) {
+            const departmentStatus: QuestionnaireDepartmentStatu = {
+                departmentId: department.departmentId,
+                status: PrequalificationStatus.Invited,
+                questionnaireResults_ID: resultsId
+            };
+            departmentStatuses.push(departmentStatus);
+        }
+        await INSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatuses);
 
         //Create Entries for Scoring
         const scoringTemplates: ScoringTemplate[] = await SELECT.from(ScoringTemplate);
