@@ -45,7 +45,7 @@ service ContractManagementService {
   @cds.redirection.target
   entity ContractRegions            as
     projection on db.ContractRegions {
-      parent,
+      contract,
       code,
       description.description
     };
