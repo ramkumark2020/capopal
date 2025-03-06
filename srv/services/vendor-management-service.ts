@@ -3,6 +3,7 @@ import {
     Contracts,
     ContractStatusVH,
     QuestionnaireAnswer,
+    QuestionnaireComment,
     QuestionnaireDepartmentScore,
     QuestionnaireDepartmentStatu,
     QuestionnaireHeader,
@@ -29,7 +30,8 @@ import {
     ContractStatusPriorities,
     ExternalVendorUserRole,
     PrequalificationStatus,
-    PrequalificationStatusPriorities
+    PrequalificationStatusPriorities,
+    QuestionnaireActions
 } from "../literals/enums";
 import { MyError } from "../types/common-types";
 import { UserManagementHelperService } from "./user-management-service";
@@ -471,6 +473,71 @@ export class VendorService {
             vendorCreationAllowed: isVendorManager,
             inviteToQuestionnaireAllowed: isVendorManager
         };
+    }
+
+    public async questionnaireActions(
+        resultsId: string,
+        departmentId: string,
+        actionType: string,
+        comment: string,
+        loggedInUserID: string
+    ): Promise<string> {
+        const { VendorQuestionnaire, QuestionnaireResults, QuestionnaireDepartmentStatus, QuestionnaireComments } = cds.entities("opal.esourcing");
+        switch (actionType) {
+            case QuestionnaireActions.Approve:
+                await UPDATE(QuestionnaireDepartmentStatus)
+                    .byKey({
+                        questionnaireResults_ID: resultsId,
+                        departmentId: departmentId
+                    })
+                    .set({ status: PrequalificationStatus.Prequalified });
+                break;
+            case QuestionnaireActions.Reject:
+                await UPDATE(QuestionnaireDepartmentStatus)
+                    .byKey({
+                        questionnaireResults_ID: resultsId,
+                        departmentId: departmentId
+                    })
+                    .set({ status: PrequalificationStatus.Rejected });
+                break;
+            case QuestionnaireActions.RFI:
+                await UPDATE(QuestionnaireDepartmentStatus)
+                    .byKey({
+                        questionnaireResults_ID: resultsId,
+                        departmentId: departmentId
+                    })
+                    .set({ status: PrequalificationStatus.RFI });
+                break;
+            default:
+                throw new Error(await I18n.getTextfromi18n("QUESTIONNAIRE_INVALID_ACTION"));
+        }
+        //Update questionnaire comments
+        const comments: QuestionnaireComment = {
+            ID: randomUUID(),
+            comment: comment,
+            departmentId: departmentId,
+            questionnaireResults_ID: resultsId,
+            createdBy: loggedInUserID,
+            modifiedBy: loggedInUserID
+        };
+        await INSERT.into(QuestionnaireComments).entries(comments);
+
+        const questionnaireResults: QuestionnaireResult = await SELECT.one.from(QuestionnaireResults).where({ ID: resultsId });
+
+        //Get Vendor Questionnaire from Questionnaire Results
+        const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
+            .from(VendorQuestionnaire)
+            .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
+        //Check all the department status and if all are approved then update the vendor questionnaire status to Prequalified
+        const departmentStatus: QuestionnaireDepartmentStatu[] = await SELECT.from(QuestionnaireDepartmentStatus).where({
+            questionnaireResults_ID: resultsId
+        });
+        // Get all the department status
+        const isAllApproved = departmentStatus.every((deptStatus) => deptStatus.status === PrequalificationStatus.Prequalified);
+        if (isAllApproved) {
+            await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.Prequalified });
+        }
+        return await I18n.getTextfromi18n("QUESTIONNAIRE_ACTION_UPDATE_MESSAGE");
     }
 
     public async updateStatusesAndSendNotification() {

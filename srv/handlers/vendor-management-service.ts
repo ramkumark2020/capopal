@@ -127,6 +127,20 @@ export class VendorManagementService extends cds.ApplicationService {
                 GenericErrorHandler.handleError(error);
             }
         });
+
+        this.on("submitQuestionnaireActions", async (req: Request) => {
+            try {
+                return await this.vendorManagementService.questionnaireActions(
+                    req?.data?.resultsId,
+                    req?.data?.departmentId,
+                    req?.data?.action,
+                    req?.data?.comment,
+                    req.user.id
+                );
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
         return super.init();
     }
 }

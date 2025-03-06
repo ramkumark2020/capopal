@@ -109,6 +109,7 @@ type PrequalificationStatus    : String enum {
     ![PendingApproval] = 'Pending Approval';
     Draft              = 'Draft';
     Expiring           = 'Expiring';
+    RFI                = 'Request for Information';
 }
 
 @asset.range
