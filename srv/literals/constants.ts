@@ -2,9 +2,10 @@ export abstract class DESTINATIONS {
     static readonly DEST = "DestinationService";
     static readonly IAS = "IAS_SCIM_Admin";
     static readonly OKTA = "OKTAAPIs";
-    static readonly SAP_GATEWAY = "SAPGateway";
+    static readonly SAP_GATEWAY = "SAPGatewayBasicAuth";
     static readonly MSGRAPH = "MSGraphAPIs";
     static readonly DMS = "DocumentManagementService";
+    static readonly CAP = "ESourcingCAPService";
 }
 
 export abstract class HTTPMETHOD {
@@ -19,6 +20,7 @@ export abstract class MSGRAPH {
     static readonly URL = {
         SENDMAIL: "/users/<user GUID here>/sendMail"
     };
+    static readonly MAILBOX = "PrimarySmtpAddress";
 }
 
 export abstract class CONTENTTYPES {
@@ -44,6 +46,12 @@ export abstract class SERVERMESSAGES {
     static readonly ILLEGAL_ATTACHMENT = "Illegal Attachment";
     static readonly DMS_UPLOAD_FAIL = "Failed to upload file";
     static readonly DMS_NO_FILE = "File not exist in DMS";
+    static readonly DMS_DELETE_FAIL = "Error deleting attachment from DMS";
+    static readonly NO_ATTACHMENT_FOUND = "No attachment found for ID";
+    static readonly ATTACHMENT_ALREADY_EXIST = "Attachment already exists in DMS. Please delete the existing attachment before uploading a new one";
+    static readonly ERROR_CREATING_ATTACHMENT = "Error creating attachment in DMS";
+    static readonly ERROR_ONE_FILE_EXPECTED = "Exactly one file must be uploaded using form data";
+    static readonly ERROR_READING_ATTACHMENT = "Error reading attachment in DMS";
 }
 export abstract class OPALCONSTANTS {
     static readonly EMAIL = "opalanz.com";
@@ -55,4 +63,24 @@ export abstract class IASUSERGROUPS {
     static readonly SOURCING_MGR = { ID: "SourcingManager", DISPLAYNAME: "Sourcing Manager" };
     static readonly LEGAL_TEAM = { ID: "SourcingLegalTeam", DISPLAYNAME: "Legal Team" };
     static readonly SOURCING_TEAM = { ID: "SourcingTeam", DISPLAYNAME: "Sourcing Team" };
+}
+
+export abstract class XSSCOPES {
+    static readonly CONTRACT_APPROVER = "ContractApprover";
+    static readonly LEGAL_REVIEW_APPROVER = "LegalApprover";
+    static readonly VENDOR_MANAGER = "SourcingVendorManager";
+    static readonly VENDOR_USER = "SourcingVendorUser";
+    static readonly VENDOR_ADMIN = "SourcingVendorAdmin";
+}
+
+export abstract class QUESTIONNAIREDOCTYPES {
+    static readonly OPAL_SUPPLIER_CODE_OF_CONDUCT = "OPAL_SUPPLIER_CODE_OF_CONDUCT";
+    static readonly HSSE_PERFORMANCE = "HSSE_PERFORMANCE";
+    static readonly MGMT_DISPOSAL_WASTE = "MGMT_DISPOSAL_WASTE";
+}
+export abstract class JOBSCHEDULER {
+    static readonly RECURRING_TYPE = "recurring";
+    static readonly ONE_TIME_TYPE = "one-time";
+    static readonly DAILY_JOB_NAME = "DailyOnceADayJob";
+    static readonly DAILY_JOB_CRON = "6.00am";
 }

@@ -2,67 +2,80 @@ namespace opal.esourcing;
 
 using {
     cuid,
-    managed,
+    managed
+
 } from '@sap/cds/common';
 
 using {opal.esourcing as db} from '../../schema';
 
-entity Vendors : cuid {
-    name                          :      db.VendorName;
-    country                       :      String(100);
-    abnNumber                     :      String(20);
-    address                       :      String(100);
-    city                          :      String(50);
-    state                         :      String(50);
-    postalCode                    :      String(10);
-    erpAddress                    :      String(100);
-    erpCity                       :      String(50);
-    erpState                      :      String(50);
-    erpPostalCode                 :      String(10);
-    phoneNumber                   :      db.PhoneNumber;
-    fax                           :      String(20);
-    procurementCategory           :      Composition[1, * ] of ProcurementCategory
-                                             on procurementCategory.parent = $self;
-    businessUnit                  :      Composition[1, * ] of BusinessUnit
-                                             on businessUnit.parent = $self;
-    businessUnitManager           :      db.DisplayName;
-    region                        :      Composition[1, * ] of Region
-                                             on region.parent = $self;
-    sites                         :      Composition[1, * ] of Sites
-                                             on sites.parent = $self;
-    materialGroup                 :      String(100);
-    preferredSupplier             :      db.PreferredSupplierTier;
-    environmentRating             :      db.Rating;
-    laborHumanRightsRating        :      db.Rating;
-    ethicsRating                  :      db.Rating;
-    sustainableProcurementRating  :      db.Rating;
-    overallRating                 :      db.Rating;
-    strategicSourcingManager      :      Composition[1, * ] of db.Users
-                                             on  strategicSourcingManager.parentId = ID
-                                             and strategicSourcingManager.userType = 'Sourcing Manager';
-    estAnnualSupplierSpend        :      String(100);
-    financialRating               :      String(100);
-    secondarySapNumber            : many db.VendorID;
-    sapVendorID                   :      db.VendorID;
-    preQualificationStatus        :      db.PrequalificationStatus default 'Not Invited';
-    isActive                      :      Boolean default true;
-    @cds.autoexpose contacts      :      Composition[1, * ] of VendorContacts
-                                             on contacts.vendor = $self;
-    @cds.autoexpose contracts     :      Composition[1, * ] of db.Contracts
-                                             on contracts.vendor = $self;
-    @cds.autoexpose certificates  :      Composition[1, * ] of VendorCertificates
-                                             on certificates.vendor = $self;
-    @cds.autoexpose questionnaire :      Composition[1, * ] of VendorQuestionnaire
-                                             on questionnaire.vendor = $self;
+entity Vendors : cuid, managed {
+    name                           :      db.VendorName;
+    country                        :      String(100);
+    abnNumber                      :      String(20);
+    address                        :      String(100);
+    city                           :      String(50);
+    state                          :      String(50);
+    postalCode                     :      String(10);
+    erpAddress                     :      String(100);
+    erpCity                        :      String(50);
+    erpState                       :      String(50);
+    erpPostalCode                  :      String(10);
+    phoneNumber                    :      db.PhoneNumber;
+    fax                            :      String(20);
+    procurementCategories          :      Composition[1, * ] of ProcurementCategory
+                                              on procurementCategories.parent = $self;
+    businessUnits                  :      Composition[1, * ] of BusinessUnit
+                                              on businessUnits.parent = $self;
+    businessUnitManager            :      db.DisplayName;
+    regions                        :      Composition[1, * ] of Region
+                                              on regions.parent = $self;
+    sites                          :      Composition[1, * ] of Sites
+                                              on sites.parent = $self;
+    materialGroup                  :      String(100);
+    preferredSupplier              :      db.PreferredSupplierTier;
+    environmentRating              :      db.Rating;
+    laborHumanRightsRating         :      db.Rating;
+    ethicsRating                   :      db.Rating;
+    sustainableProcurementRating   :      db.Rating;
+    overallRating                  :      db.Rating;
+    strategicSourcingManagers      :      Composition[1, * ] of db.UsersList
+                                              on  strategicSourcingManagers.vendor = $self
+                                              and strategicSourcingManagers.type   = 'Sourcing Manager';
+    estAnnualSupplierSpend         :      String(100);
+    financialRating                :      String(100);
+    secondarySapNumber             : many db.VendorID;
+    sapVendorID                    :      db.VendorID;
+    virtual preQualificationStatus :      db.PrequalificationStatus default 'Not Invited';
+    isActive                       :      Boolean default true;
+    @cds.autoexpose contacts       :      Composition[1, * ] of VendorContacts
+                                              on contacts.vendor = $self;
+    @cds.autoexpose contracts      :      Composition[1, * ] of db.Contracts
+                                              on contracts.vendor = $self;
+    @cds.autoexpose certificates   :      Composition[1, * ] of db.Certificates
+                                              on certificates.vendor = $self;
+    @cds.autoexpose questionnaires :      Composition[1, * ] of VendorQuestionnaire
+                                              on questionnaires.vendor = $self;
 
     @cds.autoexpose
-    users                         :      Composition[1, * ] of db.Users
-                                             on  users.parentId = ID
-                                             and users.userType = 'Vendor Users';
+    users                          :      Composition[1, * ] of db.UsersList
+                                              on  users.vendor = $self
+                                              and users.type   = 'Vendor Users';
 
     @cascade
-    additionalDocuments           :      Association to many db.Attachments
-                                             on additionalDocuments.parentId = ID;
+    additionalDocuments            :      Association to many db.Attachments
+                                              on additionalDocuments.parentId = ID;
+}
+
+entity UsersList : cuid, managed {
+    type        : db.UserType;
+    email       : db.Email;
+    firstName   : db.FirstName;
+    lastName    : db.LastName;
+    displayName : db.DisplayName;
+    role        : String(100);
+    vendor      : Association to one Vendors;
+    user        : Association to one db.BTPIASUsers
+                      on user.email = email;
 }
 
 aspect MultiSelect {
@@ -94,7 +107,7 @@ entity Sites : MultiSelect {
 }
 
 @assert.unique: {email: [email]}
-entity VendorContacts : cuid {
+entity VendorContacts : cuid, managed {
     vendor      : Association to Vendors;
     contactType : String(100);
     fullName    : db.UserName;
@@ -103,29 +116,13 @@ entity VendorContacts : cuid {
     phoneNumber : db.PhoneNumber;
 }
 
-entity VendorQuestionnaire : cuid {
+entity VendorQuestionnaire : cuid, managed {
     vendor               : Association to Vendors;
-    questionnaireName    : db.QuestionnaireName;
-    questionnaireVersion : db.QuestionnaireVersion;
     effectiveDate        : Date;
     expirationDate       : Date;
+    templateId           : UUID;
+    templateName         : db.QuestionnaireTemplateName;
     status               : db.PrequalificationStatus;
-}
-
-
-entity VendorCertificates : cuid {
-    vendor            : Association to Vendors;
-    status            : db.CertificationStatus;
-    type              : db.CertificationType;
-    effectiveDate     : Date;
-    expiryDate        : Date;
-    issuer            : String(100);
-    certificateYear   : Integer;
-    certificateNumber : Integer;
-    location          : String(100);
-    description       : String(300);
-
-    @cascade
-    attachments       : Association to many db.Attachments
-                            on ID = attachments.parentId;
+    questionnaireResults : Association to one db.QuestionnaireResults
+                               on questionnaireResults.vendorQuestionnaire = $self;
 }

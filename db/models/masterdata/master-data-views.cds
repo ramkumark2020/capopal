@@ -4,9 +4,23 @@ using {opal.esourcing as db} from '../../schema';
 
 @readonly
 view QuestionnaireTypeVH as
-    select from db.VendorQuestionnaire distinct {
-        key questionnaireName as type : db.QuestionnaireName
+    select from db.QuestionnaireTemplates distinct {
+        key ID           as code,
+            templateName as description : db.QuestionnaireTemplateName,
+            version
     }
+    where
+        isActive = true;
+
+@readonly
+view DepartmentsVH as
+    select from db.QuestionnaireDepartments distinct {
+        key departmentId   as code,
+            departmentName as description
+    }
+    where
+        isActualDepartment = true;
+
 
 @readonly
 view BusinessUnitManagerVH as
@@ -18,7 +32,8 @@ view BusinessUnitManagerVH as
 view ProcurementCategoryVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -28,7 +43,8 @@ view ProcurementCategoryVH as
 view BusinessUnitVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -38,7 +54,8 @@ view BusinessUnitVH as
 view RegionVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -48,7 +65,8 @@ view RegionVH as
 view PrequalificationStatusVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -58,7 +76,8 @@ view PrequalificationStatusVH as
 view PreferredSupplierVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -68,7 +87,8 @@ view PreferredSupplierVH as
 view FinancialRatingVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -78,7 +98,8 @@ view FinancialRatingVH as
 view EstAnnualSupplierSpendVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -88,7 +109,8 @@ view EstAnnualSupplierSpendVH as
 view CertificateTypeVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -98,7 +120,8 @@ view CertificateTypeVH as
 view ContactTypeVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -109,7 +132,8 @@ view ContactTypeVH as
 view EmployeeRoleVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -119,7 +143,8 @@ view EmployeeRoleVH as
 view ContractTypeVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -129,7 +154,8 @@ view ContractTypeVH as
 view ContractHierarchyVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -139,7 +165,8 @@ view ContractHierarchyVH as
 view ContractStatusVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -149,7 +176,8 @@ view ContractStatusVH as
 view ContractSizeVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -159,7 +187,8 @@ view ContractSizeVH as
 view PriceReviewFrequencyVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -169,7 +198,8 @@ view PriceReviewFrequencyVH as
 view PartiesVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -179,7 +209,8 @@ view PartiesVH as
 view RebateReviewFrequencyVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -189,7 +220,8 @@ view RebateReviewFrequencyVH as
 view CertificationStatusVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -199,7 +231,8 @@ view CertificationStatusVH as
 view DeparmentStatusVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -209,7 +242,8 @@ view DeparmentStatusVH as
 view CountriesVH as
     select from db.MasterData {
         key code,
-            description
+            description,
+            sortOrder
     }
     where
             active   = true
@@ -221,8 +255,21 @@ view StatesVH as
         key code,
             description,
             category,
-            parent
+            parent,
+            sortOrder
     }
     where
             active   = true
         and category = 'STATES';
+
+@readonly
+view ContractDocTypesVH as
+    select from db.MasterData {
+        key code,
+            description,
+            category,
+            sortOrder
+    }
+    where
+            active   = true
+        and category = 'CONTRACTDOC';

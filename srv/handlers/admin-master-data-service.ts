@@ -28,6 +28,25 @@ class ManageMasterDataService extends cds.ApplicationService {
             await ManageMasterDataHelper.upsertMasterData(req.data, req.user.id);
         });
 
+        /**
+         * Handles Questionnaire Template dummy read
+         * @param req - The incoming request object containing data and user information.
+         */
+        this.on("QuestionnaireMasterData", async () => {
+            return {
+                id: "1",
+                dummy: "Excel upload"
+            };
+        });
+
+        /**
+         * Handles  UPDATE operations for the QuestionnaireMasterData entity.
+         * @param req - The incoming request object containing data and user information.
+         */
+        this.on("UPDATE", "QuestionnaireMasterData", async (req: Request) => {
+            await ManageMasterDataHelper.updateQuestionnaireMasterData(req);
+        });
+
         return super.init();
     }
 }

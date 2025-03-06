@@ -7,6 +7,54 @@
             "description": "UAA"
         },
         {
+            "name": "$XSAPPNAME.SourcingTeam",
+            "description": "Scope for the sourcing team"
+        },
+        {
+            "name": "$XSAPPNAME.SourcingManager",
+            "description": "Scope for the sourcing manager"
+        },
+        {
+            "name": "$XSAPPNAME.SourcingLegalTeam",
+            "description": "Scope for the sourcing legal team"
+        },
+        {
+            "name": "$XSAPPNAME.ContractSubmitter",
+            "description": "Scope to grant access to esourcing for the contract submissions"
+        },
+        {
+            "name": "$XSAPPNAME.LegalApprover",
+            "description": "Scope to grant access to esourcing for the legal review approval"
+        },
+        {
+            "name": "$XSAPPNAME.ContractApprover",
+            "description": "Scope to grant access to esourcing for the contract approvals"
+        },
+        {
+            "name": "$XSAPPNAME.SourcingVendorManager",
+            "description": "Scope for the sourcing vendor manager"
+        },
+        {
+            "name": "$XSAPPNAME.SourcingVendorAdmin",
+            "description": "Scope for the sourcing vendor admin"
+        },
+        {
+            "name": "$XSAPPNAME.SourcingVendorUser",
+            "description": "Scope for the sourcing vendor user"
+        },
+        {
+            "name": "$XSAPPNAME.HealthSafetyApprover",
+            "description": "Scope for the sourcing haealth and safety approver"
+        },
+        {
+            "name": "$XSAPPNAME.EnvironmentalApprover",
+            "description": "Scope for the sourcing Environmental approver"
+        },
+        {
+            "name": "$XSAPPNAME.ProcurementApprover",
+            "description": "Scope for the sourcing procurement approver"
+        },
+        {
             "name": "$XSAPPNAME.SchedulerJob",
             "description": "Scope to grant access to esourcing for the job scheduler service",
             "grant-as-authority-to-apps": ["$XSSERVICENAME(jobscheduler)"]
@@ -18,6 +66,66 @@
             "name": "Token_Exchange",
             "description": "UAA",
             "scope-references": ["uaa.user"]
+        },
+        {
+            "name": "SourcingTeam",
+            "description": "Role template for the sourcing team",
+            "scope-references": ["$XSAPPNAME.SourcingTeam"]
+        },
+        {
+            "name": "SourcingManager",
+            "description": "Role template for the sourcing manager",
+            "scope-references": ["$XSAPPNAME.SourcingManager"]
+        },
+        {
+            "name": "SourcingLegalTeam",
+            "description": "Role template for the sourcing legal team",
+            "scope-references": ["$XSAPPNAME.SourcingLegalTeam"]
+        },
+        {
+            "name": "ContractSubmitter",
+            "description": "Role template for Contract Submitter",
+            "scope-references": ["$XSAPPNAME.ContractSubmitter"]
+        },
+        {
+            "name": "ContractApprover",
+            "description": "Role template for Contract Approver",
+            "scope-references": ["$XSAPPNAME.ContractApprover"]
+        },
+        {
+            "name": "LegalApprover",
+            "description": "Role template for Legal Team Approvals",
+            "scope-references": ["$XSAPPNAME.LegalApprover"]
+        },
+        {
+            "name": "SourcingVendorManager",
+            "description": "Role template for the sourcing vendor manager",
+            "scope-references": ["$XSAPPNAME.SourcingVendorManager"]
+        },
+        {
+            "name": "SourcingVendorAdmin",
+            "description": "Role template for the sourcing vendor admin",
+            "scope-references": ["$XSAPPNAME.SourcingVendorAdmin"]
+        },
+        {
+            "name": "SourcingVendorUser",
+            "description": "Role template for the sourcing vendor user",
+            "scope-references": ["$XSAPPNAME.SourcingVendorUser"]
+        },
+        {
+            "name": "HealthSafetyApprover",
+            "description": "Role template for the sourcing health and safety approver",
+            "scope-references": ["$XSAPPNAME.HealthSafetyApprover"]
+        },
+        {
+                "name": "EnvironmentalApprover",
+                "description": "Role template for the sourcing environmental approver",
+                "scope-references": ["$XSAPPNAME.EnvironmentalApprover"]
+        },
+        {
+                "name": "ProcurementApprover",
+                "description": "Role template for the sourcing procurement approver",
+                "scope-references": ["$XSAPPNAME.ProcurementApprover"]
         }
     ],
     "oauth2-configuration": {

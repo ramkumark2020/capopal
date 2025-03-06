@@ -1,14 +1,14 @@
-import { Users } from "#cds-models/ContractManagementService";
-import { BTPIASUsersGroup, IASUser } from "#cds-models/opal/esourcing";
+import { BTPIASGroup, BTPIASUsersGroup, IASUser } from "#cds-models/opal/esourcing";
+import { Users } from "#cds-models/VendorManagementService";
 import cds from "@sap/cds";
+import { randomUUID } from "crypto";
+import { autoInjectable } from "tsyringe";
 import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 import { I18n } from "../i18n/i18n";
 import { IdentityAuthentication } from "../integrations/ias-service";
-import { autoInjectable } from "tsyringe";
-import { IASGroupUsers, MyError } from "../types/common-types";
-import { ExternalVendorUserRole } from "../literals/enums";
 import { OPALCONSTANTS } from "../literals/constants";
-import { randomUUID } from "crypto";
+import { ExternalVendorUserRole } from "../literals/enums";
+import { IASGroupUsers, MyError } from "../types/common-types";
 
 @autoInjectable()
 export class UserManagementHelperService {
@@ -32,14 +32,31 @@ export class UserManagementHelperService {
             await cds.run(UPSERT.into(BTPIASUsers).entries(userAndGroup?.btpIASUsers));
             await cds.run(UPSERT.into(BTPIASUsersGroups).entries(userAndGroup?.btpIASUsersGroups));
         }
+    }
 
-        //Also update the email verified field of the Users table
-        const unverifiedUsers = await SELECT.from(Users).where({ emailVerified: false });
-        unverifiedUsers.forEach((user) => {
-            const found = userAndGroup?.btpIASUsers.find((value) => user.email == value.email);
-            user.emailVerified = found?.emailVerified;
-        });
-        await cds.run(UPSERT.into(Users).entries(unverifiedUsers));
+    /**
+     * Fetches IAS (Identity Authentication Service) groups and upserts them into the BTPIASGroups entity.
+     *
+     * This method retrieves IAS groups using the `IdentityAuthentication.getIASGroups` method,
+     * transforms the data into the `BTPIASGroup` format, and then upserts the transformed data
+     * into the `BTPIASGroups` entity in the `opal.esourcing` namespace.
+     *
+     * @returns {Promise<void>} A promise that resolves when the operation is complete.
+     */
+    public async fetchIASGroups() {
+        const iasGroups = await IdentityAuthentication.getIASGroups();
+        const btpIASGroup: BTPIASGroup[] = [];
+        if (!iasGroups) return;
+        for (const iasGroup of iasGroups) {
+            const group: BTPIASGroup = {
+                groupDisplayName: iasGroup.displayName,
+                groupName: iasGroup["urn:sap:cloud:scim:schemas:extension:custom:2.0:Group"].name,
+                groupId: iasGroup.id
+            };
+            btpIASGroup.push(group);
+        }
+        const { BTPIASGroups } = cds.entities("opal.esourcing");
+        await UPSERT.into(BTPIASGroups).entries(btpIASGroup);
     }
 
     /**
@@ -155,5 +172,33 @@ export class UserManagementHelperService {
             userId: userId
         };
         await IdentityAuthentication.addGroupsToUsers([iasGroupUserRemove]);
+    }
+    /**
+     * Retrieves a user's details from the database based on their email address.
+     * @param email - The email address of the user to retrieve.
+     * @returns {Promise<Users>} - The user entity corresponding to the email address.
+     */
+    public async getHanaUserByEmail(email: string) {
+        const db = await cds.connect.to("db");
+        const { BTPIASUsers } = db.entities("opal.esourcing");
+        return await cds.run(SELECT.one.from(BTPIASUsers).where({ email: email }));
+    }
+    /**
+     * Method to get sourcing managers
+     * @returns List of users
+     */
+    public async getSourcingManagers() {
+        const db = await cds.connect.to("db");
+        const { SourcingManagersVH } = db.entities("opal.esourcing");
+        return await cds.run(SELECT.from(SourcingManagersVH));
+    }
+    /**
+     * Method to get legal team members
+     * @returns List of users
+     */
+    public async getLegalReviewers() {
+        const db = await cds.connect.to("db");
+        const { LegalTeamUsers } = db.entities("opal.esourcing");
+        return await cds.run(SELECT.from(LegalTeamUsers));
     }
 }

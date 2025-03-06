@@ -1,20 +1,48 @@
-import AttachmentUtils from "../utils/attachment-utils";
-import { OPALCONSTANTS, SERVERMESSAGES } from "../literals/constants";
-import logger from "cf-nodejs-logging-support";
+import { BTPIASUser, QuestionnaireResult, VendorManagementPermissions } from "#cds-models/opal/esourcing";
+import {
+    Contracts,
+    ContractStatusVH,
+    QuestionnaireAnswer,
+    QuestionnaireDepartmentScore,
+    QuestionnaireDepartmentStatu,
+    QuestionnaireHeader,
+    QuestionnaireScore,
+    ScoringTemplate,
+    User,
+    Users,
+    UsersList,
+    Vendor,
+    VendorCertificateWithStatus,
+    VendorOverview,
+    VendorQuestionnaire
+} from "#cds-models/VendorManagementService";
 import cds, { Request } from "@sap/cds";
+import logger from "cf-nodejs-logging-support";
+import { randomUUID } from "crypto";
 import { autoInjectable, container } from "tsyringe";
 import { I18n } from "../i18n/i18n";
 import { DMSService } from "../integrations/dms-service";
-import { Contracts, ContractStatusVH, User, Users, Vendor, VendorCertificateWithStatus, VendorOverview } from "#cds-models/VendorManagementService";
-import { CertificateStatusPriorities, ContractStatusPriorities, ExternalVendorUserRole } from "../literals/enums";
+import { GraphService } from "../integrations/graph-service";
+import { OPALCONSTANTS, XSSCOPES } from "../literals/constants";
+import {
+    CertificateStatusPriorities,
+    ContractStatusPriorities,
+    ExternalVendorUserRole,
+    PrequalificationStatus,
+    PrequalificationStatusPriorities
+} from "../literals/enums";
+import { MyError } from "../types/common-types";
 import { UserManagementHelperService } from "./user-management-service";
+import { EmailService } from "./email-service";
 /**
  * A helper class for managing vendor-management handlers
  */
 @autoInjectable()
 export class VendorService {
     dmsService: DMSService = container.resolve(DMSService);
+    graphService: GraphService = container.resolve(GraphService);
     userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    emailService: EmailService = container.resolve(EmailService);
     /**
      * Handles post-creation logic for vendors by initiating the creation of associated user accounts in an external Identity Access Management (IAM) system.
      * This method is triggered after a new vendor record is successfully created in the database.
@@ -88,10 +116,10 @@ export class VendorService {
     public async onBeforeUserUpdate(req: Request) {
         const { data } = req;
         const db = await cds.connect.to("db");
-        const { BTPIASUsers, VendorUsers } = db.entities("opal.esourcing");
+        const { BTPIASUsers, UsersList } = db.entities("opal.esourcing");
         //if there is a role change update the user group in IAS.
         if (data.role) {
-            const vendorUser = await SELECT.one.from(VendorUsers).where({ id: data.id });
+            const vendorUser = await SELECT.one.from(UsersList).where({ ID: data.ID });
             if (vendorUser) {
                 const btpIASUser = await SELECT.one.from(BTPIASUsers).where({ email: vendorUser.email });
                 if (btpIASUser) {
@@ -101,6 +129,8 @@ export class VendorService {
                         this.userService.toggleUserGroups(btpIASUser.id, ExternalVendorUserRole.Representative, ExternalVendorUserRole.Admin);
                     }
                 }
+            } else {
+                throw new Error("User not found");
             }
         }
     }
@@ -143,101 +173,304 @@ export class VendorService {
         }
         return results;
     }
+
     /**
-     * Checks the file type before uploading to ensure it is not illegal.
-     * @param req The request object containing the file data.
-     * @returns An error message if the file type is illegal, otherwise proceeds with the upload.
+     * Updates the status for a single vendor or an array of vendors.
+     * @param results The vendor or array of vendors to update.
+     * @returns The vendor(s) with updated statuses.
      */
-    public async checkFileBeforeUpload(req: Request) {
-        try {
-            if (await AttachmentUtils.isFileTypeIllegal(req.data)) {
-                logger.info(SERVERMESSAGES.ILLEGAL_ATTACHMENT);
-                return req.error(403, SERVERMESSAGES.ILLEGAL_ATTACHMENT);
-            }
-        } catch (error: unknown) {
-            // Assume error is an object with potential code and message properties
-            const errorCode =
-                typeof error === "object" && error !== null && "code" in error && typeof (error as { code: unknown }).code === "number"
-                    ? (error as { code: number }).code
-                    : 500;
-
-            const errorMessage =
-                typeof error === "object" && error !== null && "message" in error && typeof (error as { message: unknown }).message === "string"
-                    ? (error as { message: string }).message
-                    : SERVERMESSAGES.UNEXPECTED_ERROR;
-
-            logger.info(`Error Code: ${errorCode}, Error Message: ${errorMessage}`, error);
-            return req.error(500, SERVERMESSAGES.UNEXPECTED_ERROR);
+    public async addVendorsStatuses(results: VendorOverview) {
+        // Check if results is an array (multiple vendors) or a single object (one vendor)
+        if (!Array.isArray(results)) {
+            const prequalificationStatus = await this.determinePrequalificationStatus(results);
+            results.preQualificationStatus = prequalificationStatus ?? PrequalificationStatus.NotInvited; // Provide a default value in case of null or undefined
+            return results;
         }
+        return results;
     }
 
     /**
-     * Retrieves attachment data and returns it to the client.
-     * @param req The request object containing the attachment ID.
+     * Invites a list of email recipients to complete a questionnaire.
+     *
+     * @param {string[]} emails - An array of email addresses to invite.
+     * @param {string} templateId - The ID of the questionnaire template to use.
+     * @param {string} vendorId - The ID of the vendor to associate with the questionnaire.
+     * @param {string} comments - Additional comments to include in the invitation email.
+     * @returns {Promise<void>} A promise that resolves when the invitation process is complete.
+     * @throws {Error} If the template or user is not found, or if the questionnaire already exists for the vendor.
      */
-    public async readAttachment(req: Request) {
-        const { data } = req;
+    public async inviteToQuestionnaire(emails: string[], templateId: string, vendorId: string, comments: string): Promise<string> {
+        // Fetch tempplate name
+        const { QuestionnaireTemplates, UsersList } = cds.entities("opal.esourcing");
+        const template = await SELECT.one.from(QuestionnaireTemplates).where({ ID: templateId });
+        if (!template) {
+            throw new Error("Template not found");
+        }
+        const users: UsersList[] = [];
+        // Find the user from email
+        for (const email of emails) {
+            const user = await SELECT.one.from(UsersList).where({ email: email });
+            if (!user) {
+                throw new Error("User not found");
+            } else {
+                users.push(user);
+            }
+        }
+        if (!users || users.length === 0) {
+            throw new Error("User not found");
+        }
+
+        const sourcingManagers = await this.getSourcingManagersByVendor(vendorId);
+        // Validate if the same template is already in Prequlified status for the same vendor
+        await this.validateQuestionnaireTemplate(vendorId, templateId);
+
+        // Create entries for the questionnaire
+        const resultsId = await this.createEntriesForQuestionnaire(vendorId, templateId, template.templateName);
+
+        //Send email to the users
+        await this.emailService.sendInviteToQuestionnaireEmail(sourcingManagers, users, comments, resultsId);
+
+        return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
+    }
+
+    /**
+     * Retrieves the header information for a questionnaire based on the provided results ID.
+     *
+     * @param {string} resultsId - The ID of the questionnaire results to retrieve the header for.
+     * @returns {Promise<QuestionnaireHeader>} A promise that resolves to the questionnaire header information.
+     * @throws {Error} If the results ID is not provided.
+     * @throws {Error} If no results are found for the provided results ID.
+     * @throws {Error} If no vendor is found for the selected questionnaire.
+     */
+    public async getQuestionnaireHeader(resultsId: string): Promise<QuestionnaireHeader> {
+        if (!resultsId) {
+            throw new Error("Results Id is required");
+        }
         const db = await cds.connect.to("db");
-        const { Attachments } = db.entities;
-        const attachmentID = data.ID;
-        const attachmentData = await SELECT.one.from(Attachments).where({ id: attachmentID });
-        if (!attachmentData) {
-            const message = await I18n.getTextfromi18n("NO_ATTACHMENT_FOUND", [attachmentID]);
-            return req.reject(404, message);
+        const { VendorQuestionnaire, QuestionnaireDepartmentStatus, Vendors, QuestionnaireResults } = db.entities("opal.esourcing");
+        const result: QuestionnaireResult = await SELECT.one.from(QuestionnaireResults).where({ ID: resultsId });
+        if (!result) {
+            throw new Error("Results not found");
         }
-        if (!attachmentData.dmsID) return req.reject(404, SERVERMESSAGES.DMS_NO_FILE);
-        const fileContent = await this.dmsService.getFileById(attachmentData.dmsID);
-        if (!fileContent) return req.reject(404, SERVERMESSAGES.DMS_NO_FILE);
-
-        // req.res.setHeader("Content-Type", fileContent.mediaType);
-        // req.res.setHeader("Content-Disposition", "inline;filename=" + contentDisposition(`"${fileContent.fileName}"`));
-        // return {
-        //     value: Readable.from(fileContent.content),
-        //   }
-        const headers = {
-            "Content-Type": fileContent.mediaType,
-            "Content-Disposition": `inline; filename="${fileContent.fileName}"`
-        };
-        req.reply({
-            headers: headers,
-            body: fileContent.content
+        const vendorQuestionniare: VendorQuestionnaire = await SELECT.one.from(VendorQuestionnaire).where({ ID: result.vendorQuestionnaire_ID });
+        const vendor: Vendor | null = await SELECT.one.from(Vendors).where({ ID: vendorQuestionniare.vendor_ID });
+        if (!vendor) {
+            throw new Error("Vendor not found for selected questionnaire");
+        }
+        const departmentStatus = await SELECT.from(QuestionnaireDepartmentStatus).where({ questionnaireResults_ID: resultsId });
+        const departmentStatuses: QuestionnaireDepartmentStatu[] = departmentStatus.map((deptStatus: QuestionnaireDepartmentStatu) => {
+            return {
+                departmentId: deptStatus.departmentId,
+                status: deptStatus.status,
+                modifiedAt: deptStatus.modifiedAt
+            };
         });
+
+        // find latest modifiedAt from departmentStatuses
+        departmentStatuses.sort((a: QuestionnaireDepartmentStatu, b: QuestionnaireDepartmentStatu) => {
+            return new Date(b.modifiedAt ?? 0).getTime() - new Date(a.modifiedAt ?? 0).getTime();
+        });
+
+        const questionnaireHeader: QuestionnaireHeader = {
+            resultsId: resultsId,
+            questionnaireStatus: vendorQuestionniare.status,
+            vendorName: vendor.name,
+            vendorId: vendor.ID,
+            questionnaireType: vendorQuestionniare.templateName,
+            lastUpdated: departmentStatuses.length > 0 ? departmentStatuses[0].modifiedAt : null,
+            isSubmitAllVisible: !result.isSubmittedAlready,
+            departments: departmentStatuses
+        };
+        return questionnaireHeader;
     }
+
     /**
-     * Creates a new attachment in the DMS from a request payload.
-     * @param req The request object containing the attachment details.
+     * Deletes all previous questionnaire answers for a department before creating new answers.
+     *
+     * @param {Request} req - The request object containing the questionnaire answers.
      */
-    public async createAttachment(req: Request) {
-        try {
-            const db = await cds.connect.to("db");
-            const { Attachments } = db.entities;
-            const attachmentID = req.data.ID;
-            const attachmentData = await SELECT.one.from(Attachments).where({ id: attachmentID });
-            if (!attachmentData) {
-                const message = await I18n.getTextfromi18n("NO_ATTACHMENT_FOUND", [attachmentID]);
-                return req.reject(404, message);
+    public async onBeforeQuestionnaireResultsCreate(req: Request) {
+        const { data } = req;
+        const { QuestionnaireAnswers, Certificates } = cds.entities("opal.esourcing");
+
+        // Check if data is an object, if yes look for certificate property is not null
+        if (Array.isArray(data)) {
+            // Get unique department IDs from the data
+            const dataArray = data as QuestionnaireAnswer[];
+            const uniqueDepartmentIds = [
+                ...new Set(
+                    dataArray
+                        .filter((item: QuestionnaireAnswer) => item.isSubmit !== null || item.isSubmitAll === true)
+                        .map((item: QuestionnaireAnswer) => item.departmentId)
+                )
+            ];
+            const questionnaireResultsId = dataArray[0].questionnaireResults_ID;
+            // Delete all previous records of the same department id records. So it will insert new records
+            for (const departmentId of uniqueDepartmentIds) {
+                await DELETE.from(QuestionnaireAnswers).where({ departmentId: departmentId, questionnaireResults_ID: questionnaireResultsId });
             }
-            const fileBuffer = await AttachmentUtils.getFileBufferFromHTTPReq(req.data.content);
-            const dmsFileID = await this.dmsService.createAttachment(attachmentData.fileName, attachmentData.mimeType, fileBuffer);
-            if (!dmsFileID) return req.reject(404, SERVERMESSAGES.DMS_UPLOAD_FAIL);
-            attachmentData.dmsID = dmsFileID;
-            // Update with dms id
-            return await UPDATE(Attachments, { ID: attachmentData.ID }).with(attachmentData);
-        } catch (error: unknown) {
-            // Assume error is an object with potential code and message properties
-            const errorCode =
-                typeof error === "object" && error !== null && "code" in error && typeof (error as { code: unknown }).code === "number"
-                    ? (error as { code: number }).code
-                    : 500;
+            //Lopp through the data and delete the certificate if it is not null
+            for (const item of dataArray) {
+                if (item.certificate !== undefined && item.certificate !== null) {
+                    await DELETE.from(Certificates).where({ ID: item.certificate?.ID });
+                }
+            }
+        } else {
+            //Delete only yhe questionnaire answers for the department
+            await DELETE.from(QuestionnaireAnswers).where({ ID: data.ID });
 
-            const errorMessage =
-                typeof error === "object" && error !== null && "message" in error && typeof (error as { message: unknown }).message === "string"
-                    ? (error as { message: string }).message
-                    : SERVERMESSAGES.UNEXPECTED_ERROR;
-
-            logger.info(`Error Code: ${errorCode}, Error Message: ${errorMessage}`, error);
-            return req.error(500, SERVERMESSAGES.UNEXPECTED_ERROR);
+            //Check if data contains certificate property and if yes delete the certificate entry as well
+            if (data.certificate !== null) {
+                await DELETE.from(Certificates).where({ ID: data.certificate.ID });
+            }
         }
+    }
+
+    /**
+     * Retrieves the answers for a questionnaire based on the provided results ID.
+     *
+     * @param {string} resultsId - The ID of the questionnaire results to retrieve the answers for.
+     * @throws {Error} If the results ID is not provided.
+     * @throws {Error} If no results are found for the provided results ID.
+     */
+    public async onQuestionnaireAnswersCreate(req: Request) {
+        // Check if it is submitting for the first time
+        const { data } = req;
+        if (!Array.isArray(data)) return;
+        const db = await cds.connect.to("db");
+        const { QuestionnaireResults, QuestionnaireDepartmentStatus, VendorQuestionnaire } = db.entities("opal.esourcing");
+
+        //Get Vendor Questionnaire from Questionnaire Results
+        try {
+            const questionnaireResults: QuestionnaireResult = await SELECT.one
+                .from(QuestionnaireResults)
+                .where({ ID: data[0].questionnaireResults_ID });
+
+            //Get Vendor Questionnaire from Questionnaire Results
+            const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
+                .from(VendorQuestionnaire)
+                .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
+            //Find all the department Ids from the data
+            const uniqueDepartmentIds = [
+                ...new Set(
+                    data
+                        .filter((item: QuestionnaireAnswer) => item.isSubmit !== null || item.isSubmitAll === true)
+                        .map((item: QuestionnaireAnswer) => item.departmentId)
+                )
+            ];
+
+            // Find the value if item.isSubmit
+
+            if (data.length > 0 && data[0].isSubmitAll === true) {
+                if (data[0].isSubmitAll === true) {
+                    //Update the isSubmittedAlready flag to true
+                    await UPDATE(QuestionnaireResults).byKey(data[0].questionnaireResults_ID).set({ isSubmittedAlready: true });
+
+                    // Update the status of the vendor questionnaire
+                    await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.PendingApproval });
+                }
+
+                // Update department status to Pending Approval
+                await Promise.all(
+                    uniqueDepartmentIds.map(async (departmentId) => {
+                        const departmentStatusData: QuestionnaireDepartmentStatu = {
+                            departmentId: departmentId as string,
+                            status: PrequalificationStatus.PendingApproval,
+                            questionnaireResults_ID: data[0].questionnaireResults_ID
+                        };
+                        await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
+                    })
+                );
+            } else {
+                // Get all the records with isSubmit is not null from data
+                const toUpdateDeptRecords = data.filter((item: QuestionnaireAnswer) => item.isSubmit !== null);
+
+                if (toUpdateDeptRecords.length > 0) {
+                    // Assuming UI will send only one department data at a time
+                    // Update department status
+                    const status = toUpdateDeptRecords[0].isSubmit === true ? PrequalificationStatus.PendingApproval : PrequalificationStatus.Draft;
+                    const departmentStatusData: QuestionnaireDepartmentStatu = {
+                        departmentId: data[0].departmentId as string,
+                        status: status,
+                        questionnaireResults_ID: data[0].questionnaireResults_ID
+                    };
+                    await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
+                }
+            }
+            // Get all the department status and find status based on status priority
+            const departmentStatus: QuestionnaireDepartmentStatu[] = await SELECT.from(QuestionnaireDepartmentStatus).where({
+                questionnaireResults_ID: data[0].questionnaireResults_ID
+            });
+
+            const lowestPriority = departmentStatus.reduce((min, department) => {
+                const currentPriority = this.getPrequalificationStatusPriority(department.status);
+                const minPriority = this.getPrequalificationStatusPriority(min.status);
+                return currentPriority < minPriority ? department : min;
+            }, departmentStatus[0]);
+
+            await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: lowestPriority.status });
+        } catch (error) {
+            const err = error as MyError;
+            logger.error(err.response.data.detail);
+            throw new Error("Error while fetching Vendor Questionnaire");
+        }
+    }
+
+    /**
+     * Handles the logic to be executed before creating a scoring entry.
+     *
+     * This function deletes existing questionnaire department scores and questionnaire scores
+     * for the given department ID(s) to ensure that new records can be inserted without conflicts.
+     *
+     * @param req - The request object containing the data to be processed.
+     * @param req.data - The data to be processed, which can be an array of department scores or a single department score.
+     *
+     * @returns {Promise<void>} A promise that resolves when the operation is complete.
+     */
+    public async onBeforeScoringCreate(req: Request) {
+        const { data } = req;
+        const { QuestionnaireDepartmentScores, QuestionnaireScores } = cds.entities("opal.esourcing");
+
+        // Check if data is an object, if yes look for certificate property is not null
+        if (Array.isArray(data)) {
+            // Get unique department IDs from the data
+            const dataArray = data as QuestionnaireDepartmentScore[];
+            // Delete all previous records of the same department id records. So it will insert new records
+            for (const departmentScore of dataArray) {
+                await DELETE.from(QuestionnaireDepartmentScores).where({
+                    ID: departmentScore.ID
+                });
+                await DELETE.from(QuestionnaireScores).where({
+                    department_ID: departmentScore.ID
+                });
+            }
+        } else {
+            //Delete only yhe questionnaire department scores for the department
+            await DELETE.from(QuestionnaireDepartmentScores).where({ ID: data.ID });
+
+            //Delete only yhe questionnaire  scores for the department
+            await DELETE.from(QuestionnaireScores).where({ department_ID: data.ID });
+        }
+    }
+
+    /**
+     * Method to check what contract actons are allowed.
+     * @param jwt - User token req.user.tokenInfo
+     * @returns Promise<VendorManagementPermissions>
+     */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    public async getVendorManagementPermissions(jwt: any): Promise<VendorManagementPermissions> {
+        const clientId = jwt.clientId?.replace("sb-", "");
+        const userScopes: string[] = jwt.scopes;
+        const isVendorManager = userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER}`);
+        return {
+            healthAndSafetyApproveAllowed: false,
+            environmentalApproveAllowed: false,
+            procurementApproveAllowed: false,
+            allApproveAllowed: isVendorManager,
+            vendorCreationAllowed: isVendorManager,
+            inviteToQuestionnaireAllowed: isVendorManager
+        };
     }
 
     public async updateStatusesAndSendNotification() {
@@ -252,12 +485,32 @@ export class VendorService {
      * @returns The updated vendor object.
      */
     private async appendStatuses(vendor: VendorOverview) {
+        const prequalificationStatus = await this.determinePrequalificationStatus(vendor);
+        vendor.preQualificationStatus = prequalificationStatus ?? PrequalificationStatus.NotInvited; // Provide a default value in case of null or undefined
         const status = await this.determineCertificateStatus(vendor);
         vendor.certificateStatus = status ?? ""; // Provide a default value in case of null or undefined
         const contractStatus = await this.determineContractStatus(vendor);
         const contractStatusText = contractStatus && (await SELECT.one(ContractStatusVH).where({ code: contractStatus }));
         vendor.contractStatus = contractStatusText?.description ?? "";
         return vendor;
+    }
+    /**
+     * Determines the prequalification status based on the vendor's questionnaires.
+     * @param vendor The vendor whose questionnaires are to be checked.
+     * @returns The status of the questionnaires.
+     */
+    private async determinePrequalificationStatus(vendor: VendorOverview) {
+        const vendorQuestionnaires = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendor.ID });
+        if (vendorQuestionnaires.length > 0) {
+            const lowestStatus = vendorQuestionnaires.reduce((min, questionnaire) => {
+                const currentPriority = this.getPrequalificationStatusPriority(questionnaire.status);
+                const minPriority = this.getPrequalificationStatusPriority(min.status);
+                return currentPriority < minPriority ? questionnaire : min;
+            }, vendorQuestionnaires[0]);
+            return lowestStatus.status;
+        } else {
+            return PrequalificationStatus.NotInvited; // or some default value
+        }
     }
     /**
      * Determines the contract status based on the vendor's contract.
@@ -269,8 +522,8 @@ export class VendorService {
         if (contracts.length > 0) {
             // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
             const lowestStatus = contracts.reduce((min, contract) => {
-                const currentPriority = this.getContractStatusPriority(contract.status);
-                const minPriority = this.getContractStatusPriority(min.status);
+                const currentPriority = this.getContractStatusPriority(contract.status?.code);
+                const minPriority = this.getContractStatusPriority(min.status?.code);
                 return currentPriority < minPriority ? contract : min;
             }, contracts[0]);
             return lowestStatus.status;
@@ -313,5 +566,129 @@ export class VendorService {
      */
     private getContractStatusPriority(status: string | undefined | null): number {
         return ContractStatusPriorities[status as keyof typeof ContractStatusPriorities] ?? ContractStatusPriorities["No Contracts"];
+    }
+
+    /**
+     * Retrieves the priority of a given prequalification status.
+     *
+     * @param status - The prequalification status as a string. It can be undefined or null.
+     * @returns The priority of the given prequalification status. If the status is not found, returns the priority for 'None'.
+     */
+    private getPrequalificationStatusPriority(status: string | undefined | null): number {
+        return PrequalificationStatusPriorities[status as keyof typeof PrequalificationStatusPriorities] ?? PrequalificationStatusPriorities.None;
+    }
+    /**
+     *
+     * @param vendorId
+     * Get Sourcing Managers by Vendor
+     * @returns
+     */
+    private async getSourcingManagersByVendor(vendorId: string): Promise<BTPIASUser[]> {
+        const { BTPIASUsers } = cds.entities("opal.esourcing");
+        const sourcingManagers: BTPIASUser[] = await SELECT.from(BTPIASUsers).where({ parentId: vendorId });
+        return sourcingManagers;
+    }
+    private async validateQuestionnaireTemplate(vendorId: string, templateId: string) {
+        //  Also check if the same template is already in Prequlified status for the same vendor
+        const vendorQuestionnaires: VendorQuestionnaire[] = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendorId });
+        if (vendorQuestionnaires && vendorQuestionnaires.length > 0) {
+            for (const questionnaire of vendorQuestionnaires) {
+                const questionnaireStatus: string = questionnaire.status ? questionnaire.status : "None";
+                if (
+                    questionnaire.templateId === templateId &&
+                    this.getPrequalificationStatusPriority(questionnaireStatus) <=
+                        this.getPrequalificationStatusPriority(PrequalificationStatus.Expiring)
+                ) {
+                    throw new Error(await I18n.getTextfromi18n("ERR_PRE_QUES_ALREADY_EXIST"));
+                }
+            }
+        }
+    }
+    /**
+     *
+     * @param vendorId
+     * @param templateId
+     * @param templateName
+     * Create entries for the questionnaire
+     * 1. Create entry in VendorQuestionnaire
+     * 2. Create entry in QuestionnaireResults
+     * 3. Create entry in QuestionnaireAnswers
+     */
+    private async createEntriesForQuestionnaire(vendorId: string, templateId: string, templateName: string) {
+        const {
+            VendorQuestionnaire,
+            QuestionnaireResults,
+            QuestionnaireSections,
+            QuestionnaireQuestions,
+            QuestionnaireAnswers,
+            ScoringTemplate,
+            QuestionnaireDepartmentScores,
+            QuestionnaireScores
+        } = cds.entities("opal.esourcing");
+
+        const vendorQuestionnaireId = randomUUID();
+
+        //If not already exist create entry in VendorQuestionnaire and also in QuestionnaireResults
+        await INSERT.into(VendorQuestionnaire).entries({
+            ID: vendorQuestionnaireId,
+            vendor_ID: vendorId,
+            templateId: templateId,
+            templateName: templateName,
+            status: PrequalificationStatus.Invited
+        });
+
+        const resultsId = randomUUID();
+        await INSERT.into(QuestionnaireResults).entries({ ID: resultsId, vendorQuestionnaire_ID: vendorQuestionnaireId, templateId: templateId });
+
+        const questionnaireAnswers: QuestionnaireAnswer[] = [];
+        //Get Questionnaire Sections
+        const sections = await SELECT.from(QuestionnaireSections).where({ template_ID: templateId });
+
+        for (const section of sections) {
+            // Create Questionnaire Answers for all the questions
+            const questions = await SELECT.from(QuestionnaireQuestions).where({ template_ID: templateId, sectionId: section.sectionId });
+            for (const question of questions) {
+                const answer: QuestionnaireAnswer = {
+                    ID: randomUUID(),
+                    departmentId: section.departmentId,
+                    questionId: question.questionId,
+                    questionnaireResults_ID: resultsId
+                };
+                questionnaireAnswers.push(answer);
+            }
+        }
+        await INSERT.into(QuestionnaireAnswers).entries(questionnaireAnswers);
+
+        //Create Entries for Scoring
+        const scoringTemplates: ScoringTemplate[] = await SELECT.from(ScoringTemplate);
+        if (scoringTemplates.length > 0) {
+            const uniqueDepartmentIds = [...new Set(scoringTemplates.map((item: ScoringTemplate) => item.departmentId))];
+            const departmentScores: QuestionnaireDepartmentScore[] = [];
+            for (const departmentId of uniqueDepartmentIds) {
+                const departmentScore: QuestionnaireDepartmentScore = {
+                    ID: randomUUID(),
+                    departmentId: departmentId,
+                    questionnaireResults_ID: resultsId,
+                    totalScore: 0
+                };
+                departmentScores.push(departmentScore);
+            }
+            await INSERT.into(QuestionnaireDepartmentScores).entries(departmentScores);
+            for (const departmentScore of departmentScores) {
+                const scoringQuestions = scoringTemplates.filter((item: ScoringTemplate) => item.departmentId === departmentScore.departmentId);
+                const scores: QuestionnaireScore[] = [];
+                for (const scoringQuestion of scoringQuestions) {
+                    const score: QuestionnaireScore = {
+                        ID: randomUUID(),
+                        department_ID: departmentScore.ID,
+                        scoringQuestionId: scoringQuestion.scoringQuestionId,
+                        scoringValue: 0
+                    };
+                    scores.push(score);
+                }
+                await INSERT.into(QuestionnaireScores).entries(scores);
+            }
+        }
+        return resultsId;
     }
 }

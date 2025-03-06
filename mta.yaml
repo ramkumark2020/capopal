@@ -22,6 +22,7 @@ modules:
       health-check-timeout: ${opal-esourcing-srv_health_check_timeout}
       readiness-health-check-type: http
       readiness-health-check-http-endpoint: /health
+      enable-ssh: true
     build-parameters:
       builder: npm
       ignore:
@@ -49,6 +50,8 @@ modules:
       memory: 256M
     build-parameters:
       ignore:
+        - ".cdsrc-private.json"
+        - ".env"
         - "default-env.json"
         - "node_modules"
     requires:

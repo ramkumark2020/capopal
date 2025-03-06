@@ -15,4 +15,20 @@ view SourcingManagersVH as
             Users.lastName
     }
     where
-        Users.userGroup.groupName = 'Sourcing Manager';
+        Users.userGroup.iasGroup.groupName = 'SourcingManager';
+
+@readonly
+view LegalTeamUsers as
+    select from db.BTPIASUsers as Users {
+            concat(
+                concat(
+                    Users.firstName, ' '
+                ), Users.lastName
+            )        as name : db.DisplayName,
+        key Users.email,
+            Users.firstName,
+            Users.lastName,
+            Users.ID as ID
+    }
+    where
+        Users.userGroup.iasGroup.groupName = 'SourcingLegalTeam';

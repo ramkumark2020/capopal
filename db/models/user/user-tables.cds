@@ -1,13 +1,8 @@
 namespace opal.esourcing;
 
-using {
-    cuid,
-    managed
-} from '@sap/cds/common';
-
+using {cuid} from '@sap/cds/common';
 using {opal.esourcing as db} from '../../schema';
 
-entity Users : cuid, db.UserDetails {}
 
 entity BTPIASUsers : cuid, db.UserDetails {
     userGroup   : Association to many BTPIASUsersGroups
@@ -17,7 +12,14 @@ entity BTPIASUsers : cuid, db.UserDetails {
 }
 
 entity BTPIASUsersGroups {
-    key groupId   : String;
-        groupName : String;
-    key user      : Association to BTPIASUsers;
+    key user     : Association to BTPIASUsers;
+    key groupId  : String;
+        iasGroup : Association to many BTPIASGroups
+                       on iasGroup.groupId = groupId;
+}
+
+entity BTPIASGroups {
+    key groupId          : String;
+        groupName        : String;
+        groupDisplayName : String;
 }

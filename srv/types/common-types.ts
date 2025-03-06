@@ -1,8 +1,8 @@
 import { UUID } from "crypto";
 import { Readable } from "stream";
 import { DateTime } from "luxon/src/datetime";
-import { BTPIASUser } from "#cds-models/VendorManagementService";
-import { BTPIASUsersGroup, BTPIASUsersGroups } from "#cds-models/opal/esourcing";
+import { BTPIASUser, BTPIASUsersGroup, BTPIASUsersGroups, QuestionnaireFieldVH } from "#cds-models/opal/esourcing";
+import { QuestionnaireDepartment, QuestionnaireQuestion, QuestionnaireSection, QuestionnaireTemplate } from "#cds-models/ManageMasterDataService";
 
 export type DestinationType = {
     owner: {
@@ -67,6 +67,11 @@ interface SAPUserExtension {
     loginTime: DateTime;
 }
 
+interface IASUserGroupExtension {
+    name: string;
+    additionalId: string;
+}
+
 export interface UserAndGroups {
     btpIASUsers: BTPIASUser[];
     btpIASUsersGroups: BTPIASUsersGroup[];
@@ -120,10 +125,11 @@ export interface UserAddress {
 }
 
 export type UserAddresses = UserAddress;
+
 export type IASGroup = {
     id: UUID;
     displayName: string;
-    members: IASGroupMember[];
+    "urn:sap:cloud:scim:schemas:extension:custom:2.0:Group": IASUserGroupExtension;
 };
 
 export type IASGroupUsers = {
@@ -188,3 +194,17 @@ export type MyError = {
         };
     };
 };
+
+export type QuestionnaireMasterDataTemplate = {
+    template: QuestionnaireTemplate[];
+    departments: QuestionnaireDepartment[];
+    sections: QuestionnaireSection[];
+    questions: QuestionnaireQuestion[];
+    valueHelps: QuestionnaireFieldVH[];
+};
+
+export interface DocumentDetails {
+    fileName: string;
+    mimeType: string;
+    content: Buffer;
+}

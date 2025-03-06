@@ -1,5 +1,5 @@
-import { AllowedExtensions, AllowedMimeTypes } from "../literals/enums";
 import { PassThrough, Readable } from "stream";
+import { AllowedExtensions, AllowedMimeTypes } from "../literals/enums";
 
 export default class AttachmentUtils {
     /**

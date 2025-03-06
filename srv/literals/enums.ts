@@ -79,3 +79,30 @@ export enum UserTypes {
     VendorUsers = "Vendor Users",
     VendorAdmin = "Vendor Admin"
 }
+
+export enum PrequalificationStatus {
+    NotInvited = "Not Invited",
+    Invited = "Invited",
+    Cancelled = "Cancelled",
+    Disabled = "Disabled",
+    Expired = "Expired",
+    Prequalified = "Prequalified",
+    Rejected = "Rejected",
+    PendingApproval = "Pending Approval",
+    Draft = "Draft",
+    Expiring = "Expiring"
+}
+
+export enum PrequalificationStatusPriorities {
+    NotInvited = 0,
+    Invited = 1,
+    Draft = 2,
+    Cancelled = 3,
+    Disabled = 4,
+    Rejected = 5,
+    PendingApproval = 6,
+    Prequalified = 7,
+    Expiring = 8,
+    Expired = 9,
+    None = 999
+}

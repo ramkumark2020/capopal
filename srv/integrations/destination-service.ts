@@ -1,8 +1,6 @@
-import cfAxios, { AxiosResponse } from "sap-cf-axios";
+import { getDestination } from "@sap-cloud-sdk/connectivity";
 import { autoInjectable } from "tsyringe";
 import { DESTINATIONS } from "../literals/constants";
-import { DestinationType } from "../types/common-types";
-
 @autoInjectable()
 export class DestinationService {
     public async getGraphDestination() {
@@ -14,11 +12,11 @@ export class DestinationService {
     public async getDMSDestination() {
         return await this.getDestination(DESTINATIONS.DMS);
     }
-    private async getDestination(destinationName: string): Promise<DestinationType> {
-        const axios = cfAxios(DESTINATIONS.DEST);
-        const url = `/destination-configuration/v1/destinations/${destinationName}`;
-        const response: AxiosResponse = await axios.get(url);
-        const destinationData: DestinationType = response?.data;
-        return destinationData;
+    public async getCAPDestination() {
+        return await this.getDestination(DESTINATIONS.CAP);
+    }
+    private async getDestination(destinationName: string, jwt: string | undefined = undefined) {
+        const destination = await getDestination({ destinationName: destinationName, jwt: jwt });
+        return destination?.originalProperties;
     }
 }

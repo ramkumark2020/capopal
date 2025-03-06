@@ -1,0 +1,525 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { Contract, ContractChangeLog, ContractPermissions, ContractStatus } from "#cds-models/opal/esourcing";
+import cds from "@sap/cds";
+import moment from "moment";
+import { autoInjectable, container } from "tsyringe";
+import { GeneralHTTPException } from "../exceptions/custom-exceptions";
+import { I18n } from "../i18n/i18n";
+import { DMSService } from "../integrations/dms-service";
+import { IASUSERGROUPS, XSSCOPES } from "../literals/constants";
+import Utils from "../utils/util";
+import { EmailService } from "./email-service";
+import { UserManagementHelperService } from "./user-management-service";
+/**
+ * A helper class for contract-management handlers
+ */
+@autoInjectable()
+export class ContractService {
+    dmsService: DMSService = container.resolve(DMSService);
+    userManagement: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    emailService: EmailService = container.resolve(EmailService);
+
+    /**
+     * Submits a contract for approval.
+     * @param contractId - The ID of the contract to be submitted.
+     * @param submittingUserEmail - The user who is submitting the contract.
+     * @returns A promise that resolves to a success message.
+     * @throws GeneralHTTPException if the contract is not found or already submitted.
+     */
+    public async submitContract(contractId: string, submittingUserEmail: string): Promise<string> {
+        const contract = await this.getContractById(contractId);
+        if (contract.status_code !== ContractStatus.Draft && contract.status_code !== ContractStatus.Rejected)
+            throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_ALREADY_SUBMITTED"), 400);
+        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const status = contract.isExecutedContract ? ContractStatus.Executed : ContractStatus.PendingApproval;
+        await this.saveContract(contractId, { status_code: status, submittedBy_ID: loggedInUserID });
+        await this.createChangeLog(
+            contractId,
+            loggedInUserID,
+            ContractStatus.Draft,
+            status,
+            status === ContractStatus.Executed ? "Contract Executed" : "Contract Submitted",
+            null
+        );
+        await this.emailService.sendContractSubmitEmail(contract);
+        return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
+    }
+
+    /**
+     * Withdraws a contract from approval.
+     * @param contractId - The ID of the contract to be submitted.
+     * @param submittingUserEmail - The user who is submitting the contract.
+     * @returns A promise that resolves to a success message.
+     * @throws GeneralHTTPException if the contract is not found or already submitted.
+     */
+    public async withdrawContract(contractId: string, submittingUserEmail: string): Promise<string> {
+        const contract = await this.getContractById(contractId);
+        if (contract.status_code !== ContractStatus.PendingApproval)
+            throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
+        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const status = ContractStatus.Draft;
+        await this.saveContract(contractId, { status_code: status });
+        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Withdrawn", null);
+        return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
+    }
+    /**
+     * Close a contract by setting the status to Closed.
+     * @param contractId - The ID of the contract to be submitted.
+     * @param submittingUserEmail - The user who is submitting the contract.
+     * @returns A promise that resolves to a success message.
+     * @throws GeneralHTTPException if the contract is not found or already submitted.
+     */
+    public async closeContract(contractId: string, submittingUserEmail: string): Promise<string> {
+        const contract = await this.getContractById(contractId);
+        if (contract.status_code !== ContractStatus.Aproved && contract.status_code !== ContractStatus.Executed)
+            throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
+        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const status = ContractStatus.Closed;
+        await this.saveContract(contractId, { status_code: status });
+        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Closed", null);
+        return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
+    }
+    /**
+     * Re-opens contract to previous status
+     * @param contractId - The ID of the contract to be submitted.
+     * @param submittingUserEmail - The user who is submitting the contract.
+     * @returns A promise that resolves to a success message.
+     * @throws GeneralHTTPException if the contract is not found or already submitted.
+     */
+    public async reOpenContract(contractId: string, submittingUserEmail: string): Promise<string> {
+        const contract = await this.getContractById(contractId, true);
+        if (contract.status_code !== ContractStatus.Closed)
+            throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
+        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const changeLogs = contract.changeLogs?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        const lastStatusChangeLog = changeLogs?.find(
+            (log: any) => log.newStatus_code !== null && log.newStatus_code !== "" && log.newStatus_code !== ContractStatus.Closed
+        );
+        const status = lastStatusChangeLog?.newStatus_code as string;
+        if (!status) throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_REOPEN_ERROR"), 500);
+        await this.saveContract(contractId, { status_code: status });
+        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Re-opened", null);
+        return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
+    }
+    /**
+     * Executes contract.
+     * @param contractId - The ID of the contract to be submitted.
+     * @param submittingUserEmail - The user who is submitting the contract.
+     * @returns A promise that resolves to a success message.
+     * @throws GeneralHTTPException if the contract is not found or already submitted.
+     */
+    public async executeContract(contractId: string, submittingUserEmail: string): Promise<string> {
+        const contract = await this.getContractById(contractId);
+        if (contract.status_code !== ContractStatus.Aproved)
+            throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
+        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const status = ContractStatus.Executed;
+        await this.saveContract(contractId, { status_code: status });
+        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Excuted", null);
+        return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
+    }
+    /**
+     * Handles sourcing manager approval action approve/reject
+     * @param contractId - The ID of the contract to be submitted.
+     * @param submittingUserEmail - The user who is submitting the contract.
+     * @param isApproved - The flag to determine if outcome was approved or rejected.
+     * @param comments - Manager comments.
+     * @returns A promise that resolves to a success message.
+     * @throws GeneralHTTPException if the contract is not found or already submitted.
+     */
+    public async managerApproval(contractId: string, submittingUserEmail: string, isApproved: boolean, comments: string): Promise<string> {
+        const contract = await this.getContractById(contractId);
+        if (contract.status_code !== ContractStatus.PendingApproval)
+            throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
+        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        let changeLogActivityTitle = isApproved === true ? "Contract Approved" : "Contract Rejected";
+        let status: ContractStatus = isApproved === true ? ContractStatus.Aproved : ContractStatus.Rejected;
+        if (isApproved && this.isLegalReviewRequired(contract)) {
+            status = ContractStatus.LegalReview;
+            changeLogActivityTitle = "Approved and Sent for Legal Review";
+        }
+        await this.saveContract(contractId, { status_code: status });
+        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, changeLogActivityTitle, comments);
+        //send emails
+        if (status === ContractStatus.Aproved) await this.emailService.sendContractApprovedEmail(contract);
+        else if (status === ContractStatus.Rejected) await this.emailService.sendContractRejectedEmail(contract);
+        else if (status === ContractStatus.LegalReview) await this.emailService.sendContractLegalReviewEmail(contract);
+        return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
+    }
+    /**
+     * Handles legal team approval action approve/reject
+     * @param contractId - The ID of the contract to be submitted.
+     * @param submittingUserEmail - The user who is submitting the contract.
+     * @param isApproved - The flag to determine if outcome was approved or rejected.
+     * @param comments - Manager comments.
+     * @returns A promise that resolves to a success message.
+     * @throws GeneralHTTPException if the contract is not found or already submitted.
+     */
+    public async legalTeamApproval(contractId: string, submittingUserEmail: string, isApproved: boolean, comments: string): Promise<string> {
+        const contract = await this.getContractById(contractId);
+        if (contract.status_code !== ContractStatus.LegalReview)
+            throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
+        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const changeLogActivityTitle = isApproved === true ? "Contract Legal Review Approved" : "Contract Legal Review Rejected";
+        const status: ContractStatus = isApproved === true ? ContractStatus.Aproved : ContractStatus.Rejected;
+        await this.saveContract(contractId, { status_code: status });
+        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, changeLogActivityTitle, comments);
+        //send emails
+        if (status === ContractStatus.Aproved) await this.emailService.sendContractApprovedEmail(contract);
+        else if (status === ContractStatus.Rejected) await this.emailService.sendContractRejectedEmail(contract);
+        return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
+    }
+    /* Copies contract to a new contract except attachments
+     * @param contractId - The ID of the contract to be submitted.
+     * @param submittingUserEmail - The user who is submitting the contract.
+     * @returns A promise that resolves to a new contract ID.
+     * @throws GeneralHTTPException if the contract is not found or already submitted.
+     */
+    public async copyContract(contractId: string, submittingUserEmail: string) {
+        const contract = await this.getContractById(contractId, true);
+        const newContract = this.createCopyOfContract(contract);
+        //add new fields
+        newContract.copyFrom_ID = contractId;
+        newContract.contractName = `Copy from ${contract.contractName}`;
+        newContract.status_code = ContractStatus.Draft;
+        newContract.changeLogs = [];
+        const results = (await this.createContract(newContract)) as any[];
+        const newContractId = [...results][0].ID;
+        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        await this.createChangeLog(newContractId, loggedInUserID, null, ContractStatus.Draft, `Contract Copied from ${contract.contractName}`, null);
+        return newContractId;
+    }
+    /* Renews contract. It creates new contract
+     * @param contractId - The ID of the contract to be submitted.
+     * @param submittingUserEmail - The user who is submitting the contract.
+     * @returns A promise that resolves to a new contract ID.
+     * @throws GeneralHTTPException if the contract is not found or already submitted.
+     */
+    public async renewContract(contractId: string, submittingUserEmail: string): Promise<string> {
+        const contract = await this.getContractById(contractId, true);
+        const newContract = this.createCopyOfContract(contract);
+        //add new fields
+        newContract.parentContract_ID = contractId;
+        newContract.contractName = `Renewal contract of ${contract.contractName}`;
+        newContract.status_code = ContractStatus.Draft;
+        newContract.changeLogs = [];
+        const results = (await this.createContract(newContract)) as any[];
+        const newContractId = [...results][0].ID;
+        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        await this.createChangeLog(
+            newContractId,
+            loggedInUserID,
+            null,
+            ContractStatus.Draft,
+            `Created Renewal Contract from ${contract.contractName}`,
+            null
+        );
+        return newContractId;
+    }
+    /* Extends contract. It creates new contract
+     * @param contractId - The ID of the contract to be submitted.
+     * @param submittingUserEmail - The user who is submitting the contract.
+     * @returns A promise that resolves to a new contract ID.
+     * @throws GeneralHTTPException if the contract is not found or already submitted.
+     */
+    public async extendContract(contractId: string, submittingUserEmail: string) {
+        const contract = await this.getContractById(contractId, true);
+        const newContract = this.createCopyOfContract(contract);
+        //add new fields
+        newContract.parentContract_ID = contractId;
+        newContract.contractName = `Extension contract of ${contract.contractName}`;
+        newContract.status_code = ContractStatus.Draft;
+        newContract.changeLogs = [];
+        const results = (await this.createContract(newContract)) as any[];
+        const newContractId = [...results][0].ID;
+        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        await this.createChangeLog(
+            newContractId,
+            loggedInUserID,
+            null,
+            ContractStatus.Draft,
+            `Created Extension Contract from ${contract.contractName}`,
+            null
+        );
+        return newContractId;
+    }
+
+    /**
+     * Deletes all contract attachments
+     * @param contractId - The ID of the contract to be submitted.
+     * @param email - The email of the user who created the change log.
+     */
+    public async deleteAllContractAttachments(contractId: string) {
+        const contract = await this.getContractById(contractId, true);
+        if (!contract.documents?.length) return;
+        const { ContractReferenceDocuments, Attachments } = cds.entities("opal.esourcing");
+        for (const document of contract.documents) {
+            if (document?.attachment?.dmsID) await this.dmsService.deleteDocument(document.attachment.dmsID);
+            if (document.attachment_ID) await DELETE.from(Attachments).byKey(document.attachment_ID);
+            await DELETE.from(ContractReferenceDocuments).byKey(document.ID);
+        }
+    }
+
+    /**
+     * Enriches the contract data with additional information.
+     * @param contract - The contract to be enriched.
+     */
+    public async enrichContractData(contract: Contract) {
+        if (!contract) return;
+        contract.businessUnitKeys = contract.businessUnits?.map((b) => b.code as string)?.join(",") ?? "";
+        contract.regionsKeys = contract.regions?.map((r) => r.code as string)?.join(",") ?? "";
+        contract.sitesKeys = contract.sites?.map((s) => s.code as string)?.join(",") ?? "";
+        contract.approvers = await this.getAssignedToInfo(contract);
+        contract.assignedToTeam = contract?.approvers?.find((approver) => approver.active === true)?.code ?? "";
+    }
+
+    /**
+     * Handles daily tasks for contract management.
+     */
+    public async handleDailyTasks() {
+        await this.markContractsAsExpired();
+        await this.sendContractsExpiredEmails();
+        await this.sendContractsExpiringEmails();
+    }
+
+    /**
+     * Marks contracts as expired if expiration date is today.
+     */
+    public async markContractsAsExpired() {
+        const db = await cds.connect.to("db");
+        const { Contracts } = db.entities("opal.esourcing");
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        yesterday.setHours(0, 0, 0, 0);
+        const query = SELECT.from(Contracts).where({ expirationDate: moment(yesterday).format("YYYY-MM-DD") });
+        const contracts = await cds.run(query);
+        for (const contract of contracts) {
+            await this.saveContract(contract.ID, { status_code: ContractStatus.Expired });
+            await this.createChangeLog(contract.ID, "System", contract.status_code, ContractStatus.Expired, "Marked Contract as Expired", null);
+        }
+    }
+
+    /**
+     * Sends email to stakeholders for contracts expired today.
+     */
+    public async sendContractsExpiredEmails() {
+        const db = await cds.connect.to("db");
+        const { Contracts } = db.entities("opal.esourcing");
+        const expiredContracts = await cds.run(SELECT.from(Contracts).where({ status_code: ContractStatus.Expired }).columns(["ID"]));
+        for (const contract of expiredContracts) {
+            const expiredContract = await this.getContractById(contract.ID, true);
+            await this.emailService.sendContractExpiredEmail(expiredContract);
+        }
+    }
+    /**
+     * Sends email to stakeholders for contracts expiring in 90 days.
+     */
+    public async sendContractsExpiringEmails() {
+        const db = await cds.connect.to("db");
+        const { Contracts } = db.entities("opal.esourcing");
+        const futureDate = new Date();
+        futureDate.setDate(futureDate.getDate() + 90);
+        const contracts = await cds.run(
+            SELECT.from(Contracts)
+                .where({ expirationDate: moment(futureDate).format("YYYY-MM-DD") })
+                .columns(["ID", "expirationDate"])
+        );
+        for (const contract of contracts) {
+            const expiringContract = await this.getContractById(contract.ID, true);
+            await this.emailService.sendContractExpiringEmail(expiringContract);
+        }
+    }
+
+    /**
+     * Creates a change log entry for a contract.
+     * @param contractId - The ID of the contract to be submitted.
+     * @param email - The email of the user who created the change log.
+     */
+    public async createInitialChangeLog(contractId: string, email: string) {
+        await this.createChangeLog(contractId, email, null, ContractStatus.Draft, "Contract Created", null);
+    }
+    /**
+     * Method to check what contract actons are allowed.
+     * @param contractId - The ID of the contract to be submitted.
+     * @param jwt - User token req.user.tokenInfo
+     * @returns Promise<ContractPermissions>
+     */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    public async getContractPermissions(contractId: string, jwt: any): Promise<ContractPermissions> {
+        const contract = await this.getContractById(contractId);
+        const clientId = jwt.clientId?.replace("sb-", "");
+        const userScopes: string[] = jwt.scopes;
+        const approveAllowed =
+            (contract.status_code === ContractStatus.PendingApproval && userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER}`)) ||
+            (contract.status_code === ContractStatus.LegalReview && userScopes.includes(`${clientId}.${XSSCOPES.LEGAL_REVIEW_APPROVER}`));
+
+        return {
+            updatesAllowed: contract.status_code === ContractStatus.Draft || contract.status_code === ContractStatus.PendingApproval,
+            deleteAllowed: contract.status_code === ContractStatus.Draft,
+            approveAllowed: approveAllowed,
+            rejectAllowed: approveAllowed,
+            withdrawAllowed: contract.status_code === ContractStatus.PendingApproval,
+            closeAllowed: contract.status_code === ContractStatus.Aproved || contract.status_code === ContractStatus.Executed,
+            reopenAllowed: contract.status_code === ContractStatus.Closed,
+            executionAllowed: contract.status_code === ContractStatus.Aproved,
+            copyAllowed: contract.status_code !== ContractStatus.Draft,
+            renewAllowed:
+                contract.status_code === ContractStatus.Aproved ||
+                contract.status_code === ContractStatus.Executed ||
+                contract.status_code === ContractStatus.Expired,
+            extendAllowed:
+                contract.status_code === ContractStatus.Aproved ||
+                contract.status_code === ContractStatus.Executed ||
+                contract.status_code === ContractStatus.Expired
+        };
+    }
+    /**
+     * Creates a change log entry for a contract submission.
+     * @param contractId - The ID of contract for which to create a change log.
+     * @param submittingUserID - The ID of the user who created the change log.
+     * @param lastStatus - The last status of the contract.
+     * @param newStatus - The new status of the contract.
+     * @param action - The action title for change log e.g. Contract Created.
+     * @param notes - Any note to log such as rejection comments.
+     */
+    public async createChangeLog(
+        contractId: string,
+        submittingUserID: string,
+        lastStatus: string | null,
+        newStatus: string | null,
+        action: string,
+        notes?: string | null
+    ) {
+        const changeLog: ContractChangeLog = {
+            contract_ID: contractId,
+            user_ID: submittingUserID,
+            lastStatus_code: lastStatus,
+            newStatus_code: newStatus,
+            actionTitle: action,
+            notes: notes
+        };
+        const db = await cds.connect.to("db");
+        const { ContractChangeLog } = db.entities("opal.esourcing");
+        await cds.run(INSERT.into(ContractChangeLog).entries(changeLog));
+    }
+
+    /**
+     * Retrieves a contract by its ID.
+     * @param contractId - The ID of the contract to retrieve.
+     * @param expandAll - flag to determine if expand on associations is required.
+     * @returns A promise that resolves to the contract.
+     * @throws GeneralHTTPException if the contract is not found.
+     */
+    private async getContractById(contractId: string, expandAll: boolean = false): Promise<Contract> {
+        const { Contracts } = cds.entities("opal.esourcing");
+        const query = SELECT.one.from(Contracts).where({ ID: contractId });
+        if (expandAll) {
+            query.columns((c) => {
+                c("*");
+                c.sites((s: any) => {
+                    s("*");
+                });
+                c.businessUnits((b: any) => {
+                    b("*");
+                });
+                c.regions((r: any) => {
+                    r("*");
+                });
+                c.documents((d: any) => {
+                    d("*");
+                    d.attachment((a: any) => {
+                        a("*");
+                    });
+                });
+                c.changeLogs((l: any) => {
+                    l("*");
+                });
+                c.stakeholders((k: any) => {
+                    k("*");
+                });
+            });
+        }
+        const contract = (await cds.run(query)) as Contract;
+        if (!contract) throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_NOT_FOUND"), 404);
+        return contract;
+    }
+    /**
+     * Create an entry into contracts table
+     * @param contract - Payload to create contract
+     * @returns Returns promise with success response.
+     */
+    private async createContract(contract: Contract) {
+        const { Contracts } = cds.entities("opal.esourcing");
+        return await cds.run(INSERT.into(Contracts).entries([contract]));
+    }
+
+    /**
+     * Retrieves the approvers for a given contract.
+     * @param contract - The contract for which to retrieve approvers.
+     * @returns A promise that resolves to a list of approvers.
+     * @throws GeneralHTTPException if the contract is not found.
+     */
+    private async getAssignedToInfo(contract: Contract) {
+        if (!contract) throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_NOT_FOUND"), 404);
+        let isWithSourcingTeam = false,
+            isWithSourcingManager = false,
+            isWithLegalTeam = false;
+        if (contract.status_code === ContractStatus.PendingApproval) isWithSourcingManager = true;
+        else if (contract.status_code === ContractStatus.LegalReview) isWithLegalTeam = true;
+        else isWithSourcingTeam = true;
+        const approvers = [
+            { code: IASUSERGROUPS.SOURCING_TEAM.ID, description: IASUSERGROUPS.SOURCING_TEAM.DISPLAYNAME, active: isWithSourcingTeam },
+            { code: IASUSERGROUPS.SOURCING_MGR.ID, description: IASUSERGROUPS.SOURCING_MGR.DISPLAYNAME, active: isWithSourcingManager }
+        ];
+        if (this.isLegalReviewRequired(contract))
+            approvers.push({ code: IASUSERGROUPS.LEGAL_TEAM.ID, description: IASUSERGROUPS.LEGAL_TEAM.DISPLAYNAME, active: isWithLegalTeam });
+        return approvers;
+    }
+    /**
+     * Saves contract data
+     * @param contractId - The ID of contract
+     * @param contractData - Data to save
+     */
+    private async saveContract(contractId: string, contractData: Contract) {
+        const db = await cds.connect.to("db");
+        const { Contracts } = db.entities("opal.esourcing");
+        await cds.run(UPDATE(Contracts).set(contractData).where({ ID: contractId }));
+    }
+    /**
+     * Checks if legal review required for a contract
+     * @param contract - Contract to check
+     * @returns boolean flag
+     */
+    private isLegalReviewRequired(contract: Contract) {
+        return contract.isOpalPrecedent === false;
+    }
+    /**
+     * Creates a copy of given contract
+     * @param contract Contract to copy
+     * @returns New contract object
+     */
+    private createCopyOfContract(contract: Contract) {
+        const newContract = Utils.deepClone(contract);
+        //delete unwanted fields
+        delete newContract.ID;
+        delete newContract.documents;
+        delete newContract.changeLogs;
+        delete newContract.createdAt;
+        delete newContract.createdBy;
+        delete newContract.modifiedAt;
+        delete newContract.modifiedBy;
+        newContract.stakeholders = contract.stakeholders?.map((stakeholder) => {
+            return { user_ID: stakeholder.user_ID };
+        });
+        newContract.sites = contract.sites?.map((site) => {
+            return { code: site.code, description: site.description };
+        });
+        newContract.businessUnits = contract.businessUnits?.map((bs) => {
+            return { code: bs.code };
+        });
+        newContract.regions = contract.regions?.map((region) => {
+            return { code: region.code };
+        });
+        return newContract;
+    }
+}
