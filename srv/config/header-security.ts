@@ -3,6 +3,8 @@ import { Application } from "express";
 import helmet from "helmet";
 export abstract class HeaderSecurity {
     public static async init(app: Application) {
+        const allowedOrigins = process?.env?.CORS_ORIGINS ? JSON.parse(process?.env?.CORS_ORIGINS) : [];
+        // Set security headers
         app.use(
             helmet({
                 contentSecurityPolicy: {
@@ -12,10 +14,10 @@ export abstract class HeaderSecurity {
                 }
             })
         );
-        //allow method get, delete, POST, PUT, HEAD, OptionS , PATCH
-        //TODO add CORS origins
+        // Enable CORS
         app.use(
             cors({
+                origin: allowedOrigins,
                 methods: ["GET", "POST", "PUT", "PATCH", "OPTIONS", "DELETE", "HEAD"]
             })
         );

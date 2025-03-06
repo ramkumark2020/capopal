@@ -14,3 +14,4 @@ modules:
       WorkzoneBaseUrl: https://opaldev.launchpad.cfapps.ap20.hana.ondemand.com/site/default
       VendorPortalUrl: https://opaldev-dev-esource-vendorportal.cfapps.ap20.hana.ondemand.com/aucomopalesourcevendorportal/index.html
       CAPServiceURL: https://opaldev-dev-esourcing-srv.cfapps.ap20.hana.ondemand.com
+      CORS_ORIGINS: ["http://localhost", "https://opaldev-dev-esourcing-srv-approuter.cfapps.ap20.hana.ondemand.com", "https://port8080-workspaces-ws-nmzjp.ap20.applicationstudio.cloud.sap", "https://opaldev.launchpad.cfapps.ap20.hana.ondemand.com"]
