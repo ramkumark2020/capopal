@@ -60,12 +60,12 @@ service VendorPortalService {
   entity QuestionnaireComments         as
     projection on db.QuestionnaireComments {
       *,
-      user.displayName as displayName,
-      user.name        as Name,
-      user.firstName   as firstName,
-      user.lastName    as lastName
+      concat(
+        concat(
+          user.firstName, ' '
+        ), user.lastName
+      ) as displayName
     };
-
 
   //************************************/
   //          Read Only Entities       */
