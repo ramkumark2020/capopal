@@ -26,25 +26,9 @@ service ContractManagementService {
         to   : ['ContractSubmitter']
       }])
       action submit()                                                                    returns String;
-      @(restrict: [{
-        grant: ['*'],
-        to   : ['ContractSubmitter']
-      }])
       action withdraw()                                                                  returns String;
-      @(restrict: [{
-        grant: ['*'],
-        to   : ['ContractSubmitter']
-      }])
       action execute()                                                                   returns String;
-      @(restrict: [{
-        grant: ['*'],
-        to   : ['ContractSubmitter']
-      }])
       action close()                                                                     returns String;
-      @(restrict: [{
-        grant: ['*'],
-        to   : ['ContractSubmitter']
-      }])
       action reopen()                                                                    returns String;
       @(restrict: [{
         grant: ['*'],
@@ -143,7 +127,6 @@ service ContractManagementService {
       PlantDesc as description
 
     };
-
 
   @cds.redirection.target
   @readonly
