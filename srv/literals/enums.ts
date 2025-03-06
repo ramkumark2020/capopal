@@ -79,6 +79,7 @@ export enum PrequalificationStatus {
     Rejected = "Rejected",
     PendingApproval = "Pending Approval",
     Draft = "Draft",
+    RFI = "Request for Information",
     Expiring = "Expiring"
 }
 
@@ -89,9 +90,16 @@ export enum PrequalificationStatusPriorities {
     Cancelled = 3,
     Disabled = 4,
     Rejected = 5,
-    PendingApproval = 6,
-    Prequalified = 7,
-    Expiring = 8,
-    Expired = 9,
+    RFI = 6,
+    PendingApproval = 7,
+    Prequalified = 8,
+    Expiring = 9,
+    Expired = 10,
     None = 999
+}
+
+export enum QuestionnaireActions {
+    Approve = "Approve",
+    Reject = "Reject",
+    RFI = "RFI"
 }

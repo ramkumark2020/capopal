@@ -55,8 +55,10 @@ export class VendorPortalService extends cds.ApplicationService {
                 await GenericErrorHandler.handleError(oError, req);
             }
         });
-        this.on("getVendorId", async (req) => {
-            return await this.vendorPortalService.getVendorId(req.user.id);
+        this.on("getInitialInfo", async (req) => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const user = req.user as any;
+            return await this.vendorPortalService.getInitialInfo(user?.id, user?.tokenInfo);
         });
         return super.init();
     }
