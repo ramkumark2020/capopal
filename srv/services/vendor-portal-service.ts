@@ -2,7 +2,7 @@ import cds from "@sap/cds";
 import { UsersList } from "#cds-models/VendorManagementService";
 import { autoInjectable } from "tsyringe";
 import { VendorPortalInitialInfo } from "#cds-models/opal/esourcing";
-import { XSSCOPES } from "srv/literals/constants";
+import { XSSCOPES } from "../literals/constants";
 @autoInjectable()
 export class VendorPortalHelperService {
     /**
