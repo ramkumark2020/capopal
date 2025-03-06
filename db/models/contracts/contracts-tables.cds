@@ -30,7 +30,7 @@ entity Contracts : cuid, managed {
     businessUnits                         :      Composition[1, * ] of ContractBusinessUnits
                                                      on businessUnits.contract = $self;
     regions                               :      Composition[1, * ] of ContractRegions
-                                                     on regions.parent = $self;
+                                                     on regions.contract = $self;
     contractSize                          :      Association to db.ContractSizeVH;
     briefDescription                      :      String(100)           @title: 'Brief Description';
     lawyerReview                          :      Association to db.BTPIASUsers;
@@ -87,14 +87,14 @@ entity ContractBusinessUnits : managed {
 }
 
 entity ContractRegions : managed {
-    key parent      : Association to Contracts;
+    key contract    : Association to Contracts;
     key code        : db.Code @title: 'Region Code';
         description : Association to one db.RegionVH
                           on description.code = code;
 }
 
 entity ContractWhichParties : managed {
-    key parent      : Association to Contracts;
+    key contract    : Association to Contracts;
     key code        : db.Code;
         description : Association to one db.PartiesVH
                           on description.code = code;
