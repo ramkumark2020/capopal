@@ -143,8 +143,8 @@ entity QuestionnaireFieldVH {
 entity QuestionnaireComments : cuid, managed {
     questionnaireResults : Association to one QuestionnaireResults;
     comment              : db.Comment;
-    displayName          : Association to one db.BTPIASUsers
-                               on displayName.email = createdBy;
+    user                 : Association to one db.BTPIASUsers
+                               on user.email = createdBy;
 }
 
 /**
