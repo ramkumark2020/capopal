@@ -64,7 +64,7 @@ service VendorPortalService {
         concat(
           user.firstName, ' '
         ), user.lastName
-      ) as displayName
+      ) as fullName : String
     };
 
   //************************************/
