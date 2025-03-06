@@ -73,7 +73,11 @@ service VendorManagementService {
   entity QuestionnaireComments         as
     projection on db.QuestionnaireComments {
       *,
-      displayName.displayName as displayName
+      concat(
+        concat(
+          user.firstName, ' '
+        ), user.lastName
+      ) as displayName
     };
 
   //************************************/
