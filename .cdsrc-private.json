@@ -19,15 +19,9 @@
           "space": "dev",
           "instance": "esourcing-connectivity",
           "key": "esourcing-connectivity-key",
-          "resolved": false,
-          "credentials": {
-            "onpremise_proxy_host": "localhost"
-          }
+          "resolved": false
         },
         "kind": "connectivity",
-        "credentials": {
-          "onpremise_proxy_host": "localhost"
-        },
         "vcap": {
           "name": "connectivity"
         }
@@ -72,9 +66,23 @@
           "key": "esourcing-db-key",
           "resolved": false
         },
-        "kind": "hana",
+        "kind": "hana-cloud",
         "vcap": {
           "name": "db"
+        }
+      },
+      "custom-service:esourcing-jobscheduler": {
+        "binding": {
+          "type": "cf",
+          "apiEndpoint": "https://api.cf.ap20.hana.ondemand.com",
+          "org": "opaldev",
+          "space": "dev",
+          "instance": "esourcing-jobscheduler",
+          "key": "esourcing-jobscheduler-key",
+          "resolved": false
+        },
+        "vcap": {
+          "name": "custom-service:esourcing-jobscheduler"
         }
       }
     }
