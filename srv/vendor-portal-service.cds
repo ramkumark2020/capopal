@@ -31,19 +31,31 @@ service VendorPortalService {
 
   entity VendorQuestionnaire           as projection on db.VendorQuestionnaire;
 
-  @(restrict: [{
-    grant: ['CREATE'],
-    to   : ['SourcingVendorAdmin']
-  }])
+  @(restrict: [
+    {
+      grant: ['*'],
+      to   : ['SourcingVendorAdmin']
+    },
+    {
+      grant: ['READ'],
+      to   : ['SourcingVendorUser']
+    }
+  ])
   @cds.redirection.target
   entity UsersList                     as projection on db.UsersList;
 
   entity QuestionnaireAnswers          as projection on db.QuestionnaireAnswers;
 
-  @(restrict: [{
-    grant: ['CREATE'],
-    to   : ['SourcingVendorAdmin']
-  }])
+  @(restrict: [
+    {
+      grant: ['*'],
+      to   : ['SourcingVendorAdmin']
+    },
+    {
+      grant: ['READ'],
+      to   : ['SourcingVendorUser']
+    }
+  ])
   @cds.redirection.target
   entity Users                         as projection on db.BTPIASUsers;
 
