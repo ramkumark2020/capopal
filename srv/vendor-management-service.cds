@@ -22,7 +22,8 @@ service VendorManagementService {
       strategicSourcingManagers : Composition[1, * ] of db.UsersList on strategicSourcingManagers.vendor.ID = ID
                                   and                                   strategicSourcingManagers.type      = 'Sourcing Manager',
       users                     : Composition[1, * ] of db.UsersList on users.vendor.ID = ID
-                                  and                                   users.type      = 'Vendor Users'
+                                  and                                   users.type      = 'Vendor Users',
+      certificates              : redirected to db.VendorCertficatesStatus,
     }
     actions {
 
@@ -177,7 +178,8 @@ service VendorManagementService {
       strategicSourcingManagers : redirected to db.UsersList
         on strategicSourcingManagers.type = 'Sourcing Manager',
       users                     : redirected to db.UsersList
-        on users.type = 'Vendor Users'
+        on users.type = 'Vendor Users',
+      certificates              : redirected to db.VendorCertficatesStatus
     }
     excluding {
       createdAt,

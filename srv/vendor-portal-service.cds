@@ -20,7 +20,8 @@ service VendorPortalService {
       strategicSourcingManagers : Composition[1, * ] of db.UsersList on strategicSourcingManagers.vendor.ID = ID
                                   and                                   strategicSourcingManagers.type      = 'Sourcing Manager',
       users                     : Composition[1, * ] of db.UsersList on users.vendor.ID = ID
-                                  and                                   users.type      = 'Vendor Users'
+                                  and                                   users.type      = 'Vendor Users',
+      certificates              : redirected to db.VendorCertficatesStatus
     };
 
 

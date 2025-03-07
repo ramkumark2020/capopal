@@ -88,11 +88,11 @@ export class UserManagementHelperService {
             throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_UNAUTH_OPERATION"), 400);
         }
         const db = await cds.connect.to("db");
-        const { BTPIASUsers, Users } = db.entities("opal.esourcing");
+        const { BTPIASUsers, UsersList } = db.entities("opal.esourcing");
         const userData = await SELECT.one.from(BTPIASUsers).where({ email: email }).columns("ID", "email", "userType");
         if (userData?.ID === undefined) throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_USER_NOT_FOUND", [email]), 400);
         await IdentityAuthentication.toggleUserStatus(userData.ID, activation);
-        return await UPDATE(Users).where({ email: email }).set({ isActive: activation });
+        return await UPDATE(UsersList).where({ email: email }).set({ isActive: activation });
     }
 
     /**
