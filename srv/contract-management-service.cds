@@ -65,9 +65,6 @@ service ContractManagementService {
   entity ContractStakeholders       as projection on db.ContractStakeholders;
 
   @cds.redirection.target
-  entity ContractWhichParties       as projection on db.ContractWhichParties;
-
-  @cds.redirection.target
   entity ContractReferenceDocuments as projection on db.ContractReferenceDocuments;
 
   @cds.redirection.target
@@ -139,6 +136,7 @@ service ContractManagementService {
   entity PriceReviewFrequencyVH     as projection on db.PriceReviewFrequencyVH;
 
   @readonly
+  @cds.redirection.target
   entity PartiesVH                  as projection on db.PartiesVH;
 
   @readonly
