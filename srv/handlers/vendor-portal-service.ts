@@ -19,7 +19,10 @@ export class VendorPortalService extends cds.ApplicationService {
                 return await this.vendorManagementService.onBeforeUserCreate(data, req);
             }
         });
-
+        this.on("READ", "Vendors", async (req, next) => {
+            const results = await next();
+            return this.vendorManagementService.addVendorsStatuses(results);
+        });
         this.before("UPDATE", "UsersList", async (req) => {
             return await this.vendorManagementService.onBeforeUserUpdate(req);
         });

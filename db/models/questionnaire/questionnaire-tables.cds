@@ -146,6 +146,8 @@ entity QuestionnaireComments : cuid, managed {
     departmentId         : db.QuestionnaireId;
     user                 : Association to one db.BTPIASUsers
                                on user.email = createdBy;
+    department           : Association to one db.QuestionnaireDepartments
+                               on department.departmentId = departmentId;
 }
 
 /**
