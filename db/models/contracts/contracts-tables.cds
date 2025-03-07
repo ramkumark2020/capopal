@@ -44,7 +44,7 @@ entity Contracts : cuid, managed {
     provideIndemnityClause                :      String(100)           @title: 'Provided Indemnity Clause Details';
     isCompetitiveClause                   :      Boolean               @title: 'Competitive Clause';
     isConsequentialLossExclude            :      Boolean               @title: 'Consequential Loss Exclude';
-    consequentialLosssParties             :      Association to ContractWhichParties;
+    consequentialLosssParties             :      Association to db.PartiesVH;
     isBindingContract                     :      Boolean               @title: 'Binding Contract';
     isForceMajeure                        :      Boolean               @title: 'Force Majeure';
     isIntellectualProperty                :      Boolean               @title: 'Intellectual Property';
@@ -82,21 +82,14 @@ entity ContractSites : managed {
 entity ContractBusinessUnits : managed {
     key contract    : Association to Contracts;
     key code        : db.Code @title: 'Business Unit Code';
-        description : Association to one db.BusinessUnitVH
+        description : Association to db.BusinessUnitVH
                           on description.code = code;
 }
 
 entity ContractRegions : managed {
     key contract    : Association to Contracts;
     key code        : db.Code @title: 'Region Code';
-        description : Association to one db.RegionVH
-                          on description.code = code;
-}
-
-entity ContractWhichParties : managed {
-    key contract    : Association to Contracts;
-    key code        : db.Code;
-        description : Association to one db.PartiesVH
+        description : Association to db.RegionVH
                           on description.code = code;
 }
 
