@@ -25,14 +25,6 @@ export class VendorManagementService extends cds.ApplicationService {
             return this.vendorManagementService.addVendorsStatuses(results);
         });
 
-        this.after("CREATE", "Vendors", async (data, req) => {
-            return await this.vendorManagementService.onAfterVendorCreate(data, req);
-        });
-
-        this.after("UPDATE", "Vendors", async (data, req) => {
-            return await this.vendorManagementService.onAfterVendorCreate(data, req);
-        });
-
         this.before("CREATE", "UsersList", async (req) => {
             const { data } = req;
             if (data.type == UserTypes.VendorUsers) {

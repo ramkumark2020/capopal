@@ -45,24 +45,6 @@ export class VendorService {
     graphService: GraphService = container.resolve(GraphService);
     userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
     emailService: EmailService = container.resolve(EmailService);
-    /**
-     * Handles post-creation logic for vendors by initiating the creation of associated user accounts in an external Identity Access Management (IAM) system.
-     * This method is triggered after a new vendor record is successfully created in the database.
-     *
-     * @param data The vendor data that has just been created, including any associated user details.
-     * @param req The request object, used to pass along the context and for error handling.
-     *
-     */
-    public async onAfterVendorCreate(data: Vendor, req: Request) {
-        if (data.users && data.users?.length > 0) {
-            try {
-                await this.userService.createUsersInIAS(data.users);
-            } catch (error) {
-                const e = error as string;
-                req.reject(400, e);
-            }
-        }
-    }
 
     /**
      * Initiates the creation of user accounts in an external IAM system after a new user is added to a vendor.

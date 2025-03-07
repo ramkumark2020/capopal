@@ -15,7 +15,7 @@ export class VendorPortalService extends cds.ApplicationService {
     init() {
         this.before("CREATE", "UsersList", async (req) => {
             const { data } = req;
-            if (data.userType == UserTypes.VendorUsers) {
+            if (data.type == UserTypes.VendorUsers) {
                 return await this.vendorManagementService.onBeforeUserCreate(data, req);
             }
         });
