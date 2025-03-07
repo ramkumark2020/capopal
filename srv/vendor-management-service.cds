@@ -22,8 +22,7 @@ service VendorManagementService {
       strategicSourcingManagers : Composition[1, * ] of db.UsersList on strategicSourcingManagers.vendor.ID = ID
                                   and                                   strategicSourcingManagers.type      = 'Sourcing Manager',
       users                     : Composition[1, * ] of db.UsersList on users.vendor.ID = ID
-                                  and                                   users.type      = 'Vendor Users',
-      certificates              : redirected to db.VendorCertficatesStatus,
+                                  and                                   users.type      = 'Vendor Users'
     }
     actions {
 
@@ -33,10 +32,6 @@ service VendorManagementService {
 
 
   entity Attachments                   as projection on db.Attachments;
-
-  @cds.redirection.target
-  entity VendorCertificateWithStatus   as projection on db.VendorCertficatesStatus;
-
   entity VendorQuestionnaire           as projection on db.VendorQuestionnaire;
 
   @cds.redirection.target
@@ -49,7 +44,14 @@ service VendorManagementService {
   entity Users                         as projection on db.BTPIASUsers;
 
 
-  entity Certificates                  as projection on db.Certificates;
+  entity Certificates                  as
+    projection on db.Certificates {
+      *,
+      certificateType.description as description,
+      attachment : Association to one db.Attachments on attachment.parentId = ID
+
+    };
+
   entity QuestionnaireResults          as projection on db.QuestionnaireResults;
   entity QuestionnaireDepartmentStatus as projection on db.QuestionnaireDepartmentStatus;
 
@@ -178,8 +180,7 @@ service VendorManagementService {
       strategicSourcingManagers : redirected to db.UsersList
         on strategicSourcingManagers.type = 'Sourcing Manager',
       users                     : redirected to db.UsersList
-        on users.type = 'Vendor Users',
-      certificates              : redirected to db.VendorCertficatesStatus
+        on users.type = 'Vendor Users'
     }
     excluding {
       createdAt,

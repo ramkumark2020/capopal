@@ -179,20 +179,21 @@ entity QuestionnaireHeader {
 
 
 entity Certificates : cuid {
-    vendor              : Association to one db.Vendors;
-    parentId            : Association to one db.QuestionnaireAnswers;
-    status              : db.CertificationStatus default 'Active';
-    type                : db.CertificationType;
-    effectiveDate       : DateTime;
-    expiryDate          : DateTime;
-    issuer              : String(100);
-    certificateYear     : Integer;
-    certificateNumber   : String(100);
-    location            : String(100);
-    comments            : String(300);
-    virtual description : String(100);
+    vendor            : Association to one db.Vendors;
+    parentId          : Association to one db.QuestionnaireAnswers;
+    status            : db.CertificationStatus default 'Active';
+    type              : db.CertificationType;
+    effectiveDate     : DateTime;
+    expiryDate        : DateTime;
+    issuer            : String(100);
+    certificateYear   : Integer;
+    certificateNumber : String(100);
+    location          : String(100);
+    comments          : String(300);
+    certificateType   : Association to one db.CertificateTypeVH
+                            on certificateType.code = type;
 
     @cascade
-    attachment          : Association to one db.Attachments
-                              on ID = attachment.parentId;
+    attachment        : Association to one db.Attachments
+                            on ID = attachment.parentId;
 }

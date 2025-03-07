@@ -4,41 +4,6 @@ namespace opal.esourcing;
 using {opal.esourcing as db} from '../../schema';
 
 
-view VendorCertficatesStatus as
-    select from db.Certificates as cert
-    left outer join db.CertificateTypeVH as certType
-        on cert.type = certType.code
-    {
-        key ID,
-            vendor,
-            type,
-            issuer,
-            effectiveDate,
-            certificateYear,
-            certificateNumber,
-            location,
-            comments,
-            certType.description as certificateTypeDesc : String(100),
-            attachment,
-            expiryDate,
-            parentId,
-            case
-                when
-                    expiryDate < CURRENT_DATE
-                then
-                    'Expired'
-                when
-                    expiryDate < add_days(
-                        CURRENT_DATE, 14
-                    )
-                then
-                    'Expiring'
-                else
-                    'Active'
-            end                  as status              : String(50)
-    };
-
-
 view VendorOverview as
     select from db.Vendors as v
     left outer join db.VendorQuestionnaire as vq

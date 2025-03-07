@@ -25,6 +25,11 @@ export class VendorManagementService extends cds.ApplicationService {
             return this.vendorManagementService.addVendorsStatuses(results);
         });
 
+        this.on("READ", "Certificates", async (req, next) => {
+            const results = await next();
+            return this.vendorManagementService.enrichCertificateData(results);
+        });
+
         this.before("CREATE", "UsersList", async (req) => {
             const { data } = req;
             if (data.type == UserTypes.VendorUsers) {

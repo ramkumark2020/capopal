@@ -20,16 +20,11 @@ service VendorPortalService {
       strategicSourcingManagers : Composition[1, * ] of db.UsersList on strategicSourcingManagers.vendor.ID = ID
                                   and                                   strategicSourcingManagers.type      = 'Sourcing Manager',
       users                     : Composition[1, * ] of db.UsersList on users.vendor.ID = ID
-                                  and                                   users.type      = 'Vendor Users',
-      certificates              : redirected to db.VendorCertficatesStatus
+                                  and                                   users.type      = 'Vendor Users'
     };
 
 
   entity Attachments                   as projection on db.Attachments;
-
-  @cds.redirection.target
-  entity VendorCertificateWithStatus   as projection on db.VendorCertficatesStatus;
-
   entity VendorQuestionnaire           as projection on db.VendorQuestionnaire;
 
   @(restrict: [
@@ -64,6 +59,7 @@ service VendorPortalService {
   entity Certificates                  as
     projection on db.Certificates {
       *,
+      certificateType.description as description,
       attachment : Association to one db.Attachments on attachment.parentId = ID
     };
 

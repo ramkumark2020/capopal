@@ -1,5 +1,6 @@
 import { BTPIASUser, QuestionnaireResult, VendorManagementPermissions } from "#cds-models/opal/esourcing";
 import {
+    Certificate,
     Contracts,
     ContractStatusVH,
     QuestionnaireAnswer,
@@ -13,9 +14,9 @@ import {
     Users,
     UsersList,
     Vendor,
-    VendorCertificateWithStatus,
     VendorOverview,
-    VendorQuestionnaire
+    VendorQuestionnaire,
+    Certificates
 } from "#cds-models/VendorManagementService";
 import cds, { Request } from "@sap/cds";
 import logger from "cf-nodejs-logging-support";
@@ -170,6 +171,26 @@ export class VendorService {
             results.preQualificationStatus = prequalificationStatus ?? PrequalificationStatus.NotInvited; // Provide a default value in case of null or undefined
             return results;
         }
+        return results;
+    }
+
+    /**
+     * Calculate the status of the certificate based on the expiry date.
+     * @param results
+     * @returns
+     */
+    public async enrichCertificateData(results: Certificate[]): Promise<Certificate[]> {
+        //Calculate the status of the certificate
+        results.forEach((certificate: Certificate) => {
+            //If certificate expiry date is less than current date then status is Expired, if it is less than 14 days then it is expiring
+            if (certificate.expiryDate && new Date(certificate.expiryDate) < new Date()) {
+                certificate.status = "Expired";
+            } else if (certificate.expiryDate && new Date(certificate.expiryDate) < new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)) {
+                certificate.status = "Expiring";
+            } else {
+                certificate.status = "Active";
+            }
+        });
         return results;
     }
 
@@ -536,8 +557,6 @@ export class VendorService {
     private async appendStatuses(vendor: VendorOverview) {
         const prequalificationStatus = await this.determinePrequalificationStatus(vendor);
         vendor.preQualificationStatus = prequalificationStatus ?? PrequalificationStatus.NotInvited; // Provide a default value in case of null or undefined
-        const status = await this.determineCertificateStatus(vendor);
-        vendor.certificateStatus = status ?? ""; // Provide a default value in case of null or undefined
         const contractStatus = await this.determineContractStatus(vendor);
         const contractStatusText = contractStatus && (await SELECT.one(ContractStatusVH).where({ code: contractStatus }));
         vendor.contractStatus = contractStatusText?.description ?? "";
@@ -586,8 +605,7 @@ export class VendorService {
      * @returns The status of the certificates.
      */
     private async determineCertificateStatus(vendor: VendorOverview) {
-        const certificates = await SELECT.from(VendorCertificateWithStatus).where({ vendor_ID: vendor.ID });
-        await SELECT.from(Contracts);
+        const certificates = await SELECT.from(Certificates).where({ vendor_ID: vendor.ID });
         if (certificates.length > 0) {
             // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
             const lowestStatus = certificates.reduce((min, certificate) => {
