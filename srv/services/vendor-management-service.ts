@@ -1,4 +1,4 @@
-import { BTPIASUser, QuestionnaireResult, VendorManagementPermissions } from "#cds-models/opal/esourcing";
+import { QuestionnaireResult, VendorManagementPermissions } from "#cds-models/opal/esourcing";
 import {
     Certificate,
     Contracts,
@@ -225,7 +225,7 @@ export class VendorService {
             throw new Error("User not found");
         }
 
-        const sourcingManagers = await this.getSourcingManagersByVendor(vendorId);
+        const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
         // Validate if the same template is already in Prequlified status for the same vendor
         await this.validateQuestionnaireTemplate(vendorId, templateId);
 
@@ -343,7 +343,7 @@ export class VendorService {
         const { data } = req;
         if (!Array.isArray(data)) return;
         const db = await cds.connect.to("db");
-        const { QuestionnaireResults, QuestionnaireDepartmentStatus, VendorQuestionnaire } = db.entities("opal.esourcing");
+        const { QuestionnaireResults, QuestionnaireDepartmentStatus, VendorQuestionnaire, Vendors } = db.entities("opal.esourcing");
 
         //Get Vendor Questionnaire from Questionnaire Results
         try {
@@ -355,6 +355,9 @@ export class VendorService {
             const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
                 .from(VendorQuestionnaire)
                 .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
+
+            //Get Vendor from Vendor Questionnaire
+            const vendor: Vendor = await SELECT.one.from(Vendors).where({ ID: vendorQuestionnaire.vendor_ID });
             //Find all the department Ids from the data
             const uniqueDepartmentIds = [
                 ...new Set(
@@ -373,6 +376,8 @@ export class VendorService {
 
                     // Update the status of the vendor questionnaire
                     await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.PendingApproval });
+
+                    // Sent email to all the approvers and sourcing managers
                 }
 
                 // Update department status to Pending Approval
@@ -386,6 +391,9 @@ export class VendorService {
                             .set({ status: PrequalificationStatus.PendingApproval });
                     })
                 );
+
+                //Send email to the approvers
+                if (vendor?.ID) this.emailService.sendQuestionnaireSubmissionEmail(vendor?.ID, vendor?.name, data[0].questionnaireResults_ID, "All");
             } else {
                 // Get all the records with isSubmit is not null from data
                 const toUpdateDeptRecords = data.filter((item: QuestionnaireAnswer) => item.isSubmit !== null);
@@ -401,6 +409,14 @@ export class VendorService {
                         })
                         .set({ status: status });
                 }
+                //Send email to the approvers
+                if (vendor?.ID)
+                    this.emailService.sendQuestionnaireSubmissionEmail(
+                        vendor?.ID,
+                        vendor?.name,
+                        data[0].questionnaireResults_ID,
+                        data[0].departmentId
+                    );
             }
             // Get all the department status and find status based on status priority
             const departmentStatus: QuestionnaireDepartmentStatu[] = await SELECT.from(QuestionnaireDepartmentStatus).where({
@@ -644,17 +660,7 @@ export class VendorService {
     private getPrequalificationStatusPriority(status: string | undefined | null): number {
         return PrequalificationStatusPriorities[status as keyof typeof PrequalificationStatusPriorities] ?? PrequalificationStatusPriorities.None;
     }
-    /**
-     *
-     * @param vendorId
-     * Get Sourcing Managers by Vendor
-     * @returns
-     */
-    private async getSourcingManagersByVendor(vendorId: string): Promise<BTPIASUser[]> {
-        const { BTPIASUsers } = cds.entities("opal.esourcing");
-        const sourcingManagers: BTPIASUser[] = await SELECT.from(BTPIASUsers).where({ parentId: vendorId });
-        return sourcingManagers;
-    }
+
     private async validateQuestionnaireTemplate(vendorId: string, templateId: string) {
         //  Also check if the same template is already in Prequlified status for the same vendor
         const vendorQuestionnaires: VendorQuestionnaire[] = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendorId });

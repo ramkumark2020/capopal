@@ -255,6 +255,15 @@ service VendorManagementService {
   @readonly
   entity CountriesVH                   as projection on db.CountriesVH;
 
+  @readonly
+  entity EnvironmentalApprovers        as projection on db.EnvironmentalApprovers;
+
+  @readonly
+  entity ProcurementApprovers          as projection on db.ProcurementApprovers;
+
+  @readonly
+  entity HealthSafetyApprovers         as projection on db.HealthSafetyApprovers;
+
   action   inviteToQuestionnaire(emails : array of String, templateId : UUID, vendorId : UUID, comments : db.Comment);
   function getActionPermissions() returns db.VendorManagementPermissions;
   action   submitQuestionnaireActions(resultsId : UUID, departmentId : db.QuestionnaireId, action : String, comment : db.Comment);

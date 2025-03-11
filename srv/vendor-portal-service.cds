@@ -59,7 +59,7 @@ service VendorPortalService {
   entity Certificates                  as
     projection on db.Certificates {
       *,
-      certificateType.description as description,
+      certificateType.description as typeDescription,
       attachment : Association to one db.Attachments on attachment.parentId = ID
     };
 

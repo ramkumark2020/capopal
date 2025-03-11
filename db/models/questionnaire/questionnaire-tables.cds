@@ -189,7 +189,7 @@ entity Certificates : cuid {
     certificateYear   : Integer;
     certificateNumber : String(100);
     location          : String(100);
-    comments          : String(300);
+    description       : db.Comment;
     certificateType   : Association to one db.CertificateTypeVH
                             on certificateType.code = type;
 

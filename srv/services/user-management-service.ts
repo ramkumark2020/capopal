@@ -1,5 +1,5 @@
 import { BTPIASGroup, BTPIASUsersGroup, IASUser } from "#cds-models/opal/esourcing";
-import { Users } from "#cds-models/VendorManagementService";
+import { Users, UsersList } from "#cds-models/VendorManagementService";
 import cds from "@sap/cds";
 import { randomUUID } from "crypto";
 import { autoInjectable } from "tsyringe";
@@ -25,9 +25,7 @@ export class UserManagementHelperService {
      */
     public async fetchAndUpdateIASUsers() {
         const userAndGroup = await IdentityAuthentication.getUsers();
-        const db = await cds.connect.to("db");
-        const { BTPIASUsers, BTPIASUsersGroups } = db.entities("opal.esourcing");
-
+        const { BTPIASUsers, BTPIASUsersGroups } = cds.entities("opal.esourcing");
         if (userAndGroup != undefined) {
             await cds.run(UPSERT.into(BTPIASUsers).entries(userAndGroup?.btpIASUsers));
             await cds.run(UPSERT.into(BTPIASUsersGroups).entries(userAndGroup?.btpIASUsersGroups));
@@ -87,8 +85,7 @@ export class UserManagementHelperService {
         if (targetUserName === loggedInUserID) {
             throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_UNAUTH_OPERATION"), 400);
         }
-        const db = await cds.connect.to("db");
-        const { BTPIASUsers, UsersList } = db.entities("opal.esourcing");
+        const { BTPIASUsers, UsersList } = cds.entities("opal.esourcing");
         const userData = await SELECT.one.from(BTPIASUsers).where({ email: email }).columns("ID", "email", "userType");
         if (userData?.ID === undefined) throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_USER_NOT_FOUND", [email]), 400);
         await IdentityAuthentication.toggleUserStatus(userData.ID, activation);
@@ -136,8 +133,7 @@ export class UserManagementHelperService {
                     };
                     await IdentityAuthentication.addGroupsToUsers([iasGroupUser]);
                     const btpIASUser = IdentityAuthentication.mapIASUserInfo(user);
-                    const db = await cds.connect.to("db");
-                    const { BTPIASUsers, BTPIASUsersGroups } = db.entities("opal.esourcing");
+                    const { BTPIASUsers, BTPIASUsersGroups } = cds.entities("opal.esourcing");
                     await cds.run(UPSERT.into(BTPIASUsers).entries(btpIASUser));
                     if (btpIASUser?.userGroup && btpIASUser?.userGroup?.length > 0) {
                         const btpIASUserGroup: BTPIASUsersGroup[] = btpIASUser?.userGroup;
@@ -179,8 +175,7 @@ export class UserManagementHelperService {
      * @returns {Promise<Users>} - The user entity corresponding to the email address.
      */
     public async getHanaUserByEmail(email: string) {
-        const db = await cds.connect.to("db");
-        const { BTPIASUsers } = db.entities("opal.esourcing");
+        const { BTPIASUsers } = cds.entities("opal.esourcing");
         return await cds.run(SELECT.one.from(BTPIASUsers).where({ email: email }));
     }
     /**
@@ -188,17 +183,50 @@ export class UserManagementHelperService {
      * @returns List of users
      */
     public async getSourcingManagers() {
-        const db = await cds.connect.to("db");
-        const { SourcingManagersVH } = db.entities("opal.esourcing");
+        const { SourcingManagersVH } = cds.entities("opal.esourcing");
         return await cds.run(SELECT.from(SourcingManagersVH));
+    }
+    /**
+     * Method to get sourcing managers for Vendor
+     * @param vendorId - Vendor ID
+     * @returns List of users
+     */
+
+    public async getSourcingManagersByVendor(vendorId: string): Promise<UsersList[]> {
+        const { UsersList } = cds.entities("opal.esourcing");
+        const sourcingManagers: UsersList[] = await SELECT.from(UsersList).where({ vendor_ID: vendorId, type: "Sourcing Manager" });
+        return sourcingManagers;
     }
     /**
      * Method to get legal team members
      * @returns List of users
      */
     public async getLegalReviewers() {
-        const db = await cds.connect.to("db");
-        const { LegalTeamUsers } = db.entities("opal.esourcing");
-        return await cds.run(SELECT.from(LegalTeamUsers));
+        const { LegalTeamUsers } = cds.entities("opal.esourcing");
+        return await SELECT.from(LegalTeamUsers);
+    }
+    /**
+     * Method to get procurement approvers
+     * @returns List of users
+     */
+    public async getProcurementApprovers() {
+        const { ProcurementApprovers } = cds.entities("opal.esourcing");
+        return await SELECT.from(ProcurementApprovers);
+    }
+    /**
+     * Method to get environmental approvers
+     * @returns List of users
+     */
+    public async getEnvironmentalApprovers() {
+        const { EnvironmentalApprovers } = cds.entities("opal.esourcing");
+        return await SELECT.from(EnvironmentalApprovers);
+    }
+    /**
+     * Method to get health and safety approvers
+     * @returns List of users
+     */
+    public async getHealthAndSafetyApprovers() {
+        const { HealthAndSafetyApprovers } = cds.entities("opal.esourcing");
+        return await SELECT.from(HealthAndSafetyApprovers);
     }
 }

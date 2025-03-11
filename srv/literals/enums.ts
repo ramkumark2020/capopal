@@ -103,3 +103,9 @@ export enum QuestionnaireActions {
     Reject = "Reject",
     RFI = "RFI"
 }
+
+export enum QuestionnaireDepartments {
+    HEALTH_SAFETY = "HEALTH_SAFETY",
+    ENVIRONMENT = "ENVIRONMENT",
+    PROCUREMENT = "PROCUREMENT"
+}

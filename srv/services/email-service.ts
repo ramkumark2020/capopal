@@ -7,6 +7,7 @@ import { GraphService } from "../integrations/graph-service";
 import { EmailBuilder } from "../utils/email-builder";
 import SystemService from "./system-service";
 import { UserManagementHelperService } from "./user-management-service";
+import { QuestionnaireDepartments } from "../literals/enums";
 @autoInjectable()
 export class EmailService {
     graphService: GraphService = container.resolve(GraphService);
@@ -215,6 +216,61 @@ export class EmailService {
             this.handleEmailError(`Failed to send invite to questionnaire for Questionnaire Results id ${resultsId}`, error);
         }
     }
+    /**
+     * Sends an email to sourcing managers and approvers notifying of questionnaire submission
+     * @param vendorId - The vendor id
+     * @param vendorName - The vendor name
+     * @param resultsId - The questionnaire results id
+     * @param departmentId - The department id
+     */
+    public async sendQuestionnaireSubmissionEmail(vendorId: string, vendorName: string | undefined | null, resultsId: string, departmentId: string) {
+        try {
+            const smRecepients: Recipient[] = [];
+
+            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            sourcingManagers.forEach((manager: UsersList) =>
+                smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
+            );
+            const subject: string = "{{business.name}} Has Submitted a Questionnaire for Review";
+            const content = `
+            <p>Hi {{user.firstName}},</p>
+            <p>{{business.name}} has submitted a questionnaire for review.</p>
+            <p>You can log into the Opal <a href="{{portal.venodrMgmt}}" target="_blank">eSOURCE Vendor Management</a> App via Okta to review.</p>
+            <p>{{assitanceMessage}}</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+
+            let assitanceMessage = "";
+            if (sourcingManagers.length > 0) {
+                assitanceMessage = `If you need any assistance, please reach out to ${sourcingManagers[0].firstName} ${sourcingManagers[0].lastName} at ${sourcingManagers[0].email}`;
+            }
+
+            const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-mgt")) + `&/Questionnaire/${resultsId}`;
+
+            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(smRecepients);
+            //set replacement tags
+            email.replaceTag("business.name", vendorName ?? "");
+            email.replaceTag("portal.venodrMgmt", portalUrl);
+            await this.graphService.sendEmail(email.build());
+
+            //send email to approvers - Appovers are based on department, if department is all, send to all approvers
+            const recipients: Recipient[] = [];
+            const approvers = await this.getApproversByDepartment(departmentId);
+            approvers.forEach((approver: UsersList) =>
+                recipients.push({ emailAddress: { address: approver.email, name: `${approver.firstName} ${approver.lastName}` } })
+            );
+            const emailApprovers = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            //set replacement tags
+            emailApprovers.replaceTag("business.name", vendorName ?? "");
+            emailApprovers.replaceTag("portal.venodrMgmt", portalUrl);
+            emailApprovers.replaceTag("assitanceMessage", assitanceMessage);
+            await this.graphService.sendEmail(emailApprovers.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send questionnaire submission email`, error);
+        }
+    }
+
+    /** PRIVATE METHODS */
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     private handleEmailError(message: string, error: any) {
@@ -237,5 +293,26 @@ export class EmailService {
                 });
         });
         return recipients;
+    }
+
+    private async getApproversByDepartment(departmentId: string) {
+        const usersList: UsersList[] = [];
+        switch (departmentId) {
+            case QuestionnaireDepartments.ENVIRONMENT:
+                usersList.push(...(await this.userService.getEnvironmentalApprovers()));
+                break;
+            case QuestionnaireDepartments.HEALTH_SAFETY:
+                usersList.push(...(await this.userService.getHealthAndSafetyApprovers()));
+                break;
+            case QuestionnaireDepartments.PROCUREMENT:
+                usersList.push(...(await this.userService.getProcurementApprovers()));
+                break;
+            default:
+                usersList.push(...(await this.userService.getEnvironmentalApprovers()));
+                usersList.push(...(await this.userService.getHealthAndSafetyApprovers()));
+                usersList.push(...(await this.userService.getProcurementApprovers()));
+                break;
+        }
+        return usersList;
     }
 }
