@@ -198,6 +198,19 @@ export class UserManagementHelperService {
         return sourcingManagers;
     }
     /**
+     * Method to get vendor users
+     * @param vendorId - Vendor ID
+     * @returns List of users
+     */
+    public async getVendorUsers(vendorId: string | null | undefined): Promise<UsersList[]> {
+        if (!vendorId) {
+            return [];
+        }
+        const { UsersList } = cds.entities("opal.esourcing");
+        const vendorUsers: UsersList[] = await SELECT.from(UsersList).where({ vendor_ID: vendorId, type: "Vendor Users" });
+        return vendorUsers;
+    }
+    /**
      * Method to get legal team members
      * @returns List of users
      */

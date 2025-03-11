@@ -502,6 +502,11 @@ export class VendorService {
         loggedInUserID: string
     ): Promise<string> {
         const { VendorQuestionnaire, QuestionnaireResults, QuestionnaireDepartmentStatus, QuestionnaireComments } = cds.entities("opal.esourcing");
+        const questionnaireResults: QuestionnaireResult = await SELECT.one.from(QuestionnaireResults).where({ ID: resultsId });
+        //Get Vendor Questionnaire from Questionnaire Results
+        const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
+            .from(VendorQuestionnaire)
+            .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
         switch (actionType) {
             case QuestionnaireActions.Approve:
                 await UPDATE(QuestionnaireDepartmentStatus)
@@ -526,6 +531,8 @@ export class VendorService {
                         departmentId: departmentId
                     })
                     .set({ status: PrequalificationStatus.RFI });
+                //Send email to the vendor users
+                await this.emailService.sendRFIEmailToVendorUsers(comment, vendorQuestionnaire.vendor_ID, resultsId);
                 break;
             default:
                 throw new Error(await I18n.getTextfromi18n("QUESTIONNAIRE_INVALID_ACTION"));
@@ -541,12 +548,6 @@ export class VendorService {
         };
         await INSERT.into(QuestionnaireComments).entries(comments);
 
-        const questionnaireResults: QuestionnaireResult = await SELECT.one.from(QuestionnaireResults).where({ ID: resultsId });
-
-        //Get Vendor Questionnaire from Questionnaire Results
-        const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
-            .from(VendorQuestionnaire)
-            .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
         //Check all the department status and if all are approved then update the vendor questionnaire status to Prequalified
         const departmentStatus: QuestionnaireDepartmentStatu[] = await SELECT.from(QuestionnaireDepartmentStatus).where({
             questionnaireResults_ID: resultsId

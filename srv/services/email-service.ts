@@ -269,6 +269,39 @@ export class EmailService {
             this.handleEmailError(`Failed to send questionnaire submission email`, error);
         }
     }
+    /**
+     * Sends an email to vendor users notifying of RFI
+     * @param rfiComments - The RFI comments
+     * @param vendorId - The vendor id
+     * @param resultsId - The questionnaire results id
+     */
+    public async sendRFIEmailToVendorUsers(rfiComments: string, vendorId: string | undefined | null, resultsId: string) {
+        try {
+            const subject: string = "Opal is Requesting More Information on your Questionnaire";
+            const content = `
+            <p>Hi,</p>
+            <p>Opal has requested more information on your questionnaire answers.</p>
+            <p>{{rfiComments}}</p>
+            <p>Please use the below link to access the Opal eSOURCE Vendor Portal and resubmit the questionnaire.</p>
+            <p><a href="{{portal.vendorPortal}}" target="_blank">Vendor Portal</a></p>
+            <p>{{assitanceMessage}}</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+            const recipients: Recipient[] = [];
+            const vendorUsers = await this.userService.getVendorUsers(vendorId);
+            vendorUsers.forEach((user: UsersList) =>
+                recipients.push({ emailAddress: { address: user.email, name: `${user.firstName} ${user.lastName}` } })
+            );
+            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            //set replacement tags
+            const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-portal")) + `#/Questionnaire/${resultsId}`;
+            email.replaceTag("rfiComments", rfiComments);
+            email.replaceTag("portal.vendorPortal", portalUrl);
+            await this.graphService.sendEmail(email.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send RFI email to vendor users`, error);
+        }
+    }
 
     /** PRIVATE METHODS */
 

@@ -124,22 +124,6 @@ export abstract class IdentityAuthentication {
     }
 
     /**
-     * Retrieves a group by name from the IAS system.
-     * @param name The name of the group to retrieve.
-     * @returns A promise that resolves to the group information if found, or undefined if not found or an error occurs.
-     */
-    public static async getIASGroupByName(name: string): Promise<IASGroup | undefined> {
-        try {
-            const url = `/scim/Groups?filter=urn:sap:cloud:scim:schemas:extension:custom:2.0:Group:name eq "${name}"`;
-            const response: AxiosResponse = await RetryTemplate.executeFuncWithRetries(() => axios.get(url));
-            return response?.data?.Resources.length ? response?.data?.Resources[0] : null;
-        } catch (error) {
-            const e = error as MyError;
-            logger.error(e?.message);
-        }
-    }
-
-    /**
      * Creates a new user account in the IAS system with specific attributes.
      * @param user The user data to create the account with.
      * @returns A promise resolving to the Axios response from the create operation, or undefined if an error occurs.
