@@ -275,7 +275,7 @@ export class EmailService {
      * @param vendorId - The vendor id
      * @param resultsId - The questionnaire results id
      */
-    public async sendRFIEmailToVendorUsers(rfiComments: string, vendorId: string | undefined | null, resultsId: string) {
+    public async sendRFIEmailToVendorUsers(rfiComments: string, vendorId: string, resultsId: string) {
         try {
             const subject: string = "Opal is Requesting More Information on your Questionnaire";
             const content = `
@@ -287,6 +287,14 @@ export class EmailService {
             <p>{{assitanceMessage}}</p>
             <p>Thanks,</p>
             <p>The Opal Sourcing Team</p>`;
+            let sourcingManagers: UsersList[] = [];
+            let assitanceMessage = "";
+            if (vendorId) {
+                sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+                if (sourcingManagers.length > 0) {
+                    assitanceMessage = `If you need any assistance, please reach out to ${sourcingManagers[0].firstName} ${sourcingManagers[0].lastName} at ${sourcingManagers[0].email}`;
+                }
+            }
             const recipients: Recipient[] = [];
             const vendorUsers = await this.userService.getVendorUsers(vendorId);
             vendorUsers.forEach((user: UsersList) =>
@@ -297,6 +305,7 @@ export class EmailService {
             const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-portal")) + `#/Questionnaire/${resultsId}`;
             email.replaceTag("rfiComments", rfiComments);
             email.replaceTag("portal.vendorPortal", portalUrl);
+            email.replaceTag("assitanceMessage", assitanceMessage);
             await this.graphService.sendEmail(email.build());
         } catch (error) {
             this.handleEmailError(`Failed to send RFI email to vendor users`, error);

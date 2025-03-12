@@ -532,7 +532,7 @@ export class VendorService {
                     })
                     .set({ status: PrequalificationStatus.RFI });
                 //Send email to the vendor users
-                await this.emailService.sendRFIEmailToVendorUsers(comment, vendorQuestionnaire.vendor_ID, resultsId);
+                await this.emailService.sendRFIEmailToVendorUsers(comment, vendorQuestionnaire.vendor_ID as string, resultsId);
                 break;
             default:
                 throw new Error(await I18n.getTextfromi18n("QUESTIONNAIRE_INVALID_ACTION"));
