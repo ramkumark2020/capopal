@@ -542,6 +542,8 @@ export class VendorService {
                         departmentId: departmentId
                     })
                     .set({ status: PrequalificationStatus.Rejected });
+                //If any department is rejected then update the vendor questionnaire status to Rejected
+                await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.Rejected });
                 break;
             case QuestionnaireActions.RFI:
                 await UPDATE(QuestionnaireDepartmentStatus)
@@ -552,6 +554,8 @@ export class VendorService {
                     .set({ status: PrequalificationStatus.RFI });
                 //Send email to the vendor users
                 await this.emailService.sendRFIEmailToVendorUsers(comment, vendorQuestionnaire.vendor_ID as string, resultsId);
+                //If any department is RFI then update the vendor questionnaire status to PendingApproval
+                await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.PendingApproval });
                 break;
             default:
                 throw new Error(await I18n.getTextfromi18n("QUESTIONNAIRE_INVALID_ACTION"));
@@ -755,7 +759,7 @@ export class VendorService {
         await INSERT.into(QuestionnaireAnswers).entries(questionnaireAnswers);
 
         //Get Questionnaire departments
-        const departments = await SELECT.from(QuestionnaireDepartments).where({ template_ID: templateId });
+        const departments = await SELECT.from(QuestionnaireDepartments).where({ template_ID: templateId, isActualDepartment: true });
 
         //Create QuestionnaireDepartmentStatus entries
         const departmentStatuses: QuestionnaireDepartmentStatu[] = [];

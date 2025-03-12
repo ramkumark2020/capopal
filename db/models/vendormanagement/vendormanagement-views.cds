@@ -12,8 +12,9 @@ view VendorOverview as
         on vq.ID = qr.vendorQuestionnaire.ID
     left outer join db.QuestionnaireDepartmentStatus as qds
         on qr.ID = qds.questionnaireResults.ID
-    left outer join db.QuestionnaireDepartments as qd
-        on qds.departmentId = qd.departmentId
+    left join db.QuestionnaireDepartments as qd
+        on  qds.departmentId      = qd.departmentId
+        and qd.isActualDepartment = true
     {
         key v.ID,
         key qd.departmentId,
@@ -24,8 +25,8 @@ view VendorOverview as
             *,
             vq.templateName,
             qd.departmentName as departmentName    : String,
-            'Expiring'        as contractStatus    : String,
-            'Active'          as certificateStatus : String,
+            ''                as contractStatus    : String,
+            ''                as certificateStatus : String,
             vq.effectiveDate,
             vq.expirationDate,
             strategicSourcingManagers              : Composition[1, * ] of db.UsersList on strategicSourcingManagers.vendor.ID = ID
@@ -39,6 +40,7 @@ view VendorOverview as
         modifiedAt,
         modifiedBy
     };
+
 
 view SourcingManagers as
     select from db.BTPIASUsers as u {
