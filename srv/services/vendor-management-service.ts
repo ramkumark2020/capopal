@@ -483,17 +483,36 @@ export class VendorService {
     public async getVendorManagementPermissions(jwt: any): Promise<VendorManagementPermissions> {
         const clientId = jwt.clientId?.replace("sb-", "");
         const userScopes: string[] = jwt.scopes;
-        const isVendorManager = userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`);
+        const isVendorCreationAllowed =
+            userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`) || userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_COORDINATOR}`);
+        const approveAllowed =
+            userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`) || userScopes.includes(`${clientId}.${XSSCOPES.QUESTIONNAIRE_APPROVER}`);
+        const isHealthApprover = userScopes.includes(`${clientId}.${XSSCOPES.HEALTH_SAFETY_APPROVER}`);
+        const isEnvironmentalApprover = userScopes.includes(`${clientId}.${XSSCOPES.ENVIRONMENT_APPROVER}`);
+        const isProcurementApprover = userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER}`);
         return {
-            healthAndSafetyApproveAllowed: false,
-            environmentalApproveAllowed: false,
-            procurementApproveAllowed: false,
-            allApproveAllowed: isVendorManager,
-            vendorCreationAllowed: isVendorManager,
-            inviteToQuestionnaireAllowed: isVendorManager
+            healthAndSafetyApproveAllowed: isHealthApprover,
+            environmentalApproveAllowed: isEnvironmentalApprover,
+            procurementApproveAllowed: isProcurementApprover,
+            allApproveAllowed: approveAllowed,
+            vendorCreationAllowed: isVendorCreationAllowed,
+            inviteToQuestionnaireAllowed: isVendorCreationAllowed
         };
     }
 
+    /**
+     * Handles various actions on a questionnaire such as Approve, Reject, and RFI (Request for Information).
+     *
+     * @param resultsId - The ID of the questionnaire results.
+     * @param departmentId - The ID of the department performing the action.
+     * @param actionType - The type of action to be performed (Approve, Reject, RFI).
+     * @param comment - The comment associated with the action.
+     * @param loggedInUserID - The ID of the user performing the action.
+     *
+     * @returns A promise that resolves to a string message indicating the result of the action.
+     *
+     * @throws Will throw an error if the actionType is invalid.
+     */
     public async questionnaireActions(
         resultsId: string,
         departmentId: string,

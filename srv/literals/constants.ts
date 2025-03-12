@@ -69,6 +69,11 @@ export abstract class XSSCOPES {
     static readonly CONTRACT_APPROVER = "ContractApprover";
     static readonly LEGAL_REVIEW_APPROVER = "LegalApprover";
     static readonly VENDOR_MANAGER = "SourcingVendorManager";
+    static readonly VENDOR_COORDINATOR = "SourcingVendorCoordinator";
+    static readonly QUESTIONNAIRE_APPROVER = "QuestionnaireApprover";
+    static readonly HEALTH_SAFETY_APPROVER = "HealthSafetyApprover";
+    static readonly ENVIRONMENT_APPROVER = "EnvironmentApprover";
+    static readonly PROCUEMENT_APPROVER = "ProcurementApprover";
     static readonly VENDOR_USER = "SourcingVendorUser";
     static readonly VENDOR_ADMIN = "SourcingVendorAdmin";
 }

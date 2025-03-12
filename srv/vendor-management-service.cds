@@ -5,7 +5,10 @@ using {sap_gateway as external} from './external/sap-gateway.csn';
   'SourcingVendorManager',
   'HealthSafetyApprover',
   'EnvironmentalApprover',
-  'ProcurementApprover'
+  'ProcurementApprover',
+  'SourcingVendorCoordinator',
+  'SourcingVendorViewer',
+  'QuestionnaireApprover'
 ])
 @(path: 'vendor-management')
 service VendorManagementService {
@@ -15,6 +18,25 @@ service VendorManagementService {
   //          Manageable Entities      */
   //************************************/
   @cds.redirection.target
+  @(restrict: [
+    {
+      grant: ['*'],
+      to   : [
+        'SourcingVendorManager',
+        'SourcingVendorCoordinator'
+      ]
+    },
+    {
+      grant: ['READ'],
+      to   : [
+        'HealthSafetyApprover',
+        'EnvironmentalApprover',
+        'ProcurementApprover',
+        'SourcingVendorViewer',
+        'QuestionnaireApprover'
+      ]
+    }
+  ])
   entity Vendors                       as
     projection on db.Vendors {
       *,
@@ -26,14 +48,85 @@ service VendorManagementService {
     }
     actions {
 
+      @(restrict: [{
+        grant: ['*'],
+        to   : [
+          'SourcingVendorCoordinator',
+          'SourcingVendorManager'
+        ]
+      }])
       action blockVendor();
+      @(restrict: [{
+        grant: ['*'],
+        to   : [
+          'SourcingVendorCoordinator',
+          'SourcingVendorManager'
+        ]
+      }])
       action unBlockVendor();
     };
 
-
+  @(restrict: [
+    {
+      grant: ['*'],
+      to   : [
+        'SourcingVendorManager',
+        'SourcingVendorCoordinator'
+      ]
+    },
+    {
+      grant: ['READ'],
+      to   : [
+        'HealthSafetyApprover',
+        'EnvironmentalApprover',
+        'ProcurementApprover',
+        'SourcingVendorViewer',
+        'QuestionnaireApprover'
+      ]
+    }
+  ])
   entity Attachments                   as projection on db.Attachments;
+
+  @(restrict: [
+    {
+      grant: ['*'],
+      to   : [
+        'SourcingVendorManager',
+        'SourcingVendorCoordinator'
+      ]
+    },
+    {
+      grant: ['READ'],
+      to   : [
+        'HealthSafetyApprover',
+        'EnvironmentalApprover',
+        'ProcurementApprover',
+        'SourcingVendorViewer',
+        'QuestionnaireApprover'
+      ]
+    }
+  ])
   entity VendorQuestionnaire           as projection on db.VendorQuestionnaire;
 
+  @(restrict: [
+    {
+      grant: ['*'],
+      to   : [
+        'SourcingVendorManager',
+        'SourcingVendorCoordinator'
+      ]
+    },
+    {
+      grant: ['READ'],
+      to   : [
+        'HealthSafetyApprover',
+        'EnvironmentalApprover',
+        'ProcurementApprover',
+        'SourcingVendorViewer',
+        'QuestionnaireApprover'
+      ]
+    }
+  ])
   @cds.redirection.target
   entity UsersList                     as projection on db.UsersList;
 
@@ -264,7 +357,32 @@ service VendorManagementService {
   @readonly
   entity HealthSafetyApprovers         as projection on db.HealthSafetyApprovers;
 
-  action   inviteToQuestionnaire(emails : array of String, templateId : UUID, vendorId : UUID, comments : db.Comment);
+
+  //************************************/
+  //          Actions                  */
+  //************************************/
+
   function getActionPermissions() returns db.VendorManagementPermissions;
+
+  @(restrict: [{
+    grant: ['*'],
+    to   : [
+      'SourcingVendorManager',
+      'SourcingVendorCoordinator'
+    ]
+  }])
+  action   inviteToQuestionnaire(emails : array of String, templateId : UUID, vendorId : UUID, comments : db.Comment);
+
+
+  @(restrict: [{
+    grant: ['*'],
+    to   : [
+      'SourcingVendorManager',
+      'HealthSafetyApprover',
+      'EnvironmentalApprover',
+      'ProcurementApprover',
+      'QuestionnaireApprover'
+    ]
+  }])
   action   submitQuestionnaireActions(resultsId : UUID, departmentId : db.QuestionnaireId, action : String, comment : db.Comment);
 }
