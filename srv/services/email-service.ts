@@ -360,7 +360,7 @@ export class EmailService {
             const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-portal")) + `#/Questionnaire/${resultsId}`;
             const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
             //set replacement tags
-            emailSMs.replaceTag("business.name", vendorName ?? "");
+            email.replaceTag("business.name", vendorName ?? "");
             email.replaceTag("assitanceMessage", assitanceMessage);
             email.replaceTag("portal.vendorPortal", portalUrl);
             await this.graphService.sendEmail(email.build());
