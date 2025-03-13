@@ -250,6 +250,7 @@ export class EmailService {
             const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(smRecepients);
             //set replacement tags
             email.replaceTag("business.name", vendorName ?? "");
+            email.replaceTag("assitanceMessage", "");
             email.replaceTag("portal.venodrMgmt", portalUrl);
             await this.graphService.sendEmail(email.build());
 
@@ -306,7 +307,7 @@ export class EmailService {
             );
             const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
             //set replacement tags
-            emailSMs.replaceTag("business.name", vendorName ?? "");
+            email.replaceTag("business.name", vendorName ?? "");
             email.replaceTag("assitanceMessage", assitanceMessage);
             await this.graphService.sendEmail(email.build());
         } catch (error) {

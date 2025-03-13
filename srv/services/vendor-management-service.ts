@@ -616,7 +616,14 @@ export class VendorService {
         // Get all the department status
         const isAllApproved = departmentStatus.every((deptStatus) => deptStatus.status === PrequalificationStatus.Prequalified);
         if (isAllApproved) {
-            await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.Prequalified });
+            await UPDATE(VendorQuestionnaire)
+                .byKey(vendorQuestionnaire.ID)
+                .set({
+                    status: PrequalificationStatus.Prequalified,
+                    effectiveDate: new Date(),
+                    expirationDate: new Date(new Date().setFullYear(new Date().getFullYear() + 3))
+                });
+
             //Send email to the vendor users
             await this.emailService.sendQuestionnaireApprovalEmail(vendorQuestionnaire.vendor_ID as string, vendor.name);
         }
