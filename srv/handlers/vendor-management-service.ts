@@ -125,34 +125,14 @@ export class VendorManagementService extends cds.ApplicationService {
             }
         });
 
-        this.on("submitHealthSafetyActions", async (req: Request) => {
+        this.on("submitQuestionnaireActions", async (req: Request) => {
             try {
-                return await this.vendorManagementService.questionnaireActions(
-                    req?.data?.resultsId,
-                    req?.data?.departmentId,
-                    req?.data?.action,
-                    req?.data?.comment,
-                    req.user.id
-                );
-            } catch (error) {
-                GenericErrorHandler.handleError(error);
-            }
-        });
-        this.on("submitProcurementActions", async (req: Request) => {
-            try {
-                return await this.vendorManagementService.questionnaireActions(
-                    req?.data?.resultsId,
-                    req?.data?.departmentId,
-                    req?.data?.action,
-                    req?.data?.comment,
-                    req.user.id
-                );
-            } catch (error) {
-                GenericErrorHandler.handleError(error);
-            }
-        });
-        this.on("submitEnvironmentActions", async (req: Request) => {
-            try {
+                // Check if the user has the required permissions
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const user = req.user as any;
+                if (!(await this.vendorManagementService.checkQuestionnaireActionPermissions(user?.tokenInfo, req?.data?.departmentId))) {
+                    throw new Error("User does not have the required permissions to perform this action");
+                }
                 return await this.vendorManagementService.questionnaireActions(
                     req?.data?.resultsId,
                     req?.data?.departmentId,

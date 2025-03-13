@@ -32,7 +32,8 @@ import {
     ExternalVendorUserRole,
     PrequalificationStatus,
     PrequalificationStatusPriorities,
-    QuestionnaireActions
+    QuestionnaireActions,
+    QuestionnaireDepartments
 } from "../literals/enums";
 import { MyError } from "../types/common-types";
 import { UserManagementHelperService } from "./user-management-service";
@@ -476,7 +477,7 @@ export class VendorService {
 
     /**
      * Method to check what contract actons are allowed.
-     * @param jwt - User token req.user.tokenInfo
+     * @param jwt -m  User token req.user.tokenInfo
      * @returns Promise<VendorManagementPermissions>
      */
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -485,8 +486,7 @@ export class VendorService {
         const userScopes: string[] = jwt.scopes;
         const isVendorCreationAllowed =
             userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`) || userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_COORDINATOR}`);
-        const approveAllowed =
-            userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`) || userScopes.includes(`${clientId}.${XSSCOPES.QUESTIONNAIRE_APPROVER}`);
+        const approveAllowed = userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`);
         const isHealthApprover = userScopes.includes(`${clientId}.${XSSCOPES.HEALTH_SAFETY_APPROVER}`);
         const isEnvironmentalApprover = userScopes.includes(`${clientId}.${XSSCOPES.ENVIRONMENT_APPROVER}`);
         const isProcurementApprover = userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER}`);
@@ -498,6 +498,37 @@ export class VendorService {
             vendorCreationAllowed: isVendorCreationAllowed,
             inviteToQuestionnaireAllowed: isVendorCreationAllowed
         };
+    }
+    /**
+     * Method to check what contract actons are allowed.
+     * @param jwt -m  User token req.user.tokenInfo
+     *  @param departmentId - The ID of the department performing the action.
+     * @returns Promise<boolean>
+     * @throws Will throw an error if the actionType is invalid.
+     * @returns Promise<boolean>
+     */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    public async checkQuestionnaireActionPermissions(jwt: any, departmentId: string): Promise<boolean> {
+        const clientId = jwt.clientId?.replace("sb-", "");
+        const userScopes: string[] = jwt.scopes;
+        switch (departmentId) {
+            case QuestionnaireDepartments.HEALTH_SAFETY:
+                return (
+                    userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`) ||
+                    userScopes.includes(`${clientId}.${XSSCOPES.HEALTH_SAFETY_APPROVER}`)
+                );
+            case QuestionnaireDepartments.ENVIRONMENT:
+                return (
+                    userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`) ||
+                    userScopes.includes(`${clientId}.${XSSCOPES.ENVIRONMENT_APPROVER}`)
+                );
+            case QuestionnaireDepartments.PROCUREMENT:
+                return (
+                    userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`) || userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER}`)
+                );
+            default:
+                return false;
+        }
     }
 
     /**
@@ -520,6 +551,8 @@ export class VendorService {
         comment: string,
         loggedInUserID: string
     ): Promise<string> {
+        // Check scope for the user
+
         const { VendorQuestionnaire, QuestionnaireResults, QuestionnaireDepartmentStatus, QuestionnaireComments } = cds.entities("opal.esourcing");
         const questionnaireResults: QuestionnaireResult = await SELECT.one.from(QuestionnaireResults).where({ ID: resultsId });
         //Get Vendor Questionnaire from Questionnaire Results

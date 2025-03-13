@@ -376,25 +376,10 @@ service VendorManagementService {
     to   : [
       'SourcingVendorManager',
       'HealthSafetyApprover',
-    ]
-  }])
-  action   submitHealthSafetyActions(resultsId : UUID, departmentId : db.QuestionnaireId, action : String, comment : db.Comment);
-
-  @(restrict: [{
-    grant: ['*'],
-    to   : [
-      'SourcingVendorManager',
+      'EnvironmentalApprover',
       'ProcurementApprover'
     ]
   }])
-  action   submitProcurementActions(resultsId : UUID, departmentId : db.QuestionnaireId, action : String, comment : db.Comment);
+  action   submitQuestionnaireActions(resultsId : UUID, departmentId : db.QuestionnaireId, action : String, comment : db.Comment);
 
-  @(restrict: [{
-    grant: ['*'],
-    to   : [
-      'SourcingVendorManager',
-      'EnvironmentalApprover',
-    ]
-  }])
-  action   submitEnvironmentActions(resultsId : UUID, departmentId : db.QuestionnaireId, action : String, comment : db.Comment);
 }
