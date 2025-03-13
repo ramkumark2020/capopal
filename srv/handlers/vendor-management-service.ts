@@ -125,7 +125,33 @@ export class VendorManagementService extends cds.ApplicationService {
             }
         });
 
-        this.on("submitQuestionnaireActions", async (req: Request) => {
+        this.on("submitHealthSafetyActions", async (req: Request) => {
+            try {
+                return await this.vendorManagementService.questionnaireActions(
+                    req?.data?.resultsId,
+                    req?.data?.departmentId,
+                    req?.data?.action,
+                    req?.data?.comment,
+                    req.user.id
+                );
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
+        this.on("submitProcurementActions", async (req: Request) => {
+            try {
+                return await this.vendorManagementService.questionnaireActions(
+                    req?.data?.resultsId,
+                    req?.data?.departmentId,
+                    req?.data?.action,
+                    req?.data?.comment,
+                    req.user.id
+                );
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
+        this.on("submitEnvironmentActions", async (req: Request) => {
             try {
                 return await this.vendorManagementService.questionnaireActions(
                     req?.data?.resultsId,

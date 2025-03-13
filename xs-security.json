@@ -49,11 +49,7 @@
         {
             "name":"$XSAPPNAME.SourcingVendorViewer",
             "description":"Scope for the sourcing vendor viewer"
-        },
-        {
-            "name": "$XSAPPNAME.QuestionnaireApprover",
-            "description": "Scope for the sourcing questionnaire approver"           
-        },
+        },      
         {
             "name": "$XSAPPNAME.HealthSafetyApprover",
             "description": "Scope for the sourcing haealth and safety approver"
@@ -133,11 +129,6 @@
             "name": "SourcingVendorViewer",
             "description": "Role template for the sourcing vendor viewer",
             "scope-references": ["$XSAPPNAME.SourcingVendorViewer"]
-        },
-        {
-            "name": "QuestionnaireApprover",
-            "description": "Role template for the sourcing questionnaire approver",
-            "scope-references": ["$XSAPPNAME.QuestionnaireApprover"]
         },
         {
             "name": "HealthSafetyApprover",

@@ -7,8 +7,8 @@ using {sap_gateway as external} from './external/sap-gateway.csn';
   'EnvironmentalApprover',
   'ProcurementApprover',
   'SourcingVendorCoordinator',
-  'SourcingVendorViewer',
-  'QuestionnaireApprover'
+  'SourcingVendorViewer'
+
 ])
 @(path: 'vendor-management')
 service VendorManagementService {
@@ -32,8 +32,8 @@ service VendorManagementService {
         'HealthSafetyApprover',
         'EnvironmentalApprover',
         'ProcurementApprover',
-        'SourcingVendorViewer',
-        'QuestionnaireApprover'
+        'SourcingVendorViewer'
+
       ]
     }
   ])
@@ -80,8 +80,7 @@ service VendorManagementService {
         'HealthSafetyApprover',
         'EnvironmentalApprover',
         'ProcurementApprover',
-        'SourcingVendorViewer',
-        'QuestionnaireApprover'
+        'SourcingVendorViewer'
       ]
     }
   ])
@@ -102,7 +101,6 @@ service VendorManagementService {
         'EnvironmentalApprover',
         'ProcurementApprover',
         'SourcingVendorViewer',
-        'QuestionnaireApprover'
       ]
     }
   ])
@@ -123,7 +121,6 @@ service VendorManagementService {
         'EnvironmentalApprover',
         'ProcurementApprover',
         'SourcingVendorViewer',
-        'QuestionnaireApprover'
       ]
     }
   ])
@@ -379,10 +376,25 @@ service VendorManagementService {
     to   : [
       'SourcingVendorManager',
       'HealthSafetyApprover',
-      'EnvironmentalApprover',
-      'ProcurementApprover',
-      'QuestionnaireApprover'
     ]
   }])
-  action   submitQuestionnaireActions(resultsId : UUID, departmentId : db.QuestionnaireId, action : String, comment : db.Comment);
+  action   submitHealthSafetyActions(resultsId : UUID, departmentId : db.QuestionnaireId, action : String, comment : db.Comment);
+
+  @(restrict: [{
+    grant: ['*'],
+    to   : [
+      'SourcingVendorManager',
+      'ProcurementApprover'
+    ]
+  }])
+  action   submitProcurementActions(resultsId : UUID, departmentId : db.QuestionnaireId, action : String, comment : db.Comment);
+
+  @(restrict: [{
+    grant: ['*'],
+    to   : [
+      'SourcingVendorManager',
+      'EnvironmentalApprover',
+    ]
+  }])
+  action   submitEnvironmentActions(resultsId : UUID, departmentId : db.QuestionnaireId, action : String, comment : db.Comment);
 }
