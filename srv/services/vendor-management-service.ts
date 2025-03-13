@@ -553,12 +553,15 @@ export class VendorService {
     ): Promise<string> {
         // Check scope for the user
 
-        const { VendorQuestionnaire, QuestionnaireResults, QuestionnaireDepartmentStatus, QuestionnaireComments } = cds.entities("opal.esourcing");
+        const { VendorQuestionnaire, QuestionnaireResults, QuestionnaireDepartmentStatus, QuestionnaireComments, Vendors } =
+            cds.entities("opal.esourcing");
         const questionnaireResults: QuestionnaireResult = await SELECT.one.from(QuestionnaireResults).where({ ID: resultsId });
         //Get Vendor Questionnaire from Questionnaire Results
         const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
             .from(VendorQuestionnaire)
             .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
+        //Get Vendor from Vendor Questionnaire
+        const vendor: Vendor = await SELECT.one.from(Vendors).where({ ID: vendorQuestionnaire.vendor_ID });
         switch (actionType) {
             case QuestionnaireActions.Approve:
                 await UPDATE(QuestionnaireDepartmentStatus)
@@ -577,6 +580,8 @@ export class VendorService {
                     .set({ status: PrequalificationStatus.Rejected });
                 //If any department is rejected then update the vendor questionnaire status to Rejected
                 await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.Rejected });
+                //send email to the vendor users
+                await this.emailService.sendQuestionnaireRejectionEmail(vendorQuestionnaire.vendor_ID as string, vendor.name, resultsId);
                 break;
             case QuestionnaireActions.RFI:
                 await UPDATE(QuestionnaireDepartmentStatus)
@@ -612,6 +617,8 @@ export class VendorService {
         const isAllApproved = departmentStatus.every((deptStatus) => deptStatus.status === PrequalificationStatus.Prequalified);
         if (isAllApproved) {
             await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.Prequalified });
+            //Send email to the vendor users
+            await this.emailService.sendQuestionnaireApprovalEmail(vendorQuestionnaire.vendor_ID as string, vendor.name);
         }
         return await I18n.getTextfromi18n("QUESTIONNAIRE_ACTION_UPDATE_MESSAGE");
     }

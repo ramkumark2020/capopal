@@ -233,7 +233,7 @@ export class EmailService {
             );
             const subject: string = "{{business.name}} Has Submitted a Questionnaire for Review";
             const content = `
-            <p>Hi {{user.firstName}},</p>
+            <p>Hi,</p>
             <p>{{business.name}} has submitted a questionnaire for review.</p>
             <p>You can log into the Opal <a href="{{portal.venodrMgmt}}" target="_blank">eSOURCE Vendor Management</a> App via Okta to review.</p>
             <p>{{assitanceMessage}}</p>
@@ -267,6 +267,104 @@ export class EmailService {
             await this.graphService.sendEmail(emailApprovers.build());
         } catch (error) {
             this.handleEmailError(`Failed to send questionnaire submission email`, error);
+        }
+    }
+    /**
+     * Sends an email to sourcing managers and vednor users notifying of questionnaire approval
+     * @param vendorId - The vendor id
+     * @param vendorName - The vendor name
+     */
+    public async sendQuestionnaireApprovalEmail(vendorId: string, vendorName: string | undefined | null) {
+        try {
+            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const smRecepients: Recipient[] = [];
+            sourcingManagers.forEach((manager: UsersList) =>
+                smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
+            );
+            let assitanceMessage = "";
+            if (sourcingManagers.length > 0) {
+                assitanceMessage = `If you need any assistance, please reach out to ${sourcingManagers[0].firstName} ${sourcingManagers[0].lastName} at ${sourcingManagers[0].email}`;
+            }
+            const subject: string = "{{business.name}}'s Questionnaire Has Been Approved!";
+            const content = `
+            <p>Hi</p>
+            <p>{{business.name}}'s questionnaire has been fully approved.</p>          
+            <p>{{assitanceMessage}}</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+
+            const emailSMs = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(smRecepients);
+            //set replacement tags
+            emailSMs.replaceTag("business.name", vendorName ?? "");
+            emailSMs.replaceTag("assitanceMessage", assitanceMessage);
+            await this.graphService.sendEmail(emailSMs.build());
+
+            const recipients: Recipient[] = [];
+            const vendorUsers = await this.userService.getVendorUsers(vendorId);
+            vendorUsers.forEach((user: UsersList) =>
+                recipients.push({ emailAddress: { address: user.email, name: `${user.firstName} ${user.lastName}` } })
+            );
+            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            //set replacement tags
+            emailSMs.replaceTag("business.name", vendorName ?? "");
+            email.replaceTag("assitanceMessage", assitanceMessage);
+            await this.graphService.sendEmail(email.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send questionnaire approval email`, error);
+        }
+    }
+    /**
+     *  Sends an email to sourcing managers and vendor users notifying of questionnaire rejection
+     * @param vendorId
+     * @param vendorName
+     * @param resultsId
+     */
+    public async sendQuestionnaireRejectionEmail(vendorId: string, vendorName: string | undefined | null, resultsId: string) {
+        try {
+            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const smRecepients: Recipient[] = [];
+            sourcingManagers.forEach((manager: UsersList) =>
+                smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
+            );
+            let assitanceMessage = "";
+            if (sourcingManagers.length > 0) {
+                assitanceMessage = `If you need any assistance, please reach out to ${sourcingManagers[0].firstName} ${sourcingManagers[0].lastName} at ${sourcingManagers[0].email}`;
+            }
+            const subject: string = "{{business.name}}'s Questionnaire Has Been Rejected!";
+            const smContent = `
+            <p>Hi</p>
+            <p>{{business.name}}'s questionnaire has been rejected.</p>          
+            <p>You can log into the Opal eSOURCE Vendor Management App via Okta and review the details.</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+
+            const emailSMs = new EmailBuilder().setSubject(subject).setContent(smContent.replaceAll("\n", "")).addRecipients(smRecepients);
+            //set replacement tags
+            emailSMs.replaceTag("business.name", vendorName ?? "");
+            await this.graphService.sendEmail(emailSMs.build());
+
+            const content = `
+            <p>Hi</p>
+            <p>{{business.name}}'s questionnaire has been rejected.</p>          
+            <p>Please use the below link to access the Opal eSOURCE Vendor Portal and and review the details.</p>
+            <p><a href="{{portal.vendorPortal}}" target="_blank">Vendor Portal</a></p>
+            <p>{{assitanceMessage}}</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+            const recipients: Recipient[] = [];
+            const vendorUsers = await this.userService.getVendorUsers(vendorId);
+            vendorUsers.forEach((user: UsersList) =>
+                recipients.push({ emailAddress: { address: user.email, name: `${user.firstName} ${user.lastName}` } })
+            );
+            const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-portal")) + `#/Questionnaire/${resultsId}`;
+            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            //set replacement tags
+            emailSMs.replaceTag("business.name", vendorName ?? "");
+            email.replaceTag("assitanceMessage", assitanceMessage);
+            email.replaceTag("portal.vendorPortal", portalUrl);
+            await this.graphService.sendEmail(email.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send questionnaire rejection email`, error);
         }
     }
     /**
