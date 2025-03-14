@@ -1,4 +1,4 @@
-import { QuestionnaireResult, VendorManagementPermissions } from "#cds-models/opal/esourcing";
+import { CertificationStatus, QuestionnaireResult, VendorManagementPermissions } from "#cds-models/opal/esourcing";
 import {
     Certificate,
     Contracts,
@@ -38,6 +38,7 @@ import {
 import { MyError } from "../types/common-types";
 import { UserManagementHelperService } from "./user-management-service";
 import { EmailService } from "./email-service";
+import moment from "moment";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -630,10 +631,71 @@ export class VendorService {
         return await I18n.getTextfromi18n("QUESTIONNAIRE_ACTION_UPDATE_MESSAGE");
     }
 
-    public async updateStatusesAndSendNotification() {
-        //Update Certificate Statuses
+    /**
+     * Handles daily tasks for vendor management.
+     */
+    public async handleDailyTasks() {
+        await this.markCertificateAsExpired();
+        await this.markCertificateAsExpiring();
+        await this.deleteVendorQuestionnaire();
+        await this.markVendorQuestionnaireAsExpired();
     }
-
+    /**
+     * Mark Vendor Questionnaire as Expired
+     */
+    public async markVendorQuestionnaireAsExpired() {
+        const { VendorQuestionnaire } = cds.entities("opal.esourcing");
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        yesterday.setHours(0, 0, 0, 0);
+        const query = SELECT.from(VendorQuestionnaire).where({ expirationDate: moment(yesterday).format("YYYY-MM-DD") });
+        const vendorQuestionnaires = await cds.run(query);
+        for (const vendorQuestionnaire of vendorQuestionnaires) {
+            await this.saveVendorQuestionnaire(vendorQuestionnaire.ID, { status: PrequalificationStatus.Expired });
+        }
+        this.sendQuestionnaireExpiryNotification(vendorQuestionnaires);
+    }
+    /**
+     * Delete Vendor Questionnaire 14 days of invitation, if not completed.
+     */
+    public async deleteVendorQuestionnaire() {
+        const { VendorQuestionnaire } = cds.entities("opal.esourcing");
+        const pastDate = new Date();
+        pastDate.setDate(pastDate.getDate() - 14);
+        await DELETE.from(VendorQuestionnaire).where({
+            status: PrequalificationStatus.Invited,
+            createdAt: { "<": pastDate }
+        });
+    }
+    /**
+     * Marks Certificate as expired if expiration date is today.
+     */
+    public async markCertificateAsExpired() {
+        const { Certificates } = cds.entities("opal.esourcing");
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        yesterday.setHours(0, 0, 0, 0);
+        const query = SELECT.from(Certificates).where({ expiryDate: moment(yesterday).format("YYYY-MM-DD") });
+        const certificates = await cds.run(query);
+        for (const certificate of certificates) {
+            await this.saveCertificate(certificate.ID, { status: CertificationStatus.Expired });
+        }
+        this.sendCertificateExpiryNotification(certificates);
+    }
+    /**
+     * Update the certificate status.
+     * @param certificates
+     */
+    public async markCertificateAsExpiring() {
+        const { Certificates } = cds.entities("opal.esourcing");
+        const futureDate = new Date();
+        futureDate.setDate(futureDate.getDate() + 14);
+        const query = SELECT.from(Certificates).where({ expiryDate: moment(futureDate).format("YYYY-MM-DD") });
+        const certificates = await cds.run(query);
+        for (const certificate of certificates) {
+            await this.saveCertificate(certificate.ID, { status: CertificationStatus.Expiring });
+        }
+    }
     /** PRIVATE METHODS */
 
     /**
@@ -647,6 +709,8 @@ export class VendorService {
         const contractStatus = await this.determineContractStatus(vendor);
         const contractStatusText = contractStatus && (await SELECT.one(ContractStatusVH).where({ code: contractStatus }));
         vendor.contractStatus = contractStatusText?.description ?? "";
+        const certificateStatus = await this.determineCertificateStatus(vendor);
+        vendor.certificateStatus = certificateStatus ?? "No Certificates"; // Provide a default value in case of null or undefined
         return vendor;
     }
     /**
@@ -677,13 +741,13 @@ export class VendorService {
         if (contracts.length > 0) {
             // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
             const lowestStatus = contracts.reduce((min, contract) => {
-                const currentPriority = this.getContractStatusPriority(contract.status?.code);
-                const minPriority = this.getContractStatusPriority(min.status?.code);
+                const currentPriority = this.getContractStatusPriority(contract.status_code);
+                const minPriority = this.getContractStatusPriority(min.status_code);
                 return currentPriority < minPriority ? contract : min;
             }, contracts[0]);
-            return lowestStatus.status;
+            return lowestStatus.status_code;
         } else {
-            return "No Certificates"; // or some default value
+            return "No Contracts"; // or some default value
         }
     }
     /**
@@ -719,7 +783,7 @@ export class VendorService {
      * @returns The priority level of the status.
      */
     private getContractStatusPriority(status: string | undefined | null): number {
-        return ContractStatusPriorities[status as keyof typeof ContractStatusPriorities] ?? ContractStatusPriorities["No Contracts"];
+        return ContractStatusPriorities[status as keyof typeof ContractStatusPriorities] ?? ContractStatusPriorities["NO_CONTRACTS"];
     }
 
     /**
@@ -732,6 +796,11 @@ export class VendorService {
         return PrequalificationStatusPriorities[status as keyof typeof PrequalificationStatusPriorities] ?? PrequalificationStatusPriorities.None;
     }
 
+    /**
+     *  Validates if the same template is already in Prequlified status for the same vendor
+     * @param vendorId
+     * @param templateId
+     */
     private async validateQuestionnaireTemplate(vendorId: string, templateId: string) {
         //  Also check if the same template is already in Prequlified status for the same vendor
         const vendorQuestionnaires: VendorQuestionnaire[] = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendorId });
@@ -851,5 +920,44 @@ export class VendorService {
             }
         }
         return resultsId;
+    }
+    /**
+     * Saves the certificate data to the database.
+     * @param certificateId The ID of the certificate to update.
+     * @param certificateData The certificate data to save.
+     */
+    private async saveCertificate(certificateId: string, certificateData: Certificate) {
+        const { Certificates } = cds.entities("opal.esourcing");
+        await UPDATE(Certificates).set(certificateData).where({ ID: certificateId });
+    }
+    /**
+     * Saves the vendor questionnaire data to the database.
+     * @param vendorQuestionnaireId The ID of the vendor questionnaire to update.
+     * @param vendorQuestionnaireData The vendor questionnaire data to save.
+     */
+    private async saveVendorQuestionnaire(vendorQuestionnaireId: string, vendorQuestionnaireData: VendorQuestionnaire) {
+        const { VendorQuestionnaire } = cds.entities("opal.esourcing");
+        await UPDATE(VendorQuestionnaire).set(vendorQuestionnaireData).where({ ID: vendorQuestionnaireId });
+    }
+    /**
+     * Sends an email notification to vendors on certificate expiry.
+     */
+    private async sendCertificateExpiryNotification(certificates: Certificate[]) {
+        const { Vendors } = cds.entities("opal.esourcing");
+        for (const certificate of certificates) {
+            const vendor: Vendor = await SELECT.one.from(Vendors).where({ ID: certificate.vendor_ID });
+            await this.emailService.sendCertificateExpiredEmail(certificate?.vendor_ID as string, vendor.name);
+        }
+    }
+
+    /**
+     * Sends an email notification to vendors on Questionnire expiry.
+     */
+    private async sendQuestionnaireExpiryNotification(vendorQuestionnaires: VendorQuestionnaire[]) {
+        const { Vendors } = cds.entities("opal.esourcing");
+        for (const vendorQuestionnaire of vendorQuestionnaires) {
+            const vendor: Vendor = await SELECT.one.from(Vendors).where({ ID: vendorQuestionnaire.vendor_ID });
+            await this.emailService.sendVendorQuestionnaireExpiredEmail(vendorQuestionnaire.vendor_ID as string, vendor.name);
+        }
     }
 }

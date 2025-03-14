@@ -288,7 +288,7 @@ export class EmailService {
             }
             const subject: string = "{{business.name}}'s Questionnaire Has Been Approved!";
             const content = `
-            <p>Hi</p>
+            <p>Hi,</p>
             <p>{{business.name}}'s questionnaire has been fully approved.</p>          
             <p>{{assitanceMessage}}</p>
             <p>Thanks,</p>
@@ -333,7 +333,7 @@ export class EmailService {
             }
             const subject: string = "{{business.name}}'s Questionnaire Has Been Rejected!";
             const smContent = `
-            <p>Hi</p>
+            <p>Hi,</p>
             <p>{{business.name}}'s questionnaire has been rejected.</p>          
             <p>You can log into the Opal eSOURCE Vendor Management App via Okta and review the details.</p>
             <p>Thanks,</p>
@@ -345,7 +345,7 @@ export class EmailService {
             await this.graphService.sendEmail(emailSMs.build());
 
             const content = `
-            <p>Hi</p>
+            <p>Hi,</p>
             <p>{{business.name}}'s questionnaire has been rejected.</p>          
             <p>Please use the below link to access the Opal eSOURCE Vendor Portal and and review the details.</p>
             <p><a href="{{portal.vendorPortal}}" target="_blank">Vendor Portal</a></p>
@@ -411,6 +411,115 @@ export class EmailService {
         }
     }
 
+    /**
+     * Sends an email to sourcing managers notifying of RFI
+     * @param vendorId - The vendor id
+     * @param vendorName - The vendor name
+     * @param resultsId - The questionnaire results id
+     */
+    public async sendCertificateExpiredEmail(vendorId: string, vendorName: string | undefined | null) {
+        try {
+            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const smRecepients: Recipient[] = [];
+            sourcingManagers.forEach((manager: UsersList) =>
+                smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
+            );
+            let assitanceMessage = "";
+            if (sourcingManagers.length > 0) {
+                assitanceMessage = `If you need any assistance, please reach out to ${sourcingManagers[0].firstName} ${sourcingManagers[0].lastName} at ${sourcingManagers[0].email}`;
+            }
+            const subject: string = "{{business.name}}'s Certificate Has Expired";
+            const smContent = `
+            <p>Hi,</p>
+            <p>{{business.name}}'s certificate has expired.</p>          
+            <p>You can log into the Opal eSOURCE Vendor Management App via Okta to review the details, or upload a certificate on behalf of the vendor.</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+
+            const emailSMs = new EmailBuilder().setSubject(subject).setContent(smContent.replaceAll("\n", "")).addRecipients(smRecepients);
+            //set replacement tags
+            emailSMs.replaceTag("business.name", vendorName ?? "");
+            await this.graphService.sendEmail(emailSMs.build());
+
+            const content = `
+            <p>Hi,</p>
+            <p>{{business.name}}'s certificate has expired.</p>          
+            <p>You can use the below link to access the Opal eSOURCE Vendor Portal and upload a new copy of your certificate.</p>
+            <p><a href="{{portal.vendorPortal}}" target="_blank">Vendor Portal</a></p>
+            <p>{{assitanceMessage}}</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+            const recipients: Recipient[] = [];
+            const vendorUsers = await this.userService.getVendorUsers(vendorId);
+            vendorUsers.forEach((user: UsersList) =>
+                recipients.push({ emailAddress: { address: user.email, name: `${user.firstName} ${user.lastName}` } })
+            );
+            const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-portal")) + "";
+            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            //set replacement tags
+            email.replaceTag("business.name", vendorName ?? "");
+            email.replaceTag("assitanceMessage", assitanceMessage);
+            email.replaceTag("portal.vendorPortal", portalUrl);
+            await this.graphService.sendEmail(email.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send certificate expired email`, error);
+        }
+    }
+    /**
+     *  Sends an email to sourcing managers notifying of questionnaire expiration
+     * @param vendorId
+     * @param vendorName
+     */
+    public async sendVendorQuestionnaireExpiredEmail(vendorId: string, vendorName: string | undefined | null) {
+        try {
+            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const smRecepients: Recipient[] = [];
+            sourcingManagers.forEach((manager: UsersList) =>
+                smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
+            );
+            const subject: string = "{{business.name}}'s Questionnaire Has Expired";
+            const smContent = `
+            <p>Hi,</p>
+            <p>{{business.name}}'s questionnaire has expired.</p>
+            <p>You can log into the Opal eSOURCE Vendor Management App via Okta to assign a new questionnaire.</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+            const emailSMs = new EmailBuilder().setSubject(subject).setContent(smContent.replaceAll("\n", "")).addRecipients(smRecepients);
+            //set replacement tags
+            emailSMs.replaceTag("business.name", vendorName ?? "");
+            await this.graphService.sendEmail(emailSMs.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send vendor questionnaire expired email`, error);
+        }
+    }
+
+    /**
+     * Sends an email to sourcing managers notifying of certificate submission
+     * @param vendorId
+     * @param vendorName
+     */
+    public async sendVendorCertificateSubmittedEmail(vendorId: string, vendorName: string | undefined | null) {
+        try {
+            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const smRecepients: Recipient[] = [];
+            sourcingManagers.forEach((manager: UsersList) =>
+                smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
+            );
+            const subject: string = "{{business.name}} Has Uploaded a Certificate";
+            const smContent = `
+            <p>Hi,</p>
+            <p>{{business.name}} has uploaded a new certificate.</p>
+            <p>Please log into the Opal eSOURCE Vendor Management App via Okta to review the details the certificate.</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+            const emailSMs = new EmailBuilder().setSubject(subject).setContent(smContent.replaceAll("\n", "")).addRecipients(smRecepients);
+            //set replacement tags
+            emailSMs.replaceTag("business.name", vendorName ?? "");
+            await this.graphService.sendEmail(emailSMs.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send vendor certificate submitted email`, error);
+        }
+    }
     /** PRIVATE METHODS */
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -10,7 +10,9 @@ export class InboundIntegrationService extends cds.ApplicationService {
     userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
 
     init() {
-        this.on("updateStatusesAndSendNotification", this.vendorManagementService.updateStatusesAndSendNotification);
+        this.on("updateStatusesAndSendNotification", async () => {
+            await this.vendorManagementService.handleDailyTasks();
+        });
 
         this.on("fetchIASUsers", this.userService.fetchAndUpdateIASUsers);
 
@@ -20,6 +22,8 @@ export class InboundIntegrationService extends cds.ApplicationService {
             //process asynchronously
             cds.spawn({}, async () => {
                 await this.contractService.handleDailyTasks();
+                await this.vendorManagementService.handleDailyTasks();
+                await this.userService.handleDailyTasks();
             });
         });
         return super.init();

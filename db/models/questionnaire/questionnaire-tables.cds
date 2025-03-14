@@ -183,8 +183,8 @@ entity Certificates : cuid {
     parentId          : Association to one db.QuestionnaireAnswers;
     status            : db.CertificationStatus default 'Active';
     type              : db.CertificationType;
-    effectiveDate     : DateTime;
-    expiryDate        : DateTime;
+    effectiveDate     : Date;
+    expiryDate        : Date;
     issuer            : String(100);
     certificateYear   : Integer;
     certificateNumber : String(100);

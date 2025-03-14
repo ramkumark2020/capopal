@@ -34,22 +34,22 @@ export enum AllowedExtensions {
 }
 
 export enum CertificateStatusPriorities {
-    Active = 1,
+    NoCertificates = 0,
     Expiring = 2,
-    Expired = 3,
-    NoCertificates = 999
+    Expired = 1,
+    Active = 3
 }
 
 export enum ContractStatusPriorities {
-    Deleted = 1,
-    Closed = 2,
-    Expired = 3,
-    Expiring = 4,
-    Executed = 5,
-    "Pending Approval" = 6,
-    Draft = 7,
-    Approved = 8,
-    "No Contracts" = 999
+    NO_CONTRACTS = 0,
+    DELETED = 1,
+    CLOSED = 2,
+    EXPIRED = 3,
+    EXPIRING = 4,
+    EXECUTED = 5,
+    DRAFT = 6,
+    PENDING_APPROVAL = 7,
+    APPROVED = 8
 }
 
 export enum OpalUserType {

@@ -13,6 +13,15 @@ import { IASGroupUsers, MyError } from "../types/common-types";
 @autoInjectable()
 export class UserManagementHelperService {
     /**
+     * Handles daily tasks for the user management service.
+     * This method is called once a day to perform tasks such as fetching and updating IAS users and groups.
+     * It is intended to be used in a scheduled job or as part of a daily batch process.
+     */
+    public async handleDailyTasks() {
+        this.fetchAndUpdateIASUsers();
+        this.fetchIASGroups();
+    }
+    /**
      * Fetches users and their groups from the IAS system and updates the corresponding entries in the local database.
      * This method handles both the retrieval of user data from an external identity service and the synchronization of that data with local database entities.
      *
@@ -114,8 +123,8 @@ export class UserManagementHelperService {
             iasUser.id = randomUUID();
             iasUser.active = !!user.isActive;
             iasUser.name = {
-                familyName: user.firstName,
-                givenName: user.lastName
+                familyName: user.lastName,
+                givenName: user.firstName
             };
             iasUser.email = user.email;
             iasUser.displayName = user.displayName;
