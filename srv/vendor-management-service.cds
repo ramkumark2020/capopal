@@ -137,7 +137,7 @@ service VendorManagementService {
   entity Certificates                  as
     projection on db.Certificates {
       *,
-      certificateType.description as description,
+      certificateType.description as typeDescription,
       attachment : Association to one db.Attachments on attachment.parentId = ID
 
     };
@@ -247,6 +247,14 @@ service VendorManagementService {
   entity BusinessUnit                  as
     projection on db.BusinessUnit {
       parent,
+      code,
+      description.description
+    };
+
+  @cds.redirection.target
+  entity ContractBusinessUnits         as
+    projection on db.ContractBusinessUnits {
+      contract,
       code,
       description.description
     };

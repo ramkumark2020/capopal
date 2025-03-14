@@ -82,7 +82,7 @@ entity ContractSites : managed {
 entity ContractBusinessUnits : managed {
     key contract    : Association to Contracts;
     key code        : db.Code @title: 'Business Unit Code';
-        description : Association to db.BusinessUnitVH
+        description : Association to one db.BusinessUnitVH
                           on description.code = code;
 }
 

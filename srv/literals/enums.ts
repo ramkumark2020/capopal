@@ -85,16 +85,16 @@ export enum PrequalificationStatus {
 
 export enum PrequalificationStatusPriorities {
     NotInvited = 0,
-    Invited = 1,
-    Draft = 2,
-    Cancelled = 3,
-    Disabled = 4,
-    Rejected = 5,
-    RFI = 6,
-    PendingApproval = 7,
-    Prequalified = 8,
-    Expiring = 9,
-    Expired = 10,
+    Cancelled = 1,
+    Expiring = 2,
+    Expired = 3,
+    Rejected = 4,
+    Draft = 5,
+    Disabled = 6,
+    RFI = 7,
+    PendingApproval = 8,
+    Prequalified = 9,
+    Invited = 10,
     None = 999
 }
 

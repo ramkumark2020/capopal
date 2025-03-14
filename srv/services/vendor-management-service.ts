@@ -110,9 +110,9 @@ export class VendorService {
                 const btpIASUser = await SELECT.one.from(BTPIASUsers).where({ email: vendorUser.email });
                 if (btpIASUser) {
                     if (data.role == OPALCONSTANTS.ADMIN) {
-                        this.userService.toggleUserGroups(btpIASUser.id, ExternalVendorUserRole.Admin, ExternalVendorUserRole.Representative);
+                        this.userService.toggleUserGroups(btpIASUser.ID, ExternalVendorUserRole.Admin, ExternalVendorUserRole.Representative);
                     } else {
-                        this.userService.toggleUserGroups(btpIASUser.id, ExternalVendorUserRole.Representative, ExternalVendorUserRole.Admin);
+                        this.userService.toggleUserGroups(btpIASUser.ID, ExternalVendorUserRole.Representative, ExternalVendorUserRole.Admin);
                     }
                 }
             } else {

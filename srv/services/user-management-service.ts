@@ -128,8 +128,8 @@ export class UserManagementHelperService {
                 const user = await IdentityAuthentication.createIASAccount(iasUsers[0]);
                 if (user) {
                     const iasGroupUser: IASGroupUsers = {
-                        groupName: iasUsers[0].role ? iasUsers[0].role : "",
-                        userId: iasUsers[0].id ? iasUsers[0].id : ""
+                        groupId: iasUsers[0].role ? await this.getIASGroupIdByName(iasUsers[0].role) : "",
+                        userId: user.id ? user.id : ""
                     };
                     await IdentityAuthentication.addGroupsToUsers([iasGroupUser]);
                     const btpIASUser = IdentityAuthentication.mapIASUserInfo(user);
@@ -143,9 +143,9 @@ export class UserManagementHelperService {
             } else if (iasUsers.length > 1) {
                 await IdentityAuthentication.createIASUserInBulk(iasUsers);
                 const iasGroupUsers: IASGroupUsers[] = [];
-                iasUsers.forEach((iasUser) => {
+                iasUsers.forEach(async (iasUser) => {
                     iasGroupUsers.push({
-                        groupName: iasUser.role ? iasUser.role : "",
+                        groupId: iasUsers[0].role ? await this.getIASGroupIdByName(iasUsers[0].role) : "",
                         userId: iasUser.id ? iasUser.id : ""
                     });
                 });
@@ -157,17 +157,25 @@ export class UserManagementHelperService {
         }
     }
 
+    /**
+     * Toggles the user groups of a user in the Identity Authentication Service.
+     * This method is used to add or remove a user from a group in the IAS.
+     *
+     * @param userId The ID of the user whose groups are to be toggled.
+     * @param groupToAdd The group to add the user to.
+     * @param groupToRemove The group to remove the user from.
+     *  */
     public async toggleUserGroups(userId: string, groupToAdd: string, groupToRemove: string) {
         const iasGroupUser: IASGroupUsers = {
-            groupName: groupToAdd,
+            groupId: await this.getIASGroupIdByName(groupToAdd),
             userId: userId
         };
         await IdentityAuthentication.addGroupsToUsers([iasGroupUser]);
         const iasGroupUserRemove: IASGroupUsers = {
-            groupName: groupToRemove,
+            groupId: await this.getIASGroupIdByName(groupToRemove),
             userId: userId
         };
-        await IdentityAuthentication.addGroupsToUsers([iasGroupUserRemove]);
+        await IdentityAuthentication.removeGroupsFromUsers([iasGroupUserRemove]);
     }
     /**
      * Retrieves a user's details from the database based on their email address.
@@ -241,5 +249,16 @@ export class UserManagementHelperService {
     public async getHealthAndSafetyApprovers() {
         const { HealthAndSafetyApprovers } = cds.entities("opal.esourcing");
         return await SELECT.from(HealthAndSafetyApprovers);
+    }
+
+    /**
+     * Method to get Group Id by group name
+     * @param groupName
+     * @returns
+     */
+    private async getIASGroupIdByName(groupName: string) {
+        const { BTPIASGroups } = cds.entities("opal.esourcing");
+        const group = await SELECT.one.from(BTPIASGroups).where({ groupName: groupName });
+        return group?.groupId;
     }
 }

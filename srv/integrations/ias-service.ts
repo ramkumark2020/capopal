@@ -210,7 +210,7 @@ export abstract class IdentityAuthentication {
             Operations: [] as unknown[]
         };
         groupUsers.forEach((groupUser: IASGroupUsers) => {
-            oBulkPayload.Operations.push(this.formatGroupsToUserPayload(groupUser.userId, groupUser.groupName, "add"));
+            oBulkPayload.Operations.push(this.formatGroupsToUserPayload(groupUser.userId, groupUser.groupId, "add"));
         });
         let retries = 0;
         while (retries < 3) {
@@ -245,7 +245,7 @@ export abstract class IdentityAuthentication {
             Operations: [] as unknown[]
         };
         groupUsers.forEach((groupUser: IASGroupUsers) => {
-            oBulkPayload.Operations.push(this.formatGroupsToUserPayload(groupUser.userId, groupUser.groupName, "remove"));
+            oBulkPayload.Operations.push(this.formatGroupsToUserPayloadForRemoval(groupUser.userId, groupUser.groupId, "remove"));
         });
         let retries = 0;
         while (retries < 3) {
@@ -307,7 +307,7 @@ export abstract class IdentityAuthentication {
             bulkId: randomUUID(),
             path: "/Groups/" + group,
             data: {
-                schemas: ["urn:ietf:params:scim:schemas:core:2.0:Group", "urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+                schemas: ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
                 Operations: [
                     {
                         op: operation,
@@ -317,6 +317,30 @@ export abstract class IdentityAuthentication {
                                 value: userId
                             }
                         ]
+                    }
+                ]
+            }
+        };
+    }
+    /**
+     * Formats the payload for a SCIM patch operation to modify user group memberships.
+     *
+     * @param userId The user's unique identifier.
+     * @param groupId The group's unique identifier.
+     * @param operation The operation to perform ('add' or 'remove').
+     * @returns The formatted payload object for the SCIM request.
+     */
+    private static formatGroupsToUserPayloadForRemoval(userId: string, groupId: string, operation: string) {
+        return {
+            method: "PATCH",
+            bulkId: randomUUID(),
+            path: "/Groups/" + groupId,
+            data: {
+                schemas: ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+                Operations: [
+                    {
+                        op: operation,
+                        path: 'members[value eq "' + userId + '"]'
                     }
                 ]
             }
