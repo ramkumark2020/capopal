@@ -34,7 +34,7 @@ export class VendorPortalHelperService {
 
     public async onAfterCertificateCreate(data: Certificate): Promise<void> {
         const { Vendors } = cds.entities("opal.esourcing");
-        const vendor = await cds.run(SELECT.one.from(Vendors).where({ vendor_ID: data.vendor_ID }));
+        const vendor = await cds.run(SELECT.one.from(Vendors).where({ ID: data.vendor_ID }));
         this.emailService.sendVendorCertificateSubmittedEmail(vendor.ID as string, vendor.name as string);
     }
 }
