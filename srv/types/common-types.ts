@@ -133,7 +133,7 @@ export type IASGroup = {
 };
 
 export type IASGroupUsers = {
-    groupName: string;
+    groupId: string;
     userId: string;
 };
 export interface IASUserEmail {

@@ -15,15 +15,20 @@ export class VendorPortalService extends cds.ApplicationService {
     init() {
         this.before("CREATE", "UsersList", async (req) => {
             const { data } = req;
-            if (data.userType == UserTypes.VendorUsers) {
+            if (data.type == UserTypes.VendorUsers) {
                 return await this.vendorManagementService.onBeforeUserCreate(data, req);
             }
         });
-
+        this.on("READ", "Vendors", async (req, next) => {
+            const results = await next();
+            return this.vendorManagementService.addVendorsStatuses(results);
+        });
         this.before("UPDATE", "UsersList", async (req) => {
             return await this.vendorManagementService.onBeforeUserUpdate(req);
         });
-
+        this.after("CREATE", "Certificates", async (data) => {
+            return await this.vendorPortalService.onAfterCertificateCreate(data);
+        });
         this.on("READ", "QuestionnaireHeader", async (req) => {
             return await this.vendorManagementService.getQuestionnaireHeader(req.data.resultsId);
         });
@@ -55,8 +60,10 @@ export class VendorPortalService extends cds.ApplicationService {
                 await GenericErrorHandler.handleError(oError, req);
             }
         });
-        this.on("getVendorId", async (req) => {
-            return await this.vendorPortalService.getVendorId(req.user.id);
+        this.on("getInitialInfo", async (req) => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const user = req.user as any;
+            return await this.vendorPortalService.getInitialInfo(user?.id, user?.tokenInfo);
         });
         return super.init();
     }

@@ -34,22 +34,22 @@ export enum AllowedExtensions {
 }
 
 export enum CertificateStatusPriorities {
-    Active = 1,
+    NoCertificates = 0,
     Expiring = 2,
-    Expired = 3,
-    NoCertificates = 999
+    Expired = 1,
+    Active = 3
 }
 
 export enum ContractStatusPriorities {
-    Deleted = 1,
-    Closed = 2,
-    Expired = 3,
-    Expiring = 4,
-    Executed = 5,
-    "Pending Approval" = 6,
-    Draft = 7,
-    Approved = 8,
-    "No Contracts" = 999
+    NO_CONTRACTS = 0,
+    DELETED = 1,
+    CLOSED = 2,
+    EXPIRED = 3,
+    EXPIRING = 4,
+    EXECUTED = 5,
+    DRAFT = 6,
+    PENDING_APPROVAL = 7,
+    APPROVED = 8
 }
 
 export enum OpalUserType {
@@ -79,19 +79,33 @@ export enum PrequalificationStatus {
     Rejected = "Rejected",
     PendingApproval = "Pending Approval",
     Draft = "Draft",
+    RFI = "Request for Information",
     Expiring = "Expiring"
 }
 
 export enum PrequalificationStatusPriorities {
     NotInvited = 0,
-    Invited = 1,
-    Draft = 2,
-    Cancelled = 3,
-    Disabled = 4,
-    Rejected = 5,
-    PendingApproval = 6,
-    Prequalified = 7,
-    Expiring = 8,
-    Expired = 9,
+    Cancelled = 1,
+    Expiring = 2,
+    Expired = 3,
+    Rejected = 4,
+    Draft = 5,
+    Disabled = 6,
+    RFI = 7,
+    PendingApproval = 8,
+    Prequalified = 9,
+    Invited = 10,
     None = 999
+}
+
+export enum QuestionnaireActions {
+    Approve = "Approve",
+    Reject = "Reject",
+    RFI = "RFI"
+}
+
+export enum QuestionnaireDepartments {
+    HEALTH_SAFETY = "HEALTH_SAFETY",
+    ENVIRONMENT = "ENVIRONMENT",
+    PROCUREMENT = "PROCUREMENT"
 }

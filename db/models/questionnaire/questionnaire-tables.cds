@@ -78,7 +78,7 @@ entity QuestionnaireResults : cuid, managed {
                                on comments.questionnaireResults = $self;
 }
 
-entity QuestionnaireDepartmentStatus : managed {
+entity QuestionnaireDepartmentStatus : cuid, managed {
     key departmentId         : db.QuestionnaireId;
         status               : db.PrequalificationStatus;
         questionnaireResults : Association to one QuestionnaireResults;
@@ -143,8 +143,11 @@ entity QuestionnaireFieldVH {
 entity QuestionnaireComments : cuid, managed {
     questionnaireResults : Association to one QuestionnaireResults;
     comment              : db.Comment;
+    departmentId         : db.QuestionnaireId;
     user                 : Association to one db.BTPIASUsers
                                on user.email = createdBy;
+    department           : Association to one db.QuestionnaireDepartments
+                               on department.departmentId = departmentId;
 }
 
 /**
@@ -176,20 +179,21 @@ entity QuestionnaireHeader {
 
 
 entity Certificates : cuid {
-    vendor              : Association to one db.Vendors;
-    parentId            : Association to one db.QuestionnaireAnswers;
-    status              : db.CertificationStatus default 'Active';
-    type                : db.CertificationType;
-    effectiveDate       : DateTime;
-    expiryDate          : DateTime;
-    issuer              : String(100);
-    certificateYear     : Integer;
-    certificateNumber   : String(100);
-    location            : String(100);
-    comments            : String(300);
-    virtual description : String(100);
+    vendor            : Association to one db.Vendors;
+    parentId          : Association to one db.QuestionnaireAnswers;
+    status            : db.CertificationStatus default 'Active';
+    type              : db.CertificationType;
+    effectiveDate     : Date;
+    expiryDate        : Date;
+    issuer            : String(100);
+    certificateYear   : Integer;
+    certificateNumber : String(100);
+    location          : String(100);
+    description       : db.Comment;
+    certificateType   : Association to one db.CertificateTypeVH
+                            on certificateType.code = type;
 
     @cascade
-    attachment          : Association to one db.Attachments
-                              on ID = attachment.parentId;
+    attachment        : Association to one db.Attachments
+                            on ID = attachment.parentId;
 }

@@ -109,6 +109,7 @@ type PrequalificationStatus    : String enum {
     ![PendingApproval] = 'Pending Approval';
     Draft              = 'Draft';
     Expiring           = 'Expiring';
+    RFI                = 'Request for Information';
 }
 
 @asset.range
@@ -172,6 +173,7 @@ type VendorManagementPermissions {
     inviteToQuestionnaireAllowed  : Boolean;
 }
 
-type VendorPortalPermissions {
-    addUserAllowed : Boolean;
+type VendorPortalInitialInfo {
+    isVendorAdmin : Boolean;
+    vendorId      : String
 }

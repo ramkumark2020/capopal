@@ -124,22 +124,6 @@ export abstract class IdentityAuthentication {
     }
 
     /**
-     * Retrieves a group by name from the IAS system.
-     * @param name The name of the group to retrieve.
-     * @returns A promise that resolves to the group information if found, or undefined if not found or an error occurs.
-     */
-    public static async getIASGroupByName(name: string): Promise<IASGroup | undefined> {
-        try {
-            const url = `/scim/Groups?filter=urn:sap:cloud:scim:schemas:extension:custom:2.0:Group:name eq "${name}"`;
-            const response: AxiosResponse = await RetryTemplate.executeFuncWithRetries(() => axios.get(url));
-            return response?.data?.Resources.length ? response?.data?.Resources[0] : null;
-        } catch (error) {
-            const e = error as MyError;
-            logger.error(e?.message);
-        }
-    }
-
-    /**
      * Creates a new user account in the IAS system with specific attributes.
      * @param user The user data to create the account with.
      * @returns A promise resolving to the Axios response from the create operation, or undefined if an error occurs.
@@ -226,7 +210,7 @@ export abstract class IdentityAuthentication {
             Operations: [] as unknown[]
         };
         groupUsers.forEach((groupUser: IASGroupUsers) => {
-            oBulkPayload.Operations.push(this.formatGroupsToUserPayload(groupUser.userId, groupUser.groupName, "add"));
+            oBulkPayload.Operations.push(this.formatGroupsToUserPayload(groupUser.userId, groupUser.groupId, "add"));
         });
         let retries = 0;
         while (retries < 3) {
@@ -261,7 +245,7 @@ export abstract class IdentityAuthentication {
             Operations: [] as unknown[]
         };
         groupUsers.forEach((groupUser: IASGroupUsers) => {
-            oBulkPayload.Operations.push(this.formatGroupsToUserPayload(groupUser.userId, groupUser.groupName, "remove"));
+            oBulkPayload.Operations.push(this.formatGroupsToUserPayloadForRemoval(groupUser.userId, groupUser.groupId, "remove"));
         });
         let retries = 0;
         while (retries < 3) {
@@ -323,7 +307,7 @@ export abstract class IdentityAuthentication {
             bulkId: randomUUID(),
             path: "/Groups/" + group,
             data: {
-                schemas: ["urn:ietf:params:scim:schemas:core:2.0:Group", "urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+                schemas: ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
                 Operations: [
                     {
                         op: operation,
@@ -333,6 +317,30 @@ export abstract class IdentityAuthentication {
                                 value: userId
                             }
                         ]
+                    }
+                ]
+            }
+        };
+    }
+    /**
+     * Formats the payload for a SCIM patch operation to modify user group memberships.
+     *
+     * @param userId The user's unique identifier.
+     * @param groupId The group's unique identifier.
+     * @param operation The operation to perform ('add' or 'remove').
+     * @returns The formatted payload object for the SCIM request.
+     */
+    private static formatGroupsToUserPayloadForRemoval(userId: string, groupId: string, operation: string) {
+        return {
+            method: "PATCH",
+            bulkId: randomUUID(),
+            path: "/Groups/" + groupId,
+            data: {
+                schemas: ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+                Operations: [
+                    {
+                        op: operation,
+                        path: 'members[value eq "' + userId + '"]'
                     }
                 ]
             }

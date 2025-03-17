@@ -4,41 +4,6 @@ namespace opal.esourcing;
 using {opal.esourcing as db} from '../../schema';
 
 
-view VendorCertficatesStatus as
-    select from db.Certificates as cert
-    left outer join db.CertificateTypeVH as certType
-        on cert.type = certType.code
-    {
-        key ID,
-            vendor,
-            type,
-            issuer,
-            effectiveDate,
-            certificateYear,
-            certificateNumber,
-            location,
-            comments,
-            certType.description as certificateTypeDesc : String(100),
-            attachment,
-            expiryDate,
-            parentId,
-            case
-                when
-                    expiryDate < CURRENT_DATE
-                then
-                    'Expired'
-                when
-                    expiryDate < add_days(
-                        CURRENT_DATE, 14
-                    )
-                then
-                    'Expiring'
-                else
-                    'Active'
-            end                  as status              : String(50)
-    };
-
-
 view VendorOverview as
     select from db.Vendors as v
     left outer join db.VendorQuestionnaire as vq
@@ -47,8 +12,9 @@ view VendorOverview as
         on vq.ID = qr.vendorQuestionnaire.ID
     left outer join db.QuestionnaireDepartmentStatus as qds
         on qr.ID = qds.questionnaireResults.ID
-    left outer join db.QuestionnaireDepartments as qd
-        on qds.departmentId = qd.departmentId
+    left join db.QuestionnaireDepartments as qd
+        on  qds.departmentId      = qd.departmentId
+        and qd.isActualDepartment = true
     {
         key v.ID,
         key qd.departmentId,
@@ -59,8 +25,8 @@ view VendorOverview as
             *,
             vq.templateName,
             qd.departmentName as departmentName    : String,
-            'Expiring'        as contractStatus    : String,
-            'Active'          as certificateStatus : String,
+            ''                as contractStatus    : String,
+            ''                as certificateStatus : String,
             vq.effectiveDate,
             vq.expirationDate,
             strategicSourcingManagers              : Composition[1, * ] of db.UsersList on strategicSourcingManagers.vendor.ID = ID
@@ -74,6 +40,7 @@ view VendorOverview as
         modifiedAt,
         modifiedBy
     };
+
 
 view SourcingManagers as
     select from db.BTPIASUsers as u {

@@ -7,6 +7,7 @@ import { GraphService } from "../integrations/graph-service";
 import { EmailBuilder } from "../utils/email-builder";
 import SystemService from "./system-service";
 import { UserManagementHelperService } from "./user-management-service";
+import { QuestionnaireDepartments } from "../literals/enums";
 @autoInjectable()
 export class EmailService {
     graphService: GraphService = container.resolve(GraphService);
@@ -215,6 +216,311 @@ export class EmailService {
             this.handleEmailError(`Failed to send invite to questionnaire for Questionnaire Results id ${resultsId}`, error);
         }
     }
+    /**
+     * Sends an email to sourcing managers and approvers notifying of questionnaire submission
+     * @param vendorId - The vendor id
+     * @param vendorName - The vendor name
+     * @param resultsId - The questionnaire results id
+     * @param departmentId - The department id
+     */
+    public async sendQuestionnaireSubmissionEmail(vendorId: string, vendorName: string | undefined | null, resultsId: string, departmentId: string) {
+        try {
+            const smRecepients: Recipient[] = [];
+
+            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            sourcingManagers.forEach((manager: UsersList) =>
+                smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
+            );
+            const subject: string = "{{business.name}} Has Submitted a Questionnaire for Review";
+            const content = `
+            <p>Hi,</p>
+            <p>{{business.name}} has submitted a questionnaire for review.</p>
+            <p>You can log into the Opal <a href="{{portal.venodrMgmt}}" target="_blank">eSOURCE Vendor Management</a> App via Okta to review.</p>
+            <p>{{assitanceMessage}}</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+
+            let assitanceMessage = "";
+            if (sourcingManagers.length > 0) {
+                assitanceMessage = `If you need any assistance, please reach out to ${sourcingManagers[0].firstName} ${sourcingManagers[0].lastName} at ${sourcingManagers[0].email}`;
+            }
+
+            const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-mgt")) + `&/Questionnaire/${resultsId}`;
+
+            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(smRecepients);
+            //set replacement tags
+            email.replaceTag("business.name", vendorName ?? "");
+            email.replaceTag("assitanceMessage", "");
+            email.replaceTag("portal.venodrMgmt", portalUrl);
+            await this.graphService.sendEmail(email.build());
+
+            //send email to approvers - Appovers are based on department, if department is all, send to all approvers
+            const recipients: Recipient[] = [];
+            const approvers = await this.getApproversByDepartment(departmentId);
+            approvers.forEach((approver: UsersList) =>
+                recipients.push({ emailAddress: { address: approver.email, name: `${approver.firstName} ${approver.lastName}` } })
+            );
+            const emailApprovers = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            //set replacement tags
+            emailApprovers.replaceTag("business.name", vendorName ?? "");
+            emailApprovers.replaceTag("portal.venodrMgmt", portalUrl);
+            emailApprovers.replaceTag("assitanceMessage", assitanceMessage);
+            await this.graphService.sendEmail(emailApprovers.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send questionnaire submission email`, error);
+        }
+    }
+    /**
+     * Sends an email to sourcing managers and vednor users notifying of questionnaire approval
+     * @param vendorId - The vendor id
+     * @param vendorName - The vendor name
+     */
+    public async sendQuestionnaireApprovalEmail(vendorId: string, vendorName: string | undefined | null) {
+        try {
+            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const smRecepients: Recipient[] = [];
+            sourcingManagers.forEach((manager: UsersList) =>
+                smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
+            );
+            let assitanceMessage = "";
+            if (sourcingManagers.length > 0) {
+                assitanceMessage = `If you need any assistance, please reach out to ${sourcingManagers[0].firstName} ${sourcingManagers[0].lastName} at ${sourcingManagers[0].email}`;
+            }
+            const subject: string = "{{business.name}}'s Questionnaire Has Been Approved!";
+            const content = `
+            <p>Hi,</p>
+            <p>{{business.name}}'s questionnaire has been fully approved.</p>          
+            <p>{{assitanceMessage}}</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+
+            const emailSMs = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(smRecepients);
+            //set replacement tags
+            emailSMs.replaceTag("business.name", vendorName ?? "");
+            emailSMs.replaceTag("assitanceMessage", assitanceMessage);
+            await this.graphService.sendEmail(emailSMs.build());
+
+            const recipients: Recipient[] = [];
+            const vendorUsers = await this.userService.getVendorUsers(vendorId);
+            vendorUsers.forEach((user: UsersList) =>
+                recipients.push({ emailAddress: { address: user.email, name: `${user.firstName} ${user.lastName}` } })
+            );
+            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            //set replacement tags
+            email.replaceTag("business.name", vendorName ?? "");
+            email.replaceTag("assitanceMessage", assitanceMessage);
+            await this.graphService.sendEmail(email.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send questionnaire approval email`, error);
+        }
+    }
+    /**
+     *  Sends an email to sourcing managers and vendor users notifying of questionnaire rejection
+     * @param vendorId
+     * @param vendorName
+     * @param resultsId
+     */
+    public async sendQuestionnaireRejectionEmail(vendorId: string, vendorName: string | undefined | null, resultsId: string) {
+        try {
+            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const smRecepients: Recipient[] = [];
+            sourcingManagers.forEach((manager: UsersList) =>
+                smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
+            );
+            let assitanceMessage = "";
+            if (sourcingManagers.length > 0) {
+                assitanceMessage = `If you need any assistance, please reach out to ${sourcingManagers[0].firstName} ${sourcingManagers[0].lastName} at ${sourcingManagers[0].email}`;
+            }
+            const subject: string = "{{business.name}}'s Questionnaire Has Been Rejected!";
+            const smContent = `
+            <p>Hi,</p>
+            <p>{{business.name}}'s questionnaire has been rejected.</p>          
+            <p>You can log into the Opal eSOURCE Vendor Management App via Okta and review the details.</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+
+            const emailSMs = new EmailBuilder().setSubject(subject).setContent(smContent.replaceAll("\n", "")).addRecipients(smRecepients);
+            //set replacement tags
+            emailSMs.replaceTag("business.name", vendorName ?? "");
+            await this.graphService.sendEmail(emailSMs.build());
+
+            const content = `
+            <p>Hi,</p>
+            <p>{{business.name}}'s questionnaire has been rejected.</p>          
+            <p>Please use the below link to access the Opal eSOURCE Vendor Portal and and review the details.</p>
+            <p><a href="{{portal.vendorPortal}}" target="_blank">Vendor Portal</a></p>
+            <p>{{assitanceMessage}}</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+            const recipients: Recipient[] = [];
+            const vendorUsers = await this.userService.getVendorUsers(vendorId);
+            vendorUsers.forEach((user: UsersList) =>
+                recipients.push({ emailAddress: { address: user.email, name: `${user.firstName} ${user.lastName}` } })
+            );
+            const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-portal")) + `#/Questionnaire/${resultsId}`;
+            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            //set replacement tags
+            email.replaceTag("business.name", vendorName ?? "");
+            email.replaceTag("assitanceMessage", assitanceMessage);
+            email.replaceTag("portal.vendorPortal", portalUrl);
+            await this.graphService.sendEmail(email.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send questionnaire rejection email`, error);
+        }
+    }
+    /**
+     * Sends an email to vendor users notifying of RFI
+     * @param rfiComments - The RFI comments
+     * @param vendorId - The vendor id
+     * @param resultsId - The questionnaire results id
+     */
+    public async sendRFIEmailToVendorUsers(rfiComments: string, vendorId: string, resultsId: string) {
+        try {
+            const subject: string = "Opal is Requesting More Information on your Questionnaire";
+            const content = `
+            <p>Hi,</p>
+            <p>Opal has requested more information on your questionnaire answers.</p>
+            <p>{{rfiComments}}</p>
+            <p>Please use the below link to access the Opal eSOURCE Vendor Portal and resubmit the questionnaire.</p>
+            <p><a href="{{portal.vendorPortal}}" target="_blank">Vendor Portal</a></p>
+            <p>{{assitanceMessage}}</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+            let sourcingManagers: UsersList[] = [];
+            let assitanceMessage = "";
+            if (vendorId) {
+                sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+                if (sourcingManagers.length > 0) {
+                    assitanceMessage = `If you need any assistance, please reach out to ${sourcingManagers[0].firstName} ${sourcingManagers[0].lastName} at ${sourcingManagers[0].email}`;
+                }
+            }
+            const recipients: Recipient[] = [];
+            const vendorUsers = await this.userService.getVendorUsers(vendorId);
+            vendorUsers.forEach((user: UsersList) =>
+                recipients.push({ emailAddress: { address: user.email, name: `${user.firstName} ${user.lastName}` } })
+            );
+            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            //set replacement tags
+            const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-portal")) + `#/Questionnaire/${resultsId}`;
+            email.replaceTag("rfiComments", rfiComments);
+            email.replaceTag("portal.vendorPortal", portalUrl);
+            email.replaceTag("assitanceMessage", assitanceMessage);
+            await this.graphService.sendEmail(email.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send RFI email to vendor users`, error);
+        }
+    }
+
+    /**
+     * Sends an email to sourcing managers notifying of RFI
+     * @param vendorId - The vendor id
+     * @param vendorName - The vendor name
+     * @param resultsId - The questionnaire results id
+     */
+    public async sendCertificateExpiredEmail(vendorId: string, vendorName: string | undefined | null) {
+        try {
+            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const smRecepients: Recipient[] = [];
+            sourcingManagers.forEach((manager: UsersList) =>
+                smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
+            );
+            let assitanceMessage = "";
+            if (sourcingManagers.length > 0) {
+                assitanceMessage = `If you need any assistance, please reach out to ${sourcingManagers[0].firstName} ${sourcingManagers[0].lastName} at ${sourcingManagers[0].email}`;
+            }
+            const subject: string = "{{business.name}}'s Certificate Has Expired";
+            const smContent = `
+            <p>Hi,</p>
+            <p>{{business.name}}'s certificate has expired.</p>          
+            <p>You can log into the Opal eSOURCE Vendor Management App via Okta to review the details, or upload a certificate on behalf of the vendor.</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+
+            const emailSMs = new EmailBuilder().setSubject(subject).setContent(smContent.replaceAll("\n", "")).addRecipients(smRecepients);
+            //set replacement tags
+            emailSMs.replaceTag("business.name", vendorName ?? "");
+            await this.graphService.sendEmail(emailSMs.build());
+
+            const content = `
+            <p>Hi,</p>
+            <p>{{business.name}}'s certificate has expired.</p>          
+            <p>You can use the below link to access the Opal eSOURCE Vendor Portal and upload a new copy of your certificate.</p>
+            <p><a href="{{portal.vendorPortal}}" target="_blank">Vendor Portal</a></p>
+            <p>{{assitanceMessage}}</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+            const recipients: Recipient[] = [];
+            const vendorUsers = await this.userService.getVendorUsers(vendorId);
+            vendorUsers.forEach((user: UsersList) =>
+                recipients.push({ emailAddress: { address: user.email, name: `${user.firstName} ${user.lastName}` } })
+            );
+            const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-portal")) + "";
+            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            //set replacement tags
+            email.replaceTag("business.name", vendorName ?? "");
+            email.replaceTag("assitanceMessage", assitanceMessage);
+            email.replaceTag("portal.vendorPortal", portalUrl);
+            await this.graphService.sendEmail(email.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send certificate expired email`, error);
+        }
+    }
+    /**
+     *  Sends an email to sourcing managers notifying of questionnaire expiration
+     * @param vendorId
+     * @param vendorName
+     */
+    public async sendVendorQuestionnaireExpiredEmail(vendorId: string, vendorName: string | undefined | null) {
+        try {
+            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const smRecepients: Recipient[] = [];
+            sourcingManagers.forEach((manager: UsersList) =>
+                smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
+            );
+            const subject: string = "{{business.name}}'s Questionnaire Has Expired";
+            const smContent = `
+            <p>Hi,</p>
+            <p>{{business.name}}'s questionnaire has expired.</p>
+            <p>You can log into the Opal eSOURCE Vendor Management App via Okta to assign a new questionnaire.</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+            const emailSMs = new EmailBuilder().setSubject(subject).setContent(smContent.replaceAll("\n", "")).addRecipients(smRecepients);
+            //set replacement tags
+            emailSMs.replaceTag("business.name", vendorName ?? "");
+            await this.graphService.sendEmail(emailSMs.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send vendor questionnaire expired email`, error);
+        }
+    }
+
+    /**
+     * Sends an email to sourcing managers notifying of certificate submission
+     * @param vendorId
+     * @param vendorName
+     */
+    public async sendVendorCertificateSubmittedEmail(vendorId: string, vendorName: string | undefined | null) {
+        try {
+            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const smRecepients: Recipient[] = [];
+            sourcingManagers.forEach((manager: UsersList) =>
+                smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
+            );
+            const subject: string = "{{business.name}} Has Uploaded a Certificate";
+            const smContent = `
+            <p>Hi,</p>
+            <p>{{business.name}} has uploaded a new certificate.</p>
+            <p>Please log into the Opal eSOURCE Vendor Management App via Okta to review the details the certificate.</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>`;
+            const emailSMs = new EmailBuilder().setSubject(subject).setContent(smContent.replaceAll("\n", "")).addRecipients(smRecepients);
+            //set replacement tags
+            emailSMs.replaceTag("business.name", vendorName ?? "");
+            await this.graphService.sendEmail(emailSMs.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send vendor certificate submitted email`, error);
+        }
+    }
+    /** PRIVATE METHODS */
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     private handleEmailError(message: string, error: any) {
@@ -237,5 +543,26 @@ export class EmailService {
                 });
         });
         return recipients;
+    }
+
+    private async getApproversByDepartment(departmentId: string) {
+        const usersList: UsersList[] = [];
+        switch (departmentId) {
+            case QuestionnaireDepartments.ENVIRONMENT:
+                usersList.push(...(await this.userService.getEnvironmentalApprovers()));
+                break;
+            case QuestionnaireDepartments.HEALTH_SAFETY:
+                usersList.push(...(await this.userService.getHealthAndSafetyApprovers()));
+                break;
+            case QuestionnaireDepartments.PROCUREMENT:
+                usersList.push(...(await this.userService.getProcurementApprovers()));
+                break;
+            default:
+                usersList.push(...(await this.userService.getEnvironmentalApprovers()));
+                usersList.push(...(await this.userService.getHealthAndSafetyApprovers()));
+                usersList.push(...(await this.userService.getProcurementApprovers()));
+                break;
+        }
+        return usersList;
     }
 }

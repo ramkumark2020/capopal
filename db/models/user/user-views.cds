@@ -32,3 +32,48 @@ view LegalTeamUsers as
     }
     where
         Users.userGroup.iasGroup.groupName = 'SourcingLegalTeam';
+
+@readonly
+view EnvironmentalApprovers as
+    select from db.BTPIASUsers as Users {
+            concat(
+                concat(
+                    Users.firstName, ' '
+                ), Users.lastName
+            ) as name : db.DisplayName,
+        key Users.email,
+            Users.firstName,
+            Users.lastName
+    }
+    where
+        Users.userGroup.iasGroup.groupName = 'EnvironmentalApprover';
+
+@readonly
+view ProcurementApprovers as
+    select from db.BTPIASUsers as Users {
+            concat(
+                concat(
+                    Users.firstName, ' '
+                ), Users.lastName
+            ) as name : db.DisplayName,
+        key Users.email,
+            Users.firstName,
+            Users.lastName
+    }
+    where
+        Users.userGroup.iasGroup.groupName = 'ProcurementApprover';
+
+@readonly
+view HealthSafetyApprovers as
+    select from db.BTPIASUsers as Users {
+            concat(
+                concat(
+                    Users.firstName, ' '
+                ), Users.lastName
+            ) as name : db.DisplayName,
+        key Users.email,
+            Users.firstName,
+            Users.lastName
+    }
+    where
+        Users.userGroup.iasGroup.groupName = 'HealthSafetyApprover';

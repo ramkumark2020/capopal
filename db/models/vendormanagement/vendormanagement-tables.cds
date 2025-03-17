@@ -74,6 +74,7 @@ entity UsersList : cuid, managed {
     displayName : db.DisplayName;
     role        : String(100);
     vendor      : Association to one Vendors;
+    isActive    : Boolean default true;
     user        : Association to one db.BTPIASUsers
                       on user.email = email;
 }

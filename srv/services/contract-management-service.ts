@@ -306,6 +306,7 @@ export class ContractService {
         const db = await cds.connect.to("db");
         const { Contracts } = db.entities("opal.esourcing");
         const expiredContracts = await cds.run(SELECT.from(Contracts).where({ status_code: ContractStatus.Expired }).columns(["ID"]));
+        //TODO - find a way to mark email sent
         for (const contract of expiredContracts) {
             const expiredContract = await this.getContractById(contract.ID, true);
             await this.emailService.sendContractExpiredEmail(expiredContract);

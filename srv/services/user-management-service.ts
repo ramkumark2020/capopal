@@ -1,5 +1,5 @@
 import { BTPIASGroup, BTPIASUsersGroup, IASUser } from "#cds-models/opal/esourcing";
-import { Users } from "#cds-models/VendorManagementService";
+import { Users, UsersList } from "#cds-models/VendorManagementService";
 import cds from "@sap/cds";
 import { randomUUID } from "crypto";
 import { autoInjectable } from "tsyringe";
@@ -13,6 +13,15 @@ import { IASGroupUsers, MyError } from "../types/common-types";
 @autoInjectable()
 export class UserManagementHelperService {
     /**
+     * Handles daily tasks for the user management service.
+     * This method is called once a day to perform tasks such as fetching and updating IAS users and groups.
+     * It is intended to be used in a scheduled job or as part of a daily batch process.
+     */
+    public async handleDailyTasks() {
+        this.fetchAndUpdateIASUsers();
+        this.fetchIASGroups();
+    }
+    /**
      * Fetches users and their groups from the IAS system and updates the corresponding entries in the local database.
      * This method handles both the retrieval of user data from an external identity service and the synchronization of that data with local database entities.
      *
@@ -25,9 +34,7 @@ export class UserManagementHelperService {
      */
     public async fetchAndUpdateIASUsers() {
         const userAndGroup = await IdentityAuthentication.getUsers();
-        const db = await cds.connect.to("db");
-        const { BTPIASUsers, BTPIASUsersGroups } = db.entities("opal.esourcing");
-
+        const { BTPIASUsers, BTPIASUsersGroups } = cds.entities("opal.esourcing");
         if (userAndGroup != undefined) {
             await cds.run(UPSERT.into(BTPIASUsers).entries(userAndGroup?.btpIASUsers));
             await cds.run(UPSERT.into(BTPIASUsersGroups).entries(userAndGroup?.btpIASUsersGroups));
@@ -87,12 +94,11 @@ export class UserManagementHelperService {
         if (targetUserName === loggedInUserID) {
             throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_UNAUTH_OPERATION"), 400);
         }
-        const db = await cds.connect.to("db");
-        const { BTPIASUsers, Users } = db.entities("opal.esourcing");
+        const { BTPIASUsers, UsersList } = cds.entities("opal.esourcing");
         const userData = await SELECT.one.from(BTPIASUsers).where({ email: email }).columns("ID", "email", "userType");
         if (userData?.ID === undefined) throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_USER_NOT_FOUND", [email]), 400);
         await IdentityAuthentication.toggleUserStatus(userData.ID, activation);
-        return await UPDATE(Users).where({ email: email }).set({ isActive: activation });
+        return await UPDATE(UsersList).where({ email: email }).set({ isActive: activation });
     }
 
     /**
@@ -117,8 +123,8 @@ export class UserManagementHelperService {
             iasUser.id = randomUUID();
             iasUser.active = !!user.isActive;
             iasUser.name = {
-                familyName: user.firstName,
-                givenName: user.lastName
+                familyName: user.lastName,
+                givenName: user.firstName
             };
             iasUser.email = user.email;
             iasUser.displayName = user.displayName;
@@ -131,13 +137,12 @@ export class UserManagementHelperService {
                 const user = await IdentityAuthentication.createIASAccount(iasUsers[0]);
                 if (user) {
                     const iasGroupUser: IASGroupUsers = {
-                        groupName: iasUsers[0].role ? iasUsers[0].role : "",
-                        userId: iasUsers[0].id ? iasUsers[0].id : ""
+                        groupId: iasUsers[0].role ? await this.getIASGroupIdByName(iasUsers[0].role) : "",
+                        userId: user.id ? user.id : ""
                     };
                     await IdentityAuthentication.addGroupsToUsers([iasGroupUser]);
                     const btpIASUser = IdentityAuthentication.mapIASUserInfo(user);
-                    const db = await cds.connect.to("db");
-                    const { BTPIASUsers, BTPIASUsersGroups } = db.entities("opal.esourcing");
+                    const { BTPIASUsers, BTPIASUsersGroups } = cds.entities("opal.esourcing");
                     await cds.run(UPSERT.into(BTPIASUsers).entries(btpIASUser));
                     if (btpIASUser?.userGroup && btpIASUser?.userGroup?.length > 0) {
                         const btpIASUserGroup: BTPIASUsersGroup[] = btpIASUser?.userGroup;
@@ -147,9 +152,9 @@ export class UserManagementHelperService {
             } else if (iasUsers.length > 1) {
                 await IdentityAuthentication.createIASUserInBulk(iasUsers);
                 const iasGroupUsers: IASGroupUsers[] = [];
-                iasUsers.forEach((iasUser) => {
+                iasUsers.forEach(async (iasUser) => {
                     iasGroupUsers.push({
-                        groupName: iasUser.role ? iasUser.role : "",
+                        groupId: iasUsers[0].role ? await this.getIASGroupIdByName(iasUsers[0].role) : "",
                         userId: iasUser.id ? iasUser.id : ""
                     });
                 });
@@ -161,17 +166,25 @@ export class UserManagementHelperService {
         }
     }
 
+    /**
+     * Toggles the user groups of a user in the Identity Authentication Service.
+     * This method is used to add or remove a user from a group in the IAS.
+     *
+     * @param userId The ID of the user whose groups are to be toggled.
+     * @param groupToAdd The group to add the user to.
+     * @param groupToRemove The group to remove the user from.
+     *  */
     public async toggleUserGroups(userId: string, groupToAdd: string, groupToRemove: string) {
         const iasGroupUser: IASGroupUsers = {
-            groupName: groupToAdd,
+            groupId: await this.getIASGroupIdByName(groupToAdd),
             userId: userId
         };
         await IdentityAuthentication.addGroupsToUsers([iasGroupUser]);
         const iasGroupUserRemove: IASGroupUsers = {
-            groupName: groupToRemove,
+            groupId: await this.getIASGroupIdByName(groupToRemove),
             userId: userId
         };
-        await IdentityAuthentication.addGroupsToUsers([iasGroupUserRemove]);
+        await IdentityAuthentication.removeGroupsFromUsers([iasGroupUserRemove]);
     }
     /**
      * Retrieves a user's details from the database based on their email address.
@@ -179,8 +192,7 @@ export class UserManagementHelperService {
      * @returns {Promise<Users>} - The user entity corresponding to the email address.
      */
     public async getHanaUserByEmail(email: string) {
-        const db = await cds.connect.to("db");
-        const { BTPIASUsers } = db.entities("opal.esourcing");
+        const { BTPIASUsers } = cds.entities("opal.esourcing");
         return await cds.run(SELECT.one.from(BTPIASUsers).where({ email: email }));
     }
     /**
@@ -188,17 +200,74 @@ export class UserManagementHelperService {
      * @returns List of users
      */
     public async getSourcingManagers() {
-        const db = await cds.connect.to("db");
-        const { SourcingManagersVH } = db.entities("opal.esourcing");
+        const { SourcingManagersVH } = cds.entities("opal.esourcing");
         return await cds.run(SELECT.from(SourcingManagersVH));
+    }
+    /**
+     * Method to get sourcing managers for Vendor
+     * @param vendorId - Vendor ID
+     * @returns List of users
+     */
+
+    public async getSourcingManagersByVendor(vendorId: string): Promise<UsersList[]> {
+        const { UsersList } = cds.entities("opal.esourcing");
+        const sourcingManagers: UsersList[] = await SELECT.from(UsersList).where({ vendor_ID: vendorId, type: "Sourcing Manager" });
+        return sourcingManagers;
+    }
+    /**
+     * Method to get vendor users
+     * @param vendorId - Vendor ID
+     * @returns List of users
+     */
+    public async getVendorUsers(vendorId: string | null | undefined): Promise<UsersList[]> {
+        if (!vendorId) {
+            return [];
+        }
+        const { UsersList } = cds.entities("opal.esourcing");
+        const vendorUsers: UsersList[] = await SELECT.from(UsersList).where({ vendor_ID: vendorId, type: "Vendor Users" });
+        return vendorUsers;
     }
     /**
      * Method to get legal team members
      * @returns List of users
      */
     public async getLegalReviewers() {
-        const db = await cds.connect.to("db");
-        const { LegalTeamUsers } = db.entities("opal.esourcing");
-        return await cds.run(SELECT.from(LegalTeamUsers));
+        const { LegalTeamUsers } = cds.entities("opal.esourcing");
+        return await SELECT.from(LegalTeamUsers);
+    }
+    /**
+     * Method to get procurement approvers
+     * @returns List of users
+     */
+    public async getProcurementApprovers() {
+        const { ProcurementApprovers } = cds.entities("opal.esourcing");
+        return await SELECT.from(ProcurementApprovers);
+    }
+    /**
+     * Method to get environmental approvers
+     * @returns List of users
+     */
+    public async getEnvironmentalApprovers() {
+        const { EnvironmentalApprovers } = cds.entities("opal.esourcing");
+        return await SELECT.from(EnvironmentalApprovers);
+    }
+    /**
+     * Method to get health and safety approvers
+     * @returns List of users
+     */
+    public async getHealthAndSafetyApprovers() {
+        const { HealthAndSafetyApprovers } = cds.entities("opal.esourcing");
+        return await SELECT.from(HealthAndSafetyApprovers);
+    }
+
+    /**
+     * Method to get Group Id by group name
+     * @param groupName
+     * @returns
+     */
+    private async getIASGroupIdByName(groupName: string) {
+        const { BTPIASGroups } = cds.entities("opal.esourcing");
+        const group = await SELECT.one.from(BTPIASGroups).where({ groupName: groupName });
+        return group?.groupId;
     }
 }

@@ -25,12 +25,9 @@ export class VendorManagementService extends cds.ApplicationService {
             return this.vendorManagementService.addVendorsStatuses(results);
         });
 
-        this.after("CREATE", "Vendors", async (data, req) => {
-            return await this.vendorManagementService.onAfterVendorCreate(data, req);
-        });
-
-        this.after("UPDATE", "Vendors", async (data, req) => {
-            return await this.vendorManagementService.onAfterVendorCreate(data, req);
+        this.on("READ", "Certificates", async (req, next) => {
+            const results = await next();
+            return this.vendorManagementService.enrichCertificateData(results);
         });
 
         this.before("CREATE", "UsersList", async (req) => {
@@ -123,6 +120,26 @@ export class VendorManagementService extends cds.ApplicationService {
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const user = req.user as any;
                 return await this.vendorManagementService.getVendorManagementPermissions(user?.tokenInfo);
+            } catch (error) {
+                GenericErrorHandler.handleError(error);
+            }
+        });
+
+        this.on("submitQuestionnaireActions", async (req: Request) => {
+            try {
+                // Check if the user has the required permissions
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const user = req.user as any;
+                if (!(await this.vendorManagementService.checkQuestionnaireActionPermissions(user?.tokenInfo, req?.data?.departmentId))) {
+                    throw new Error("User does not have the required permissions to perform this action");
+                }
+                return await this.vendorManagementService.questionnaireActions(
+                    req?.data?.resultsId,
+                    req?.data?.departmentId,
+                    req?.data?.action,
+                    req?.data?.comment,
+                    req.user.id
+                );
             } catch (error) {
                 GenericErrorHandler.handleError(error);
             }

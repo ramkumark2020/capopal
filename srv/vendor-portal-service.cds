@@ -25,25 +25,33 @@ service VendorPortalService {
 
 
   entity Attachments                   as projection on db.Attachments;
-
-  @cds.redirection.target
-  entity VendorCertificateWithStatus   as projection on db.VendorCertficatesStatus;
-
   entity VendorQuestionnaire           as projection on db.VendorQuestionnaire;
 
-  @(restrict: [{
-    grant: ['CREATE'],
-    to   : ['SourcingVendorAdmin']
-  }])
+  @(restrict: [
+    {
+      grant: ['*'],
+      to   : ['SourcingVendorAdmin']
+    },
+    {
+      grant: ['READ'],
+      to   : ['SourcingVendorUser']
+    }
+  ])
   @cds.redirection.target
   entity UsersList                     as projection on db.UsersList;
 
   entity QuestionnaireAnswers          as projection on db.QuestionnaireAnswers;
 
-  @(restrict: [{
-    grant: ['CREATE'],
-    to   : ['SourcingVendorAdmin']
-  }])
+  @(restrict: [
+    {
+      grant: ['*'],
+      to   : ['SourcingVendorAdmin']
+    },
+    {
+      grant: ['READ'],
+      to   : ['SourcingVendorUser']
+    }
+  ])
   @cds.redirection.target
   entity Users                         as projection on db.BTPIASUsers;
 
@@ -51,6 +59,7 @@ service VendorPortalService {
   entity Certificates                  as
     projection on db.Certificates {
       *,
+      certificateType.description as typeDescription,
       attachment : Association to one db.Attachments on attachment.parentId = ID
     };
 
@@ -60,6 +69,7 @@ service VendorPortalService {
   entity QuestionnaireComments         as
     projection on db.QuestionnaireComments {
       *,
+      department.departmentName,
       concat(
         concat(
           user.firstName, ' '
@@ -111,6 +121,6 @@ service VendorPortalService {
   }])
   action   toggleUserStatus(activate : Boolean, email : String);
 
-  function getVendorId() returns String;
+  function getInitialInfo() returns db.VendorPortalInitialInfo;
 
 }

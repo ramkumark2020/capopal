@@ -1,8 +1,10 @@
-import { BTPIASUser, QuestionnaireResult, VendorManagementPermissions } from "#cds-models/opal/esourcing";
+import { CertificationStatus, QuestionnaireResult, VendorManagementPermissions } from "#cds-models/opal/esourcing";
 import {
+    Certificate,
     Contracts,
     ContractStatusVH,
     QuestionnaireAnswer,
+    QuestionnaireComment,
     QuestionnaireDepartmentScore,
     QuestionnaireDepartmentStatu,
     QuestionnaireHeader,
@@ -12,9 +14,9 @@ import {
     Users,
     UsersList,
     Vendor,
-    VendorCertificateWithStatus,
     VendorOverview,
-    VendorQuestionnaire
+    VendorQuestionnaire,
+    Certificates
 } from "#cds-models/VendorManagementService";
 import cds, { Request } from "@sap/cds";
 import logger from "cf-nodejs-logging-support";
@@ -29,11 +31,14 @@ import {
     ContractStatusPriorities,
     ExternalVendorUserRole,
     PrequalificationStatus,
-    PrequalificationStatusPriorities
+    PrequalificationStatusPriorities,
+    QuestionnaireActions,
+    QuestionnaireDepartments
 } from "../literals/enums";
 import { MyError } from "../types/common-types";
 import { UserManagementHelperService } from "./user-management-service";
 import { EmailService } from "./email-service";
+import moment from "moment";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -43,24 +48,6 @@ export class VendorService {
     graphService: GraphService = container.resolve(GraphService);
     userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
     emailService: EmailService = container.resolve(EmailService);
-    /**
-     * Handles post-creation logic for vendors by initiating the creation of associated user accounts in an external Identity Access Management (IAM) system.
-     * This method is triggered after a new vendor record is successfully created in the database.
-     *
-     * @param data The vendor data that has just been created, including any associated user details.
-     * @param req The request object, used to pass along the context and for error handling.
-     *
-     */
-    public async onAfterVendorCreate(data: Vendor, req: Request) {
-        if (data.users && data.users?.length > 0) {
-            try {
-                await this.userService.createUsersInIAS(data.users);
-            } catch (error) {
-                const e = error as string;
-                req.reject(400, e);
-            }
-        }
-    }
 
     /**
      * Initiates the creation of user accounts in an external IAM system after a new user is added to a vendor.
@@ -124,9 +111,9 @@ export class VendorService {
                 const btpIASUser = await SELECT.one.from(BTPIASUsers).where({ email: vendorUser.email });
                 if (btpIASUser) {
                     if (data.role == OPALCONSTANTS.ADMIN) {
-                        this.userService.toggleUserGroups(btpIASUser.id, ExternalVendorUserRole.Admin, ExternalVendorUserRole.Representative);
+                        this.userService.toggleUserGroups(btpIASUser.ID, ExternalVendorUserRole.Admin, ExternalVendorUserRole.Representative);
                     } else {
-                        this.userService.toggleUserGroups(btpIASUser.id, ExternalVendorUserRole.Representative, ExternalVendorUserRole.Admin);
+                        this.userService.toggleUserGroups(btpIASUser.ID, ExternalVendorUserRole.Representative, ExternalVendorUserRole.Admin);
                     }
                 }
             } else {
@@ -190,6 +177,26 @@ export class VendorService {
     }
 
     /**
+     * Calculate the status of the certificate based on the expiry date.
+     * @param results
+     * @returns
+     */
+    public async enrichCertificateData(results: Certificate[]): Promise<Certificate[]> {
+        //Calculate the status of the certificate
+        results.forEach((certificate: Certificate) => {
+            //If certificate expiry date is less than current date then status is Expired, if it is less than 14 days then it is expiring
+            if (certificate.expiryDate && new Date(certificate.expiryDate) < new Date()) {
+                certificate.status = "Expired";
+            } else if (certificate.expiryDate && new Date(certificate.expiryDate) < new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)) {
+                certificate.status = "Expiring";
+            } else {
+                certificate.status = "Active";
+            }
+        });
+        return results;
+    }
+
+    /**
      * Invites a list of email recipients to complete a questionnaire.
      *
      * @param {string[]} emails - An array of email addresses to invite.
@@ -220,7 +227,7 @@ export class VendorService {
             throw new Error("User not found");
         }
 
-        const sourcingManagers = await this.getSourcingManagersByVendor(vendorId);
+        const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
         // Validate if the same template is already in Prequlified status for the same vendor
         await this.validateQuestionnaireTemplate(vendorId, templateId);
 
@@ -338,7 +345,7 @@ export class VendorService {
         const { data } = req;
         if (!Array.isArray(data)) return;
         const db = await cds.connect.to("db");
-        const { QuestionnaireResults, QuestionnaireDepartmentStatus, VendorQuestionnaire } = db.entities("opal.esourcing");
+        const { QuestionnaireResults, QuestionnaireDepartmentStatus, VendorQuestionnaire, Vendors } = db.entities("opal.esourcing");
 
         //Get Vendor Questionnaire from Questionnaire Results
         try {
@@ -350,6 +357,9 @@ export class VendorService {
             const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
                 .from(VendorQuestionnaire)
                 .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
+
+            //Get Vendor from Vendor Questionnaire
+            const vendor: Vendor = await SELECT.one.from(Vendors).where({ ID: vendorQuestionnaire.vendor_ID });
             //Find all the department Ids from the data
             const uniqueDepartmentIds = [
                 ...new Set(
@@ -368,19 +378,24 @@ export class VendorService {
 
                     // Update the status of the vendor questionnaire
                     await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.PendingApproval });
+
+                    // Sent email to all the approvers and sourcing managers
                 }
 
                 // Update department status to Pending Approval
                 await Promise.all(
                     uniqueDepartmentIds.map(async (departmentId) => {
-                        const departmentStatusData: QuestionnaireDepartmentStatu = {
-                            departmentId: departmentId as string,
-                            status: PrequalificationStatus.PendingApproval,
-                            questionnaireResults_ID: data[0].questionnaireResults_ID
-                        };
-                        await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
+                        await UPDATE(QuestionnaireDepartmentStatus)
+                            .where({
+                                questionnaireResults_ID: data[0].questionnaireResults_ID,
+                                departmentId: departmentId
+                            })
+                            .set({ status: PrequalificationStatus.PendingApproval });
                     })
                 );
+
+                //Send email to the approvers
+                if (vendor?.ID) this.emailService.sendQuestionnaireSubmissionEmail(vendor?.ID, vendor?.name, data[0].questionnaireResults_ID, "All");
             } else {
                 // Get all the records with isSubmit is not null from data
                 const toUpdateDeptRecords = data.filter((item: QuestionnaireAnswer) => item.isSubmit !== null);
@@ -389,13 +404,21 @@ export class VendorService {
                     // Assuming UI will send only one department data at a time
                     // Update department status
                     const status = toUpdateDeptRecords[0].isSubmit === true ? PrequalificationStatus.PendingApproval : PrequalificationStatus.Draft;
-                    const departmentStatusData: QuestionnaireDepartmentStatu = {
-                        departmentId: data[0].departmentId as string,
-                        status: status,
-                        questionnaireResults_ID: data[0].questionnaireResults_ID
-                    };
-                    await UPSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatusData);
+                    await UPDATE(QuestionnaireDepartmentStatus)
+                        .where({
+                            questionnaireResults_ID: data[0].questionnaireResults_ID,
+                            departmentId: data[0].departmentId as string
+                        })
+                        .set({ status: status });
                 }
+                //Send email to the approvers
+                if (vendor?.ID)
+                    this.emailService.sendQuestionnaireSubmissionEmail(
+                        vendor?.ID,
+                        vendor?.name,
+                        data[0].questionnaireResults_ID,
+                        data[0].departmentId
+                    );
             }
             // Get all the department status and find status based on status priority
             const departmentStatus: QuestionnaireDepartmentStatu[] = await SELECT.from(QuestionnaireDepartmentStatus).where({
@@ -455,28 +478,224 @@ export class VendorService {
 
     /**
      * Method to check what contract actons are allowed.
-     * @param jwt - User token req.user.tokenInfo
+     * @param jwt -m  User token req.user.tokenInfo
      * @returns Promise<VendorManagementPermissions>
      */
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     public async getVendorManagementPermissions(jwt: any): Promise<VendorManagementPermissions> {
         const clientId = jwt.clientId?.replace("sb-", "");
         const userScopes: string[] = jwt.scopes;
-        const isVendorManager = userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER}`);
+        const isVendorCreationAllowed =
+            userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`) || userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_COORDINATOR}`);
+        const approveAllowed = userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`);
+        const isHealthApprover = userScopes.includes(`${clientId}.${XSSCOPES.HEALTH_SAFETY_APPROVER}`);
+        const isEnvironmentalApprover = userScopes.includes(`${clientId}.${XSSCOPES.ENVIRONMENT_APPROVER}`);
+        const isProcurementApprover = userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER}`);
         return {
-            healthAndSafetyApproveAllowed: false,
-            environmentalApproveAllowed: false,
-            procurementApproveAllowed: false,
-            allApproveAllowed: isVendorManager,
-            vendorCreationAllowed: isVendorManager,
-            inviteToQuestionnaireAllowed: isVendorManager
+            healthAndSafetyApproveAllowed: isHealthApprover,
+            environmentalApproveAllowed: isEnvironmentalApprover,
+            procurementApproveAllowed: isProcurementApprover,
+            allApproveAllowed: approveAllowed,
+            vendorCreationAllowed: isVendorCreationAllowed,
+            inviteToQuestionnaireAllowed: isVendorCreationAllowed
         };
     }
-
-    public async updateStatusesAndSendNotification() {
-        //Update Certificate Statuses
+    /**
+     * Method to check what contract actons are allowed.
+     * @param jwt -m  User token req.user.tokenInfo
+     *  @param departmentId - The ID of the department performing the action.
+     * @returns Promise<boolean>
+     * @throws Will throw an error if the actionType is invalid.
+     * @returns Promise<boolean>
+     */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    public async checkQuestionnaireActionPermissions(jwt: any, departmentId: string): Promise<boolean> {
+        const clientId = jwt.clientId?.replace("sb-", "");
+        const userScopes: string[] = jwt.scopes;
+        switch (departmentId) {
+            case QuestionnaireDepartments.HEALTH_SAFETY:
+                return (
+                    userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`) ||
+                    userScopes.includes(`${clientId}.${XSSCOPES.HEALTH_SAFETY_APPROVER}`)
+                );
+            case QuestionnaireDepartments.ENVIRONMENT:
+                return (
+                    userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`) ||
+                    userScopes.includes(`${clientId}.${XSSCOPES.ENVIRONMENT_APPROVER}`)
+                );
+            case QuestionnaireDepartments.PROCUREMENT:
+                return (
+                    userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`) || userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER}`)
+                );
+            default:
+                return false;
+        }
     }
 
+    /**
+     * Handles various actions on a questionnaire such as Approve, Reject, and RFI (Request for Information).
+     *
+     * @param resultsId - The ID of the questionnaire results.
+     * @param departmentId - The ID of the department performing the action.
+     * @param actionType - The type of action to be performed (Approve, Reject, RFI).
+     * @param comment - The comment associated with the action.
+     * @param loggedInUserID - The ID of the user performing the action.
+     *
+     * @returns A promise that resolves to a string message indicating the result of the action.
+     *
+     * @throws Will throw an error if the actionType is invalid.
+     */
+    public async questionnaireActions(
+        resultsId: string,
+        departmentId: string,
+        actionType: string,
+        comment: string,
+        loggedInUserID: string
+    ): Promise<string> {
+        // Check scope for the user
+
+        const { VendorQuestionnaire, QuestionnaireResults, QuestionnaireDepartmentStatus, QuestionnaireComments, Vendors } =
+            cds.entities("opal.esourcing");
+        const questionnaireResults: QuestionnaireResult = await SELECT.one.from(QuestionnaireResults).where({ ID: resultsId });
+        //Get Vendor Questionnaire from Questionnaire Results
+        const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
+            .from(VendorQuestionnaire)
+            .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
+        //Get Vendor from Vendor Questionnaire
+        const vendor: Vendor = await SELECT.one.from(Vendors).where({ ID: vendorQuestionnaire.vendor_ID });
+        switch (actionType) {
+            case QuestionnaireActions.Approve:
+                await UPDATE(QuestionnaireDepartmentStatus)
+                    .where({
+                        questionnaireResults_ID: resultsId,
+                        departmentId: departmentId
+                    })
+                    .set({ status: PrequalificationStatus.Prequalified });
+                break;
+            case QuestionnaireActions.Reject:
+                await UPDATE(QuestionnaireDepartmentStatus)
+                    .where({
+                        questionnaireResults_ID: resultsId,
+                        departmentId: departmentId
+                    })
+                    .set({ status: PrequalificationStatus.Rejected });
+                //If any department is rejected then update the vendor questionnaire status to Rejected
+                await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.Rejected });
+                //send email to the vendor users
+                await this.emailService.sendQuestionnaireRejectionEmail(vendorQuestionnaire.vendor_ID as string, vendor.name, resultsId);
+                break;
+            case QuestionnaireActions.RFI:
+                await UPDATE(QuestionnaireDepartmentStatus)
+                    .where({
+                        questionnaireResults_ID: resultsId,
+                        departmentId: departmentId
+                    })
+                    .set({ status: PrequalificationStatus.RFI });
+                //Send email to the vendor users
+                await this.emailService.sendRFIEmailToVendorUsers(comment, vendorQuestionnaire.vendor_ID as string, resultsId);
+                //If any department is RFI then update the vendor questionnaire status to PendingApproval
+                await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.PendingApproval });
+                break;
+            default:
+                throw new Error(await I18n.getTextfromi18n("QUESTIONNAIRE_INVALID_ACTION"));
+        }
+        //Update questionnaire comments
+        const comments: QuestionnaireComment = {
+            ID: randomUUID(),
+            comment: comment,
+            departmentId: departmentId,
+            questionnaireResults_ID: resultsId,
+            createdBy: loggedInUserID,
+            modifiedBy: loggedInUserID
+        };
+        await INSERT.into(QuestionnaireComments).entries(comments);
+
+        //Check all the department status and if all are approved then update the vendor questionnaire status to Prequalified
+        const departmentStatus: QuestionnaireDepartmentStatu[] = await SELECT.from(QuestionnaireDepartmentStatus).where({
+            questionnaireResults_ID: resultsId
+        });
+        // Get all the department status
+        const isAllApproved = departmentStatus.every((deptStatus) => deptStatus.status === PrequalificationStatus.Prequalified);
+        if (isAllApproved) {
+            await UPDATE(VendorQuestionnaire)
+                .byKey(vendorQuestionnaire.ID)
+                .set({
+                    status: PrequalificationStatus.Prequalified,
+                    effectiveDate: new Date(),
+                    expirationDate: new Date(new Date().setFullYear(new Date().getFullYear() + 3))
+                });
+
+            //Send email to the vendor users
+            await this.emailService.sendQuestionnaireApprovalEmail(vendorQuestionnaire.vendor_ID as string, vendor.name);
+        }
+        return await I18n.getTextfromi18n("QUESTIONNAIRE_ACTION_UPDATE_MESSAGE");
+    }
+
+    /**
+     * Handles daily tasks for vendor management.
+     */
+    public async handleDailyTasks() {
+        await this.markCertificateAsExpired();
+        await this.markCertificateAsExpiring();
+        await this.deleteVendorQuestionnaire();
+        await this.markVendorQuestionnaireAsExpired();
+    }
+    /**
+     * Mark Vendor Questionnaire as Expired
+     */
+    public async markVendorQuestionnaireAsExpired() {
+        const { VendorQuestionnaire } = cds.entities("opal.esourcing");
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        yesterday.setHours(0, 0, 0, 0);
+        const query = SELECT.from(VendorQuestionnaire).where({ expirationDate: moment(yesterday).format("YYYY-MM-DD") });
+        const vendorQuestionnaires = await cds.run(query);
+        for (const vendorQuestionnaire of vendorQuestionnaires) {
+            await this.saveVendorQuestionnaire(vendorQuestionnaire.ID, { status: PrequalificationStatus.Expired });
+        }
+        this.sendQuestionnaireExpiryNotification(vendorQuestionnaires);
+    }
+    /**
+     * Delete Vendor Questionnaire 14 days of invitation, if not completed.
+     */
+    public async deleteVendorQuestionnaire() {
+        const { VendorQuestionnaire } = cds.entities("opal.esourcing");
+        const pastDate = new Date();
+        pastDate.setDate(pastDate.getDate() - 14);
+        await DELETE.from(VendorQuestionnaire).where({
+            status: PrequalificationStatus.Invited,
+            createdAt: { "<": pastDate }
+        });
+    }
+    /**
+     * Marks Certificate as expired if expiration date is today.
+     */
+    public async markCertificateAsExpired() {
+        const { Certificates } = cds.entities("opal.esourcing");
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        yesterday.setHours(0, 0, 0, 0);
+        const query = SELECT.from(Certificates).where({ expiryDate: moment(yesterday).format("YYYY-MM-DD") });
+        const certificates = await cds.run(query);
+        for (const certificate of certificates) {
+            await this.saveCertificate(certificate.ID, { status: CertificationStatus.Expired });
+        }
+        this.sendCertificateExpiryNotification(certificates);
+    }
+    /**
+     * Update the certificate status.
+     * @param certificates
+     */
+    public async markCertificateAsExpiring() {
+        const { Certificates } = cds.entities("opal.esourcing");
+        const futureDate = new Date();
+        futureDate.setDate(futureDate.getDate() + 14);
+        const query = SELECT.from(Certificates).where({ expiryDate: moment(futureDate).format("YYYY-MM-DD") });
+        const certificates = await cds.run(query);
+        for (const certificate of certificates) {
+            await this.saveCertificate(certificate.ID, { status: CertificationStatus.Expiring });
+        }
+    }
     /** PRIVATE METHODS */
 
     /**
@@ -487,11 +706,11 @@ export class VendorService {
     private async appendStatuses(vendor: VendorOverview) {
         const prequalificationStatus = await this.determinePrequalificationStatus(vendor);
         vendor.preQualificationStatus = prequalificationStatus ?? PrequalificationStatus.NotInvited; // Provide a default value in case of null or undefined
-        const status = await this.determineCertificateStatus(vendor);
-        vendor.certificateStatus = status ?? ""; // Provide a default value in case of null or undefined
         const contractStatus = await this.determineContractStatus(vendor);
         const contractStatusText = contractStatus && (await SELECT.one(ContractStatusVH).where({ code: contractStatus }));
         vendor.contractStatus = contractStatusText?.description ?? "";
+        const certificateStatus = await this.determineCertificateStatus(vendor);
+        vendor.certificateStatus = certificateStatus ?? "No Certificates"; // Provide a default value in case of null or undefined
         return vendor;
     }
     /**
@@ -522,13 +741,13 @@ export class VendorService {
         if (contracts.length > 0) {
             // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
             const lowestStatus = contracts.reduce((min, contract) => {
-                const currentPriority = this.getContractStatusPriority(contract.status?.code);
-                const minPriority = this.getContractStatusPriority(min.status?.code);
+                const currentPriority = this.getContractStatusPriority(contract.status_code);
+                const minPriority = this.getContractStatusPriority(min.status_code);
                 return currentPriority < minPriority ? contract : min;
             }, contracts[0]);
-            return lowestStatus.status;
+            return lowestStatus.status_code;
         } else {
-            return "No Certificates"; // or some default value
+            return "No Contracts"; // or some default value
         }
     }
     /**
@@ -537,8 +756,7 @@ export class VendorService {
      * @returns The status of the certificates.
      */
     private async determineCertificateStatus(vendor: VendorOverview) {
-        const certificates = await SELECT.from(VendorCertificateWithStatus).where({ vendor_ID: vendor.ID });
-        await SELECT.from(Contracts);
+        const certificates = await SELECT.from(Certificates).where({ vendor_ID: vendor.ID });
         if (certificates.length > 0) {
             // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
             const lowestStatus = certificates.reduce((min, certificate) => {
@@ -565,7 +783,7 @@ export class VendorService {
      * @returns The priority level of the status.
      */
     private getContractStatusPriority(status: string | undefined | null): number {
-        return ContractStatusPriorities[status as keyof typeof ContractStatusPriorities] ?? ContractStatusPriorities["No Contracts"];
+        return ContractStatusPriorities[status as keyof typeof ContractStatusPriorities] ?? ContractStatusPriorities["NO_CONTRACTS"];
     }
 
     /**
@@ -577,17 +795,12 @@ export class VendorService {
     private getPrequalificationStatusPriority(status: string | undefined | null): number {
         return PrequalificationStatusPriorities[status as keyof typeof PrequalificationStatusPriorities] ?? PrequalificationStatusPriorities.None;
     }
+
     /**
-     *
+     *  Validates if the same template is already in Prequlified status for the same vendor
      * @param vendorId
-     * Get Sourcing Managers by Vendor
-     * @returns
+     * @param templateId
      */
-    private async getSourcingManagersByVendor(vendorId: string): Promise<BTPIASUser[]> {
-        const { BTPIASUsers } = cds.entities("opal.esourcing");
-        const sourcingManagers: BTPIASUser[] = await SELECT.from(BTPIASUsers).where({ parentId: vendorId });
-        return sourcingManagers;
-    }
     private async validateQuestionnaireTemplate(vendorId: string, templateId: string) {
         //  Also check if the same template is already in Prequlified status for the same vendor
         const vendorQuestionnaires: VendorQuestionnaire[] = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendorId });
@@ -619,11 +832,13 @@ export class VendorService {
             VendorQuestionnaire,
             QuestionnaireResults,
             QuestionnaireSections,
+            QuestionnaireDepartments,
             QuestionnaireQuestions,
             QuestionnaireAnswers,
             ScoringTemplate,
             QuestionnaireDepartmentScores,
-            QuestionnaireScores
+            QuestionnaireScores,
+            QuestionnaireDepartmentStatus
         } = cds.entities("opal.esourcing");
 
         const vendorQuestionnaireId = randomUUID();
@@ -659,6 +874,21 @@ export class VendorService {
         }
         await INSERT.into(QuestionnaireAnswers).entries(questionnaireAnswers);
 
+        //Get Questionnaire departments
+        const departments = await SELECT.from(QuestionnaireDepartments).where({ template_ID: templateId, isActualDepartment: true });
+
+        //Create QuestionnaireDepartmentStatus entries
+        const departmentStatuses: QuestionnaireDepartmentStatu[] = [];
+        for (const department of departments) {
+            const departmentStatus: QuestionnaireDepartmentStatu = {
+                departmentId: department.departmentId,
+                status: PrequalificationStatus.Invited,
+                questionnaireResults_ID: resultsId
+            };
+            departmentStatuses.push(departmentStatus);
+        }
+        await INSERT.into(QuestionnaireDepartmentStatus).entries(departmentStatuses);
+
         //Create Entries for Scoring
         const scoringTemplates: ScoringTemplate[] = await SELECT.from(ScoringTemplate);
         if (scoringTemplates.length > 0) {
@@ -690,5 +920,44 @@ export class VendorService {
             }
         }
         return resultsId;
+    }
+    /**
+     * Saves the certificate data to the database.
+     * @param certificateId The ID of the certificate to update.
+     * @param certificateData The certificate data to save.
+     */
+    private async saveCertificate(certificateId: string, certificateData: Certificate) {
+        const { Certificates } = cds.entities("opal.esourcing");
+        await UPDATE(Certificates).set(certificateData).where({ ID: certificateId });
+    }
+    /**
+     * Saves the vendor questionnaire data to the database.
+     * @param vendorQuestionnaireId The ID of the vendor questionnaire to update.
+     * @param vendorQuestionnaireData The vendor questionnaire data to save.
+     */
+    private async saveVendorQuestionnaire(vendorQuestionnaireId: string, vendorQuestionnaireData: VendorQuestionnaire) {
+        const { VendorQuestionnaire } = cds.entities("opal.esourcing");
+        await UPDATE(VendorQuestionnaire).set(vendorQuestionnaireData).where({ ID: vendorQuestionnaireId });
+    }
+    /**
+     * Sends an email notification to vendors on certificate expiry.
+     */
+    private async sendCertificateExpiryNotification(certificates: Certificate[]) {
+        const { Vendors } = cds.entities("opal.esourcing");
+        for (const certificate of certificates) {
+            const vendor: Vendor = await SELECT.one.from(Vendors).where({ ID: certificate.vendor_ID });
+            await this.emailService.sendCertificateExpiredEmail(certificate?.vendor_ID as string, vendor.name);
+        }
+    }
+
+    /**
+     * Sends an email notification to vendors on Questionnire expiry.
+     */
+    private async sendQuestionnaireExpiryNotification(vendorQuestionnaires: VendorQuestionnaire[]) {
+        const { Vendors } = cds.entities("opal.esourcing");
+        for (const vendorQuestionnaire of vendorQuestionnaires) {
+            const vendor: Vendor = await SELECT.one.from(Vendors).where({ ID: vendorQuestionnaire.vendor_ID });
+            await this.emailService.sendVendorQuestionnaireExpiredEmail(vendorQuestionnaire.vendor_ID as string, vendor.name);
+        }
     }
 }

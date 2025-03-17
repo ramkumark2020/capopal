@@ -10,6 +10,7 @@ import { HeaderSecurity } from "./config/header-security";
 import { InterceptorService } from "./config/interceptor-service";
 import { I18n } from "./i18n/i18n";
 import { JobSchedulingService } from "./integrations/btp-job-scheduler";
+import { RateLimiter } from "./config/rate-limiter";
 const jobSchedulingService: JobSchedulingService = container.resolve(JobSchedulingService);
 
 cds.on("bootstrap", (app: Application) => {
@@ -23,6 +24,8 @@ cds.on("bootstrap", (app: Application) => {
     app.use(morgan("tiny"));
     //perform interceptor operations
     InterceptorService.init(app);
+    //Perform rate limiting operations
+    RateLimiter.init(app);
     //initialise i18n
     I18n.initialize();
     //odata v2 support
