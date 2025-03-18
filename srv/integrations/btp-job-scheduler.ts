@@ -24,6 +24,10 @@ export class JobSchedulingService {
     public async createRecurringDailyJob(): Promise<JobResponse | undefined> {
         try {
             const actionURL = `${this.systemService.getCAPServiceURL()}/odata/v4/inbound-integration-service/triggerDailyJob()`;
+            const date = new Date();
+            //I want today's date in "YYYY-MM-DD" format
+            const today = date.toISOString().split("T")[0];
+
             const payload = {
                 name: JOBSCHEDULER.DAILY_JOB_NAME,
                 description: "Daily job to handle tasks",
@@ -35,7 +39,10 @@ export class JobSchedulingService {
                         description: JOBSCHEDULER.DAILY_JOB_NAME,
                         type: JOBSCHEDULER.RECURRING_TYPE,
                         repeatAt: JOBSCHEDULER.DAILY_JOB_CRON,
-                        startTime: "now"
+                        startTime: {
+                            date: today,
+                            format: "YYYY-MM-DD"
+                        }
                     }
                 ]
             };

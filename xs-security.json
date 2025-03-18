@@ -63,12 +63,12 @@
             "description": "Scope for the sourcing procurement approver"
         },
         {
-            "name": "$XSAPPNAME.SchedulerJob",
+            "name": "$XSAPPNAME.jobscheduler",
             "description": "Scope to grant access to esourcing for the job scheduler service",
             "grant-as-authority-to-apps": ["$XSSERVICENAME(esourcing-jobscheduler)"]
         }
     ],
-    "authorities": ["$XSAPPNAME.SchedulerJob"],
+    "authorities": ["$XSAPPNAME.jobscheduler"],
     "attributes": [],
     "role-templates": [
         {
@@ -145,6 +145,11 @@
                 "name": "ProcurementApprover",
                 "description": "Role template for the sourcing procurement approver",
                 "scope-references": ["$XSAPPNAME.ProcurementApprover"]
+        },
+        {
+            "name": "jobscheduler",
+            "description": "Job Scheduler",
+            "scope-references": ["$XSAPPNAME.jobscheduler"]
         }
     ],
     "oauth2-configuration": {

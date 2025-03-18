@@ -1,5 +1,5 @@
 @(requires: [
-  'SchedulerJob',
+  'jobscheduler',
   'authenticated-user',
   'system-user'
 ])
