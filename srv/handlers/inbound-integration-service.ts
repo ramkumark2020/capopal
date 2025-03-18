@@ -10,14 +10,9 @@ export class InboundIntegrationService extends cds.ApplicationService {
     userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
 
     init() {
-        this.on("updateStatusesAndSendNotification", async () => {
-            await this.vendorManagementService.handleDailyTasks();
-        });
-
-        this.on("fetchIASUsers", this.userService.fetchAndUpdateIASUsers);
-
-        this.on("fetchIASGroups", this.userService.fetchIASGroups);
-
+        /**
+         * Trigger daily job - Job Scheduler
+         */
         this.on("triggerDailyJob", async () => {
             //process asynchronously
             cds.spawn({}, async () => {

@@ -35,10 +35,7 @@ export class JobSchedulingService {
                         description: JOBSCHEDULER.DAILY_JOB_NAME,
                         type: JOBSCHEDULER.RECURRING_TYPE,
                         repeatAt: JOBSCHEDULER.DAILY_JOB_CRON,
-                        startTime: {
-                            date: "20250-03-17",
-                            format: "YYYY-MM-DD"
-                        }
+                        startTime: "now"
                     }
                 ]
             };

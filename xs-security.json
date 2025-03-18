@@ -65,9 +65,10 @@
         {
             "name": "$XSAPPNAME.SchedulerJob",
             "description": "Scope to grant access to esourcing for the job scheduler service",
-            "grant-as-authority-to-apps": ["$XSSERVICENAME(jobscheduler)"]
+            "grant-as-authority-to-apps": ["$XSSERVICENAME(esourcing-jobscheduler)"]
         }
     ],
+    "authorities": ["$XSAPPNAME.SchedulerJob"],
     "attributes": [],
     "role-templates": [
         {
