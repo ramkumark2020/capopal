@@ -109,3 +109,14 @@ export enum QuestionnaireDepartments {
     ENVIRONMENT = "ENVIRONMENT",
     PROCUREMENT = "PROCUREMENT"
 }
+
+export enum CalculatedVendorStatus {
+    CertificateStatus = "certificateStatus",
+    ContractStatus = "contractStatus",
+    PrequalificationStatus = "prequalificationStatus"
+}
+export enum DepartmentStatuses {
+    Approved = "Approved",
+    Rejected = "Rejected",
+    RFI = "RFI"
+}

@@ -15,9 +15,14 @@ export class VendorManagementService extends cds.ApplicationService {
     graphService: GraphService = container.resolve(GraphService);
     attachmentService: AttachmentService = container.resolve(AttachmentService);
     init() {
-        this.on("READ", "VendorOverview", async (req, next) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        this.on("READ", "VendorOverview", async (req: any, next) => {
+            const { where } = req.query.SELECT;
+            //Check and convert the filter to the correct format
+            req.query.SELECT.where = this.vendorManagementService.convertFilter(where);
+
             const results = await next();
-            return this.vendorManagementService.addVendorOverviewStatuses(results);
+            return await this.vendorManagementService.addVendorOverviewStatuses(results, req);
         });
 
         this.on("READ", "Vendors", async (req, next) => {

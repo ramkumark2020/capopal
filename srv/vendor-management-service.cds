@@ -378,6 +378,14 @@ service VendorManagementService {
   }])
   action   inviteToQuestionnaire(emails : array of String, templateId : UUID, vendorId : UUID, comments : db.Comment);
 
+  @(restrict: [{
+    grant: ['*'],
+    to   : [
+      'SourcingVendorManager',
+      'SourcingVendorCoordinator'
+    ]
+  }])
+  action   toggleUserStatus(activate : Boolean, email : String);
 
   @(restrict: [{
     grant: ['*'],

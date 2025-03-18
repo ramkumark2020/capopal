@@ -27,8 +27,10 @@ import { DMSService } from "../integrations/dms-service";
 import { GraphService } from "../integrations/graph-service";
 import { OPALCONSTANTS, XSSCOPES } from "../literals/constants";
 import {
+    CalculatedVendorStatus,
     CertificateStatusPriorities,
     ContractStatusPriorities,
+    DepartmentStatuses,
     ExternalVendorUserRole,
     PrequalificationStatus,
     PrequalificationStatusPriorities,
@@ -143,20 +145,43 @@ export class VendorService {
     /**
      * Updates the status for a single vendor or an array of vendors.
      * @param results The vendor or array of vendors to update.
+     * @req The request object containing the filter.
      * @returns The vendor(s) with updated statuses.
      */
-    public async addVendorOverviewStatuses(results: VendorOverview) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    public async addVendorOverviewStatuses(results: VendorOverview[] | VendorOverview, req: any) {
+        const filterStr = req._.req.query.$filter;
+        const contractStatus = filterStr?.includes("contractStatus") ? filterStr.split("contractStatus eq ")[1].replace(/'/g, "").trim() : null;
+        const certificateStatus = filterStr?.includes("certificateStatus")
+            ? filterStr.split("certificateStatus eq ")[1].replace(/'/g, "").trim()
+            : null;
+        const prequalificationStatus = filterStr?.includes("prequalificationStatus")
+            ? filterStr.split("prequalificationStatus eq ")[1].replace(/'/g, "").trim()
+            : null;
         // Check if results is an array (multiple vendors) or a single object (one vendor)
         if (Array.isArray(results)) {
             // Handle multiple vendors
-            return Promise.all(
+            const updatedResults = await Promise.all(
                 results.map(async (vendor) => {
                     return await this.appendStatuses(vendor);
                 })
             );
+
+            return updatedResults.filter((vendor) => {
+                return (
+                    (contractStatus ? vendor.contractStatus === contractStatus : true) &&
+                    (certificateStatus ? vendor.certificateStatus === certificateStatus : true) &&
+                    (prequalificationStatus ? vendor.preQualificationStatus === prequalificationStatus : true)
+                );
+            });
         } else if (results) {
             // Handle single vendor
-            return await this.appendStatuses(results);
+            const updatedResult = await this.appendStatuses(results);
+            return (contractStatus ? updatedResult.contractStatus === contractStatus : true) &&
+                (certificateStatus ? updatedResult.certificateStatus === certificateStatus : true) &&
+                (prequalificationStatus ? updatedResult.preQualificationStatus === prequalificationStatus : true)
+                ? updatedResult
+                : null;
         }
         return results;
     }
@@ -570,7 +595,7 @@ export class VendorService {
                         questionnaireResults_ID: resultsId,
                         departmentId: departmentId
                     })
-                    .set({ status: PrequalificationStatus.Prequalified });
+                    .set({ status: DepartmentStatuses.Approved });
                 break;
             case QuestionnaireActions.Reject:
                 await UPDATE(QuestionnaireDepartmentStatus)
@@ -578,7 +603,7 @@ export class VendorService {
                         questionnaireResults_ID: resultsId,
                         departmentId: departmentId
                     })
-                    .set({ status: PrequalificationStatus.Rejected });
+                    .set({ status: DepartmentStatuses.Rejected });
                 //If any department is rejected then update the vendor questionnaire status to Rejected
                 await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.Rejected });
                 //send email to the vendor users
@@ -590,7 +615,7 @@ export class VendorService {
                         questionnaireResults_ID: resultsId,
                         departmentId: departmentId
                     })
-                    .set({ status: PrequalificationStatus.RFI });
+                    .set({ status: DepartmentStatuses.RFI });
                 //Send email to the vendor users
                 await this.emailService.sendRFIEmailToVendorUsers(comment, vendorQuestionnaire.vendor_ID as string, resultsId);
                 //If any department is RFI then update the vendor questionnaire status to PendingApproval
@@ -696,6 +721,24 @@ export class VendorService {
             await this.saveCertificate(certificate.ID, { status: CertificationStatus.Expiring });
         }
     }
+
+    /**
+     * Converts the filter conditions by modifying specific values based on reference values.
+     *
+     * @param where - An array of filter conditions.
+     * @returns The modified array of filter conditions.
+     *
+     */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    public convertFilter(where: any) {
+        for (let i = 0; i < where.length; i++) {
+            if (where[i].ref && Object.values(CalculatedVendorStatus).includes(where[i].ref[0])) {
+                where[i + 2].val = "";
+            }
+        }
+        return where;
+    }
+
     /** PRIVATE METHODS */
 
     /**
