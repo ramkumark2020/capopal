@@ -87,5 +87,5 @@ export abstract class JOBSCHEDULER {
     static readonly RECURRING_TYPE = "recurring";
     static readonly ONE_TIME_TYPE = "one-time";
     static readonly DAILY_JOB_NAME = "DailyOnceADayJob";
-    static readonly DAILY_JOB_CRON = "6.00am";
+    static readonly DAILY_JOB_CRON = "8.00pm";
 }

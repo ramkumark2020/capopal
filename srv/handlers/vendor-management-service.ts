@@ -19,7 +19,7 @@ export class VendorManagementService extends cds.ApplicationService {
         this.on("READ", "VendorOverview", async (req: any, next) => {
             const { where } = req.query.SELECT;
             //Check and convert the filter to the correct format
-            req.query.SELECT.where = this.vendorManagementService.convertFilter(where);
+            if (where) req.query.SELECT.where = this.vendorManagementService.convertFilter(where);
 
             const results = await next();
             return await this.vendorManagementService.addVendorOverviewStatuses(results, req);

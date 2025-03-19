@@ -42,7 +42,8 @@ export class JobSchedulingService {
                         startTime: {
                             date: today,
                             format: "YYYY-MM-DD"
-                        }
+                        },
+                        active: true
                     }
                 ]
             };

@@ -8,6 +8,7 @@ using {
 using {opal.esourcing as db} from '../../schema';
 
 entity Contracts : cuid, managed {
+    aribaContractID                       :      String;
     parentContract                        :      Association to Contracts;
     copyFrom                              :      Association to Contracts;
     vendor                                :      Association to db.Vendors not null;

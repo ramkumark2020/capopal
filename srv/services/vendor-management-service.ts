@@ -662,7 +662,7 @@ export class VendorService {
     public async handleDailyTasks() {
         await this.markCertificateAsExpired();
         await this.markCertificateAsExpiring();
-        await this.deleteVendorQuestionnaire();
+        await this.deleteVendorQuestionnaires();
         await this.markVendorQuestionnaireAsExpired();
     }
     /**
@@ -683,10 +683,10 @@ export class VendorService {
     /**
      * Delete Vendor Questionnaire 14 days of invitation, if not completed.
      */
-    public async deleteVendorQuestionnaire() {
+    public async deleteVendorQuestionnaires() {
         const { VendorQuestionnaire } = cds.entities("opal.esourcing");
         const pastDate = new Date();
-        pastDate.setDate(pastDate.getDate() - 14);
+        pastDate.setDate(pastDate.getDate() - 4);
         await DELETE.from(VendorQuestionnaire).where({
             status: PrequalificationStatus.Invited,
             createdAt: { "<": pastDate }
