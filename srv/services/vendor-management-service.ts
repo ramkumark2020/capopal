@@ -521,7 +521,7 @@ export class VendorService {
         const approveAllowed = userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`);
         const isHealthApprover = userScopes.includes(`${clientId}.${XSSCOPES.HEALTH_SAFETY_APPROVER}`);
         const isEnvironmentalApprover = userScopes.includes(`${clientId}.${XSSCOPES.ENVIRONMENT_APPROVER}`);
-        const isProcurementApprover = userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER}`);
+        const isProcurementApprover = userScopes.includes(`${clientId}.${XSSCOPES.PROCUEMENT_APPROVER}`);
         return {
             healthAndSafetyApproveAllowed: isHealthApprover,
             environmentalApproveAllowed: isEnvironmentalApprover,
