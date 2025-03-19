@@ -177,12 +177,18 @@ export class VendorService {
         } else if (results) {
             // Handle single vendor
             const updatedResult = await this.appendStatuses(results);
-            return (contractStatus ? updatedResult.contractStatus === contractStatus : true) &&
-                (certificateStatus ? updatedResult.certificateStatus === certificateStatus : true) &&
-                (prequalificationStatus ? updatedResult.preQualificationStatus === prequalificationStatus : true)
-                ? updatedResult
-                : null;
+
+            const contractStatusMatch = contractStatus ? updatedResult.contractStatus === contractStatus : true;
+            const certificateStatusMatch = certificateStatus ? updatedResult.certificateStatus === certificateStatus : true;
+            const prequalificationStatusMatch = prequalificationStatus ? updatedResult.preQualificationStatus === prequalificationStatus : true;
+
+            if (contractStatusMatch && certificateStatusMatch && prequalificationStatusMatch) {
+                return updatedResult;
+            } else {
+                return null;
+            }
         }
+
         return results;
     }
 
@@ -762,6 +768,9 @@ export class VendorService {
      * @returns The status of the questionnaires.
      */
     private async determinePrequalificationStatus(vendor: VendorOverview) {
+        if (vendor.isActive === false) {
+            return PrequalificationStatus.Disabled;
+        }
         const vendorQuestionnaires = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendor.ID });
         if (vendorQuestionnaires.length > 0) {
             const lowestStatus = vendorQuestionnaires.reduce((min, questionnaire) => {
