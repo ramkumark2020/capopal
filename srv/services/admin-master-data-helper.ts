@@ -1,19 +1,11 @@
 import cds, { Request } from "@sap/cds";
 import logger from "cf-nodejs-logging-support";
-import { MyError, QuestionnaireMasterDataTemplate } from "../types/common-types";
+import { MyError, QuestionnaireMasterDataTemplate, MasterDataUpload } from "../types/common-types";
 import { PassThrough } from "stream";
 import { read as readXlsx, utils as xlsx_utils, WorkBook } from "xlsx";
 import { QuestionnaireTemplate } from "#cds-models/ManageMasterDataService";
 import { randomUUID } from "crypto";
-/**
- * Interface representing the payload for master data operations.
- */
-interface MasterDataPayload {
-    /**
-     * Data to be upserted. Can be a single record or an array of records.
-     */
-    data: Record<string, unknown> | Array<Record<string, unknown>>;
-}
+
 /**
  * Abstract class containing static method to upsert master data.
  * Provides a utility function to handle insertion or update of master data entries.
@@ -23,29 +15,40 @@ export abstract class ManageMasterDataHelper {
      * Upserts master data in the database.
      * Logs the operation and handles the database interaction with error management.
      *
-     * @param payload - The master data to be upserted.
+     * @param req - The incoming request object containing the Excel file.
      * @param userId - ID of the user performing the operation.
      * @returns A promise that resolves with no value, indicating completion of the upsert operation.
      * @throws Error when the database operation fails or encounters an unknown error.
      */
-    public static async upsertMasterData(payload: MasterDataPayload, userId: string): Promise<void> {
-        logger.info(`Master Data table updated by ${userId}`);
-        try {
-            const db = await cds.connect.to("db");
-            const data = Array.isArray(payload.data) ? payload.data : [payload.data];
-            const { MasterData } = db.entities("opal.esourcing");
-            await cds.run(UPSERT.into(MasterData).entries(data));
-        } catch (error: unknown) {
-            if (error instanceof Error) {
-                logger.error(`Error in upserting master data: ${error.message}`);
-                throw new Error(`Failed to update master data: ${error.message}`);
-            } else {
-                logger.error("An unknown error occurred");
-                throw new Error("An unknown error occurred");
-            }
-        }
-    }
+    public static async upsertMasterData(req: Request): Promise<void> {
+        logger.info(`Master Data table updated by ${req.user.id}`);
+        const { data } = req;
+        return new Promise((resolve, reject) => {
+            const stream: PassThrough = new PassThrough();
+            const chunks: Buffer[] = [];
 
+            stream.on("data", (chunk) => {
+                chunks.push(chunk);
+            });
+            stream.on("end", () => {
+                const data: MasterDataUpload = this.convertMasterDataUploadFromXLSX(Buffer.concat(chunks).toString("base64"));
+                this._updateMasterData(data).then(resolve).catch(reject);
+            });
+            stream.on("error", (err) => {
+                logger.error(err.message);
+                reject(new Error("Error reading Excel file"));
+            });
+            data.content.pipe(stream);
+        });
+    }
+    /**
+     * Updates the questionnaire master data in the database.
+     * Reads the incoming Excel file, converts it to JSON, and updates the database.
+     *
+     * @param req - The incoming request object containing the Excel file.
+     * @returns A promise that resolves with no value, indicating completion of the update operation.
+     * @throws Error when the Excel file cannot be read or the database operation fails.
+     */
     public static async updateQuestionnaireMasterData(req: Request): Promise<void> {
         const { data } = req;
         return new Promise((resolve, reject) => {
@@ -66,6 +69,36 @@ export abstract class ManageMasterDataHelper {
             data.content.pipe(stream);
         });
     }
+    /**
+     * Updates the master data in the database.
+     * Reads the incoming Excel file, converts it to JSON, and updates the database.
+     *
+     * @param req - The incoming request object containing the Excel file.
+     * @returns A promise that resolves with no value, indicating completion of the update operation.
+     * @throws Error when the Excel file cannot be read or the database operation fails.
+     */
+    private static convertMasterDataUploadFromXLSX(buff: string): MasterDataUpload {
+        try {
+            const file: WorkBook = readXlsx(buff, { type: "base64" });
+
+            const masterDataUpload: MasterDataUpload = {
+                masterData: xlsx_utils.sheet_to_json(file.Sheets["MasterData"])
+            };
+            return masterDataUpload;
+        } catch (error) {
+            const err = error as MyError;
+            logger.error(err.message);
+            throw new Error("Error reading Excel file");
+        }
+    }
+    /**
+     * Converts the incoming Excel file to JSON format.
+     * Reads the file content, extracts the data, and converts it to a JSON object.
+     *
+     * @param buff - The Excel file content in base64 format.
+     * @returns A JSON object containing the questionnaire template data.
+     * @throws Error when the Excel file cannot be read.
+     */
 
     private static convertQuestionnaireTemplateFromXLSX(buff: string): QuestionnaireMasterDataTemplate {
         try {
@@ -86,6 +119,14 @@ export abstract class ManageMasterDataHelper {
         }
     }
 
+    /**
+     * Updates the questionnaire template in the database.
+     * Upserts the questionnaire template, departments, sections, questions, and value helps.
+     *
+     * @param template - The questionnaire template data to be updated.
+     * @returns A promise that resolves with no value, indicating completion of the update operation.
+     * @throws Error when the database operation fails.
+     */
     private static async _updateQuestionnaireTemplate(template: QuestionnaireMasterDataTemplate): Promise<void> {
         const db = await cds.connect.to("db");
         const { QuestionnaireTemplates, QuestionnaireDepartments, QuestionnaireSections, QuestionnaireQuestions, QuestionnaireFieldVH } =
@@ -122,6 +163,28 @@ export abstract class ManageMasterDataHelper {
                     db.run(UPSERT.into(QuestionnaireQuestions).entries(template.questions)),
                     db.run(UPSERT.into(QuestionnaireFieldVH).entries(template.valueHelps))
                 ]);
+            } catch (error) {
+                const err = error as MyError;
+                logger.error(err.message);
+                throw new Error("Error updating templates in the database");
+            }
+        }
+    }
+
+    /**
+     * Updates the master data in the database.
+     * Upserts the master data entries.
+     *
+     * @param data - The master data to be updated.
+     * @returns A promise that resolves with no value, indicating completion of the update operation.
+     * @throws Error when the database operation fails.
+     */
+    private static async _updateMasterData(data: MasterDataUpload): Promise<void> {
+        const db = await cds.connect.to("db");
+        const { MasterData } = db.entities("opal.esourcing");
+        if (data.masterData.length > 0) {
+            try {
+                await Promise.all([db.run(UPSERT.into(MasterData).entries(data.masterData))]);
             } catch (error) {
                 const err = error as MyError;
                 logger.error(err.message);

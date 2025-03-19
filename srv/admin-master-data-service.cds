@@ -1,20 +1,23 @@
 using {opal.esourcing as db} from '../db/schema.cds';
 
+@(requires: ['SourcingVendorManager'])
 @(path: 'master-data-service')
 service ManageMasterDataService {
 
-    action importBulk(data : array of MasterData);
-
     @(Capabilities: {
-        InsertRestrictions.Insertable: true,
-        UpdateRestrictions.Updatable : true,
-        DeleteRestrictions.Deletable : true
+        InsertRestrictions.Insertable: false,
+        UpdateRestrictions.Updatable : false,
+        DeleteRestrictions.Deletable : false
     })
     entity MasterData               as projection on db.MasterData;
 
     /**
-    * Master Data - QuestionnaireTemplate
+    * Master Data - File Upload
     */
+
+    @cds.persistence.skip
+    entity MasterDataUpload         as projection on db.MasterDataUpload; //Dummy entity for file upload
+
     @cds.persistence.skip
     entity QuestionnaireMasterData  as projection on db.QuestionnaireMasterData; //Dummy entity for file upload
 
