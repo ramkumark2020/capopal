@@ -91,8 +91,8 @@ export enum PrequalificationStatusPriorities {
     Rejected = 4,
     Draft = 5,
     Disabled = 6,
-    RFI = 7,
-    PendingApproval = 8,
+    "Request for Information" = 7,
+    "Pending Approval" = 8,
     Prequalified = 9,
     Invited = 10,
     None = 999
@@ -101,7 +101,7 @@ export enum PrequalificationStatusPriorities {
 export enum QuestionnaireActions {
     Approve = "Approve",
     Reject = "Reject",
-    RFI = "RFI"
+    RFI = "Request for Information"
 }
 
 export enum QuestionnaireDepartments {
@@ -118,5 +118,5 @@ export enum CalculatedVendorStatus {
 export enum DepartmentStatuses {
     Approved = "Approved",
     Rejected = "Rejected",
-    RFI = "RFI"
+    RFI = "Request for Information"
 }
