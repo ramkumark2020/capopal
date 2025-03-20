@@ -265,7 +265,7 @@ export class VendorService {
      */
     public async inviteToQuestionnaire(emails: string[], templateId: string, vendorId: string, comments: string): Promise<string> {
         // Fetch tempplate name
-        const { QuestionnaireTemplates, UsersList } = cds.entities("opal.esourcing");
+        const { QuestionnaireTemplates, UsersList, QuestionnaireResults, VendorQuestionnaire } = cds.entities("opal.esourcing");
         const template = await SELECT.one.from(QuestionnaireTemplates).where({ ID: templateId });
         if (!template) {
             throw new Error("Template not found");
@@ -286,13 +286,21 @@ export class VendorService {
 
         const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
         // Validate if the same template is already in Prequlified status for the same vendor
-        await this.validateQuestionnaireTemplate(vendorId, templateId);
+        const templateEntriesNotExist = await this.validateQuestionnaireTemplate(vendorId, templateId);
 
-        // Create entries for the questionnaire
-        const resultsId = await this.createEntriesForQuestionnaire(vendorId, templateId, template.templateName);
-
+        if (templateEntriesNotExist) {
+            // Create entries for the questionnaire
+            const resultsId = await this.createEntriesForQuestionnaire(vendorId, templateId, template.templateName);
+            await this.emailService.sendInviteToQuestionnaireEmail(sourcingManagers, users, comments, resultsId);
+        } else {
+            const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one.from(VendorQuestionnaire).where({ vendor_ID: vendorId });
+            const questionnaireResults: QuestionnaireResult = await SELECT.one
+                .from(QuestionnaireResults)
+                .where({ vendorQuestionnaire_ID: vendorQuestionnaire.ID });
+            if (questionnaireResults)
+                await this.emailService.sendInviteToQuestionnaireEmail(sourcingManagers, users, comments, questionnaireResults?.ID as string);
+        }
         //Send email to the users
-        await this.emailService.sendInviteToQuestionnaireEmail(sourcingManagers, users, comments, resultsId);
 
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
@@ -534,7 +542,7 @@ export class VendorService {
     }
 
     /**
-     * Method to check what contract actons are allowed.
+     * Method to check what  actons are allowed.
      * @param jwt -m  User token req.user.tokenInfo
      * @returns Promise<VendorManagementPermissions>
      */
@@ -881,18 +889,23 @@ export class VendorService {
      */
     private async validateQuestionnaireTemplate(vendorId: string, templateId: string) {
         //  Also check if the same template is already in Prequlified status for the same vendor
+        const { VendorQuestionnaire } = cds.entities("opal.esourcing");
         const vendorQuestionnaires: VendorQuestionnaire[] = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendorId });
         if (vendorQuestionnaires && vendorQuestionnaires.length > 0) {
             for (const questionnaire of vendorQuestionnaires) {
                 const questionnaireStatus: string = questionnaire.status ? questionnaire.status : "None";
                 if (
                     questionnaire.templateId === templateId &&
-                    this.getPrequalificationStatusPriority(questionnaireStatus) <=
+                    this.getPrequalificationStatusPriority(questionnaireStatus) >
                         this.getPrequalificationStatusPriority(PrequalificationStatus.Expiring)
                 ) {
-                    throw new Error(await I18n.getTextfromi18n("ERR_PRE_QUES_ALREADY_EXIST"));
+                    return false;
+                } else {
+                    return true;
                 }
             }
+        } else {
+            return true;
         }
     }
     /**

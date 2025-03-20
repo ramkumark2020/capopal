@@ -8,6 +8,7 @@ import { EmailBuilder } from "../utils/email-builder";
 import SystemService from "./system-service";
 import { UserManagementHelperService } from "./user-management-service";
 import { QuestionnaireDepartments } from "../literals/enums";
+import fs from "fs";
 @autoInjectable()
 export class EmailService {
     graphService: GraphService = container.resolve(GraphService);
@@ -30,8 +31,13 @@ export class EmailService {
             <p>A contract for {{business.name}} has been submitted for review.</p>
             <p>You can log into the Opal <a href="{{portal.contract}}" target="_blank">eSOURCE Contract Management</a> App via Okta to review the details and Approve.</p>
             <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>`;
-            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
+            const email = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(content.replaceAll("\n", ""))
+                .addRecipients(recipients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             const portalUrl = (await this.systemService.getFrontEndPortalURL("contract-mgt")) + `&/ContractDetails/${contract?.ID}`;
             email.replaceTag("business.name", contract?.vendor?.name ?? "");
@@ -67,8 +73,13 @@ export class EmailService {
             <p>A contract for {{business.name}} has been submitted for legal review.</p>
             <p>You can log into the Opal <a href="{{portal.contract}}" target="_blank">eSOURCE Contract Management</a> App via Okta to review the details and Approve.</p>
             <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>`;
-            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
+            const email = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(content.replaceAll("\n", ""))
+                .addRecipients(recipients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             const portalUrl = (await this.systemService.getFrontEndPortalURL("contract-mgt")) + `&/ContractDetails/${contract.ID}`;
             email.replaceTag("business.name", contract?.vendor?.name ?? "");
@@ -91,8 +102,13 @@ export class EmailService {
             <p>If your contract is a material contract, you will need to gain approval via the Document Execution Forms before signing.</p>
             <p>You can log into the Opal <a href="{{portal.contract}}" target="_blank">eSOURCE Contract Management</a> App via Okta to review the details. Once signed and executed, please upload the final copy.</p>
             <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>`;
-            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
+            const email = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(content.replaceAll("\n", ""))
+                .addRecipients(recipients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             const portalUrl = (await this.systemService.getFrontEndPortalURL("contract-mgt")) + `&/ContractDetails/${contract.ID}`;
             email.replaceTag("business.name", contract.vendor?.name ?? "");
@@ -114,8 +130,13 @@ export class EmailService {
             <p>A contract for {business.name} has been rejected.</p>
             <p>You can log into the Opal <a href="{{portal.contract}}" target="_blank">eSOURCE Contract Management</a> App via Okta to review the details, amend and resubmit.</p>
             <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>`;
-            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
+            const email = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(content.replaceAll("\n", ""))
+                .addRecipients(recipients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             const portalUrl = (await this.systemService.getFrontEndPortalURL("contract-mgt")) + `&/ContractDetails/${contract.ID}`;
             email.replaceTag("business.name", contract.vendor?.name ?? "");
@@ -137,8 +158,13 @@ export class EmailService {
             <p>A contract for {business.name} is expiring in 90 days.</p>
             <p>You can log into the Opal <a href="{{portal.contract}}" target="_blank">eSOURCE Contract Management</a> App via Okta to review the detail.</p>
             <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>`;
-            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
+            const email = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(content.replaceAll("\n", ""))
+                .addRecipients(recipients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             const portalUrl = (await this.systemService.getFrontEndPortalURL("contract-mgt")) + `&/ContractDetails/${contract.ID}`;
             email.replaceTag("business.name", contract.vendor?.name ?? "");
@@ -161,8 +187,13 @@ export class EmailService {
             <p>A contract for {{business.name}} has expired.</p>
             <p>You can log into the Opal <a href="{{portal.contract}}" target="_blank">eSOURCE Contract Management</a> App via Okta to review the details, extend/renew or close the contract.</p>
             <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>`;
-            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
+            const email = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(content.replaceAll("\n", ""))
+                .addRecipients(recipients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             const portalUrl = (await this.systemService.getFrontEndPortalURL("contract-mgt")) + `&/ContractDetails/${contract.ID}`;
             email.replaceTag("business.name", contract.vendor?.name ?? "");
@@ -200,10 +231,14 @@ export class EmailService {
                       <p>Note: This questionnaire will expire after 14 days if not accessed and your account will be deactivated.</p>
                       <p>{{addComments}}</p>
                       <p>Thanks,</p>
-                      <p>The Opal Sourcing Team</p>`;
+                      <p>The Opal Sourcing Team</p>
+                       <img src="cid:companyLogo" alt="Company Logo">`;
                 const recipients = [{ emailAddress: { address: user.email, name: user.displayName } }];
-
-                const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+                const email = new EmailBuilder()
+                    .setSubject(subject)
+                    .setContent(content.replaceAll("\n", ""))
+                    .addRecipients(recipients)
+                    .addAttachments(await this.getOpalLogo());
                 //set replacement tags
                 const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-portal")) + `#/Questionnaire/${resultsId}`;
                 email.replaceTag("user.firstName", user?.firstName ?? "");
@@ -238,7 +273,8 @@ export class EmailService {
             <p>You can log into the Opal <a href="{{portal.venodrMgmt}}" target="_blank">eSOURCE Vendor Management</a> App via Okta to review.</p>
             <p>{{assitanceMessage}}</p>
             <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>`;
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
 
             let assitanceMessage = "";
             if (sourcingManagers.length > 0) {
@@ -247,7 +283,11 @@ export class EmailService {
 
             const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-mgt")) + `&/Questionnaire/${resultsId}`;
 
-            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(smRecepients);
+            const email = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(content.replaceAll("\n", ""))
+                .addRecipients(smRecepients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             email.replaceTag("business.name", vendorName ?? "");
             email.replaceTag("assitanceMessage", "");
@@ -260,7 +300,11 @@ export class EmailService {
             approvers.forEach((approver: UsersList) =>
                 recipients.push({ emailAddress: { address: approver.email, name: `${approver.firstName} ${approver.lastName}` } })
             );
-            const emailApprovers = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            const emailApprovers = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(content.replaceAll("\n", ""))
+                .addRecipients(recipients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             emailApprovers.replaceTag("business.name", vendorName ?? "");
             emailApprovers.replaceTag("portal.venodrMgmt", portalUrl);
@@ -292,9 +336,14 @@ export class EmailService {
             <p>{{business.name}}'s questionnaire has been fully approved.</p>          
             <p>{{assitanceMessage}}</p>
             <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>`;
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
 
-            const emailSMs = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(smRecepients);
+            const emailSMs = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(content.replaceAll("\n", ""))
+                .addRecipients(smRecepients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             emailSMs.replaceTag("business.name", vendorName ?? "");
             emailSMs.replaceTag("assitanceMessage", assitanceMessage);
@@ -305,7 +354,11 @@ export class EmailService {
             vendorUsers.forEach((user: UsersList) =>
                 recipients.push({ emailAddress: { address: user.email, name: `${user.firstName} ${user.lastName}` } })
             );
-            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            const email = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(content.replaceAll("\n", ""))
+                .addRecipients(recipients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             email.replaceTag("business.name", vendorName ?? "");
             email.replaceTag("assitanceMessage", assitanceMessage);
@@ -337,9 +390,14 @@ export class EmailService {
             <p>{{business.name}}'s questionnaire has been rejected.</p>          
             <p>You can log into the Opal eSOURCE Vendor Management App via Okta and review the details.</p>
             <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>`;
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
 
-            const emailSMs = new EmailBuilder().setSubject(subject).setContent(smContent.replaceAll("\n", "")).addRecipients(smRecepients);
+            const emailSMs = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(smContent.replaceAll("\n", ""))
+                .addRecipients(smRecepients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             emailSMs.replaceTag("business.name", vendorName ?? "");
             await this.graphService.sendEmail(emailSMs.build());
@@ -351,14 +409,19 @@ export class EmailService {
             <p><a href="{{portal.vendorPortal}}" target="_blank">Vendor Portal</a></p>
             <p>{{assitanceMessage}}</p>
             <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>`;
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
             const recipients: Recipient[] = [];
             const vendorUsers = await this.userService.getVendorUsers(vendorId);
             vendorUsers.forEach((user: UsersList) =>
                 recipients.push({ emailAddress: { address: user.email, name: `${user.firstName} ${user.lastName}` } })
             );
             const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-portal")) + `#/Questionnaire/${resultsId}`;
-            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            const email = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(content.replaceAll("\n", ""))
+                .addRecipients(recipients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             email.replaceTag("business.name", vendorName ?? "");
             email.replaceTag("assitanceMessage", assitanceMessage);
@@ -385,7 +448,8 @@ export class EmailService {
             <p><a href="{{portal.vendorPortal}}" target="_blank">Vendor Portal</a></p>
             <p>{{assitanceMessage}}</p>
             <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>`;
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
             let sourcingManagers: UsersList[] = [];
             let assitanceMessage = "";
             if (vendorId) {
@@ -399,7 +463,11 @@ export class EmailService {
             vendorUsers.forEach((user: UsersList) =>
                 recipients.push({ emailAddress: { address: user.email, name: `${user.firstName} ${user.lastName}` } })
             );
-            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            const email = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(content.replaceAll("\n", ""))
+                .addRecipients(recipients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-portal")) + `#/Questionnaire/${resultsId}`;
             email.replaceTag("rfiComments", rfiComments);
@@ -434,9 +502,14 @@ export class EmailService {
             <p>{{business.name}}'s certificate has expired.</p>          
             <p>You can log into the Opal eSOURCE Vendor Management App via Okta to review the details, or upload a certificate on behalf of the vendor.</p>
             <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>`;
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
 
-            const emailSMs = new EmailBuilder().setSubject(subject).setContent(smContent.replaceAll("\n", "")).addRecipients(smRecepients);
+            const emailSMs = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(smContent.replaceAll("\n", ""))
+                .addRecipients(smRecepients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             emailSMs.replaceTag("business.name", vendorName ?? "");
             await this.graphService.sendEmail(emailSMs.build());
@@ -448,14 +521,19 @@ export class EmailService {
             <p><a href="{{portal.vendorPortal}}" target="_blank">Vendor Portal</a></p>
             <p>{{assitanceMessage}}</p>
             <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>`;
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
             const recipients: Recipient[] = [];
             const vendorUsers = await this.userService.getVendorUsers(vendorId);
             vendorUsers.forEach((user: UsersList) =>
                 recipients.push({ emailAddress: { address: user.email, name: `${user.firstName} ${user.lastName}` } })
             );
             const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-portal")) + "";
-            const email = new EmailBuilder().setSubject(subject).setContent(content.replaceAll("\n", "")).addRecipients(recipients);
+            const email = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(content.replaceAll("\n", ""))
+                .addRecipients(recipients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             email.replaceTag("business.name", vendorName ?? "");
             email.replaceTag("assitanceMessage", assitanceMessage);
@@ -483,8 +561,13 @@ export class EmailService {
             <p>{{business.name}}'s questionnaire has expired.</p>
             <p>You can log into the Opal eSOURCE Vendor Management App via Okta to assign a new questionnaire.</p>
             <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>`;
-            const emailSMs = new EmailBuilder().setSubject(subject).setContent(smContent.replaceAll("\n", "")).addRecipients(smRecepients);
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
+            const emailSMs = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(smContent.replaceAll("\n", ""))
+                .addRecipients(smRecepients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             emailSMs.replaceTag("business.name", vendorName ?? "");
             await this.graphService.sendEmail(emailSMs.build());
@@ -511,8 +594,13 @@ export class EmailService {
             <p>{{business.name}} has uploaded a new certificate.</p>
             <p>Please log into the Opal eSOURCE Vendor Management App via Okta to review the details the certificate.</p>
             <p>Thanks,</p>
-            <p>The Opal Sourcing Team</p>`;
-            const emailSMs = new EmailBuilder().setSubject(subject).setContent(smContent.replaceAll("\n", "")).addRecipients(smRecepients);
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
+            const emailSMs = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(smContent.replaceAll("\n", ""))
+                .addRecipients(smRecepients)
+                .addAttachments(await this.getOpalLogo());
             //set replacement tags
             emailSMs.replaceTag("business.name", vendorName ?? "");
             await this.graphService.sendEmail(emailSMs.build());
@@ -564,5 +652,20 @@ export class EmailService {
                 break;
         }
         return usersList;
+    }
+    /** Returns the base64 encoded image of the Opal logo */
+    private async getOpalLogo() {
+        const filePath = "srv/resources/opal_logo.png";
+        const base64Encoded = fs.readFileSync(filePath).toString("base64");
+
+        return [
+            {
+                "@odata.type": "#microsoft.graph.fileAttachment",
+                name: "companyLogo.png",
+                contentId: "companyLogo",
+                contentType: "image/png",
+                contentBytes: base64Encoded
+            }
+        ];
     }
 }
