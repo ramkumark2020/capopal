@@ -22,7 +22,7 @@ export class VendorManagementService extends cds.ApplicationService {
             if (where) req.query.SELECT.where = this.vendorManagementService.convertFilter(where);
 
             const results = await next();
-            return await this.vendorManagementService.addVendorOverviewStatuses(results, req);
+            return await this.vendorManagementService.enrichVendorOverviewData(results, req);
         });
 
         this.on("READ", "Vendors", async (req, next) => {

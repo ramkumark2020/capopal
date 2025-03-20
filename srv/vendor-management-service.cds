@@ -275,10 +275,10 @@ service VendorManagementService {
     projection on db.VendorOverview {
       *,
       questionnaires            : redirected to db.VendorQuestionnaire,
-      strategicSourcingManagers : redirected to db.UsersList
-        on strategicSourcingManagers.type = 'Sourcing Manager',
-      users                     : redirected to db.UsersList
-        on users.type = 'Vendor Users'
+      strategicSourcingManagers : Composition[1, * ] of db.UsersList on strategicSourcingManagers.vendor.ID = ID
+                                  and                                   strategicSourcingManagers.type      = 'Sourcing Manager',
+      users                     : Composition[1, * ] of db.UsersList on users.vendor.ID = ID
+                                  and                                   users.type      = 'Vendor Users'
     }
     excluding {
       createdAt,

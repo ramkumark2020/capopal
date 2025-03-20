@@ -143,6 +143,32 @@ export class VendorService {
     }
 
     /**
+     * Enriches vendor overview data by adding additional computed fields and statuses.
+     *
+     * This method processes the provided vendor overview data (either a single object or an array of objects)
+     * and enriches it by:
+     * - Adding vendor overview statuses using the `addVendorOverviewStatuses` method.
+     * - Converting arrays of descriptions (e.g., sites, business units, regions, procurement categories,
+     *   and strategic sourcing managers) into comma-separated strings for easier display.
+     *
+     * @param results - The vendor overview data to be enriched. Can be a single `VendorOverview` object or an array of them.
+     * @param req - The request object, used for additional context or data retrieval.
+     *
+     * @returns The enriched vendor overview data with additional computed fields.
+     */
+    public async enrichVendorOverviewData(results: VendorOverview[] | VendorOverview, req: Request) {
+        const resultsWithStatus = await this.addVendorOverviewStatuses(results, req);
+        //For each Vendor site, businessUnits array convert in to comma separated string
+        if (Array.isArray(resultsWithStatus)) {
+            resultsWithStatus.forEach((vendor: VendorOverview) => {
+                this.enrichVendorData(vendor);
+            });
+        } else if (resultsWithStatus) {
+            this.enrichVendorData(resultsWithStatus);
+        }
+        return resultsWithStatus;
+    }
+    /**
      * Updates the status for a single vendor or an array of vendors.
      * @param results The vendor or array of vendors to update.
      * @req The request object containing the filter.
@@ -1011,5 +1037,38 @@ export class VendorService {
             const vendor: Vendor = await SELECT.one.from(Vendors).where({ ID: vendorQuestionnaire.vendor_ID });
             await this.emailService.sendVendorQuestionnaireExpiredEmail(vendorQuestionnaire.vendor_ID as string, vendor.name);
         }
+    }
+    /**
+     * Enriches the vendor data with additional values for display purposes.
+     * @param vendor The vendor to enrich.
+     * @returns The enriched vendor object.
+     */
+    private enrichVendorData(vendor: VendorOverview) {
+        vendor.sitesValues =
+            vendor.sites
+                ?.map((site) => site.description)
+                .filter(Boolean)
+                .join(", ") ?? null;
+        vendor.businessUnitsValues =
+            vendor.businessUnits
+                ?.map((bu) => bu.description)
+                .filter(Boolean)
+                .join(", ") ?? null;
+        vendor.regionsValues =
+            vendor.regions
+                ?.map((region) => region.description)
+                .filter(Boolean)
+                .join(", ") ?? null;
+        vendor.procurementCategoriesValues =
+            vendor.procurementCategories
+                ?.map((category) => category.description)
+                .filter(Boolean)
+                .join(", ") ?? null;
+        vendor.sourcingManagersValues =
+            vendor.strategicSourcingManagers
+                ?.map((sourcingManager) => sourcingManager.firstName + " " + sourcingManager.lastName)
+                .filter(Boolean)
+                .join(", ") ?? null;
+        return vendor;
     }
 }

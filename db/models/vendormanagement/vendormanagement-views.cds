@@ -18,21 +18,22 @@ view VendorOverview as
     {
         key v.ID,
         key qd.departmentId,
-            qds.status        as departmentStatus  : String,
+            qds.status        as departmentStatus            : String,
             vq.templateId,
             vq.status,
             vq.questionnaireResults,
             *,
             vq.templateName,
-            qd.departmentName as departmentName    : String,
-            ''                as contractStatus    : String,
-            ''                as certificateStatus : String,
+            qd.departmentName as departmentName              : String,
+            ''                as contractStatus              : String,
+            ''                as certificateStatus           : String,
+            ''                as sitesValues                 : String,
+            ''                as businessUnitsValues         : String,
+            ''                as procurementCategoriesValues : String,
+            ''                as sourcingManagersValues      : String,
+            ''                as regionsValues               : String,
             vq.effectiveDate,
-            vq.expirationDate,
-            strategicSourcingManagers              : Composition[1, * ] of db.UsersList on strategicSourcingManagers.vendor.ID = ID
-                                                     and                                   strategicSourcingManagers.type      = 'Sourcing Manager',
-            users                                  : Composition[1, * ] of db.UsersList on users.vendor.ID = ID
-                                                     and                                   users.type      = 'Vendor Users'
+            vq.expirationDate
     }
     excluding {
         createdAt,
