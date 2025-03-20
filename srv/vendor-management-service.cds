@@ -71,16 +71,16 @@ service VendorManagementService {
       grant: ['*'],
       to   : [
         'SourcingVendorManager',
-        'SourcingVendorCoordinator'
+        'HealthSafetyApprover',
+        'EnvironmentalApprover',
+        'ProcurementApprover',
       ]
     },
     {
       grant: ['READ'],
       to   : [
-        'HealthSafetyApprover',
-        'EnvironmentalApprover',
-        'ProcurementApprover',
-        'SourcingVendorViewer'
+        'SourcingVendorViewer',
+        'SourcingVendorCoordinator',
       ]
     }
   ])
