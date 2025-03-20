@@ -80,7 +80,8 @@ export enum PrequalificationStatus {
     PendingApproval = "Pending Approval",
     Draft = "Draft",
     RFI = "Request for Information",
-    Expiring = "Expiring"
+    Expiring = "Expiring",
+    Approved = "Approved"
 }
 
 export enum PrequalificationStatusPriorities {

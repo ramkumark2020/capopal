@@ -635,7 +635,7 @@ export class VendorService {
                         questionnaireResults_ID: resultsId,
                         departmentId: departmentId
                     })
-                    .set({ status: DepartmentStatuses.Approved });
+                    .set({ status: PrequalificationStatus.Approved });
                 break;
             case QuestionnaireActions.Reject:
                 await UPDATE(QuestionnaireDepartmentStatus)
@@ -643,7 +643,7 @@ export class VendorService {
                         questionnaireResults_ID: resultsId,
                         departmentId: departmentId
                     })
-                    .set({ status: DepartmentStatuses.Rejected });
+                    .set({ status: PrequalificationStatus.Rejected });
                 //If any department is rejected then update the vendor questionnaire status to Rejected
                 await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.Rejected });
                 //send email to the vendor users
@@ -680,7 +680,7 @@ export class VendorService {
             questionnaireResults_ID: resultsId
         });
         // Get all the department status
-        const isAllApproved = departmentStatus.every((deptStatus) => deptStatus.status === PrequalificationStatus.Prequalified);
+        const isAllApproved = departmentStatus.every((deptStatus) => deptStatus.status === PrequalificationStatus.Approved);
         if (isAllApproved) {
             await UPDATE(VendorQuestionnaire)
                 .byKey(vendorQuestionnaire.ID)
