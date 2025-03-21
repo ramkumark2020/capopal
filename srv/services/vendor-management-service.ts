@@ -131,6 +131,14 @@ export class VendorService {
      */
     public async blockVendor(vendorID: string | object) {
         await UPDATE(Vendor).byKey(vendorID).set({ isActive: false });
+        //Find all the vendor Users and deactivate them
+        const { UsersList } = cds.entities("opal.esourcing");
+        const vendorUsers = await SELECT.from(UsersList).where({ vendor_ID: vendorID });
+        if (vendorUsers.length > 0) {
+            vendorUsers.forEach(async (user: UsersList) => {
+                await this.userService.toggleUserStatus(user.email as string, false);
+            });
+        }
     }
 
     /**
@@ -140,6 +148,14 @@ export class VendorService {
      */
     public async unBlockVendor(vendorID: string | object) {
         await UPDATE(Vendor).byKey(vendorID).set({ isActive: true });
+        //Find all the vendor Users and activate them
+        const { UsersList } = cds.entities("opal.esourcing");
+        const vendorUsers = await SELECT.from(UsersList).where({ vendor_ID: vendorID });
+        if (vendorUsers.length > 0) {
+            vendorUsers.forEach(async (user: UsersList) => {
+                await this.userService.toggleUserStatus(user.email as string, false);
+            });
+        }
     }
 
     /**

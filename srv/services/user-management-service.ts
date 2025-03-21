@@ -85,14 +85,11 @@ export class UserManagementHelperService {
      * - This operation requires that the user performing the action has the appropriate permissions to modify user statuses.
      * - The email comparison is case-insensitive to ensure user-friendliness and prevent common errors.
      */
-    public static async toggleUserStatus(email: string, activate: boolean, loggedInUserID: string) {
+    public async toggleUserStatus(email: string, activate: boolean) {
         const targetUserName = email.toLocaleLowerCase();
         const activation = activate;
         if (!targetUserName || activation == null || activation === undefined) {
             throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_BAD_REQUEST"), 400);
-        }
-        if (targetUserName === loggedInUserID) {
-            throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_UNAUTH_OPERATION"), 400);
         }
         const { BTPIASUsers, UsersList } = cds.entities("opal.esourcing");
         const userData = await SELECT.one.from(BTPIASUsers).where({ email: email }).columns("ID", "email", "userType");

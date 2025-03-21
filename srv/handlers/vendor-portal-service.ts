@@ -6,6 +6,8 @@ import { AttachmentService } from "../services/attachment-service";
 import { UserManagementHelperService } from "../services/user-management-service";
 import { VendorService } from "../services/vendor-management-service";
 import { VendorPortalHelperService } from "../services/vendor-portal-service";
+import { GeneralHTTPException } from "../exceptions/custom-exceptions";
+import { I18n } from "../i18n/i18n";
 
 export class VendorPortalService extends cds.ApplicationService {
     vendorManagementService: VendorService = container.resolve(VendorService);
@@ -55,7 +57,10 @@ export class VendorPortalService extends cds.ApplicationService {
 
         this.on("toggleUserStatus", async (req) => {
             try {
-                return await UserManagementHelperService.toggleUserStatus(req?.data?.email, req?.data?.activate, req.user.id);
+                if (req?.data?.email === req.user.id) {
+                    throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_UNAUTH_OPERATION"), 400);
+                }
+                return await this.userManagement.toggleUserStatus(req?.data?.email, req?.data?.activate);
             } catch (oError) {
                 await GenericErrorHandler.handleError(oError, req);
             }
