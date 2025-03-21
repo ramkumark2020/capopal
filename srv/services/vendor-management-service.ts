@@ -425,14 +425,16 @@ export class VendorService {
         // Check if it is submitting for the first time
         const { data } = req;
         if (!Array.isArray(data)) return;
+        const resultsId = data[0].questionnaireResults_ID;
+        if (!resultsId) {
+            throw new Error(await I18n.getTextfromi18n("NO_RESULTS_ID"));
+        }
         const db = await cds.connect.to("db");
         const { QuestionnaireResults, QuestionnaireDepartmentStatus, VendorQuestionnaire, Vendors } = db.entities("opal.esourcing");
 
         //Get Vendor Questionnaire from Questionnaire Results
         try {
-            const questionnaireResults: QuestionnaireResult = await SELECT.one
-                .from(QuestionnaireResults)
-                .where({ ID: data[0].questionnaireResults_ID });
+            const questionnaireResults: QuestionnaireResult = await SELECT.one.from(QuestionnaireResults).where({ ID: resultsId });
 
             //Get Vendor Questionnaire from Questionnaire Results
             const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
@@ -453,30 +455,9 @@ export class VendorService {
             // Find the value if item.isSubmit
 
             if (data.length > 0 && data[0].isSubmitAll === true) {
-                if (data[0].isSubmitAll === true) {
-                    //Update the isSubmittedAlready flag to true
-                    await UPDATE(QuestionnaireResults).byKey(data[0].questionnaireResults_ID).set({ isSubmittedAlready: true });
-
-                    // Update the status of the vendor questionnaire
-                    await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.PendingApproval });
-
-                    // Sent email to all the approvers and sourcing managers
-                }
-
-                // Update department status to Pending Approval
-                await Promise.all(
-                    uniqueDepartmentIds.map(async (departmentId) => {
-                        await UPDATE(QuestionnaireDepartmentStatus)
-                            .where({
-                                questionnaireResults_ID: data[0].questionnaireResults_ID,
-                                departmentId: departmentId
-                            })
-                            .set({ status: PrequalificationStatus.PendingApproval });
-                    })
-                );
-
+                await this.questionnaireSubmitAll(resultsId, vendorQuestionnaire, uniqueDepartmentIds as string[]);
                 //Send email to the approvers
-                if (vendor?.ID) this.emailService.sendQuestionnaireSubmissionEmail(vendor?.ID, vendor?.name, data[0].questionnaireResults_ID, "All");
+                if (vendor?.ID) this.emailService.sendQuestionnaireSubmissionEmail(vendor?.ID, vendor?.name, resultsId, "All");
             } else {
                 // Get all the records with isSubmit is not null from data
                 const toUpdateDeptRecords = data.filter((item: QuestionnaireAnswer) => item.isSubmit !== null);
@@ -487,36 +468,20 @@ export class VendorService {
                     const status = toUpdateDeptRecords[0].isSubmit === true ? PrequalificationStatus.PendingApproval : PrequalificationStatus.Draft;
                     await UPDATE(QuestionnaireDepartmentStatus)
                         .where({
-                            questionnaireResults_ID: data[0].questionnaireResults_ID,
+                            questionnaireResults_ID: resultsId,
                             departmentId: data[0].departmentId as string
                         })
                         .set({ status: status });
                 }
                 //Send email to the approvers
-                if (vendor?.ID)
-                    this.emailService.sendQuestionnaireSubmissionEmail(
-                        vendor?.ID,
-                        vendor?.name,
-                        data[0].questionnaireResults_ID,
-                        data[0].departmentId
-                    );
+                if (vendor?.ID) this.emailService.sendQuestionnaireSubmissionEmail(vendor?.ID, vendor?.name, resultsId, data[0].departmentId);
             }
-            // Get all the department status and find status based on status priority
-            const departmentStatus: QuestionnaireDepartmentStatu[] = await SELECT.from(QuestionnaireDepartmentStatus).where({
-                questionnaireResults_ID: data[0].questionnaireResults_ID
-            });
-
-            const lowestPriority = departmentStatus.reduce((min, department) => {
-                const currentPriority = this.getPrequalificationStatusPriority(department.status);
-                const minPriority = this.getPrequalificationStatusPriority(min.status);
-                return currentPriority < minPriority ? department : min;
-            }, departmentStatus[0]);
-
-            await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: lowestPriority.status });
+            // Update the status of the vendor questionnaire
+            this.updateVendorQuestionnaireStatus(vendorQuestionnaire.ID as string, resultsId);
         } catch (error) {
             const err = error as MyError;
             logger.error(err.response.data.detail);
-            throw new Error("Error while fetching Vendor Questionnaire");
+            throw new Error(await I18n.getTextfromi18n("ERROR_VENDOR_QUESTIONNAIRE"));
         }
     }
 
@@ -923,6 +888,58 @@ export class VendorService {
         } else {
             return true;
         }
+    }
+    /**
+     * Submits all the departments for the vendor questionnaire.
+     * @param resultsId
+     * @param vendorQuestionnaire
+     * @param uniqueDepartmentIds
+     */
+    private async questionnaireSubmitAll(resultsId: string, vendorQuestionnaire: VendorQuestionnaire, uniqueDepartmentIds: string[]) {
+        const { QuestionnaireResults, QuestionnaireDepartmentStatus } = cds.entities("opal.esourcing");
+
+        //Update the isSubmittedAlready flag to true
+        await UPDATE(QuestionnaireResults).byKey(resultsId).set({ isSubmittedAlready: true });
+
+        // Update the status of the vendor questionnaire
+        await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.PendingApproval });
+
+        // Update department status to Pending Approval
+        await Promise.all(
+            uniqueDepartmentIds.map(async (departmentId) => {
+                await UPDATE(QuestionnaireDepartmentStatus)
+                    .where({
+                        questionnaireResults_ID: resultsId,
+                        departmentId: departmentId
+                    })
+                    .set({ status: PrequalificationStatus.PendingApproval });
+            })
+        );
+    }
+    /**
+     * Updates the status of a vendor questionnaire based on the lowest priority status
+     * among all associated department statuses.
+     *
+     * @param vendorQuestionnaireId - The unique identifier of the vendor questionnaire to update.
+     * @param resultsId - The unique identifier of the questionnaire results used to fetch department statuses.
+     * @returns A promise that resolves when the vendor questionnaire status is successfully updated.
+     *
+     * @throws Will throw an error if the department statuses cannot be retrieved or if the update operation fails.
+     */
+    private async updateVendorQuestionnaireStatus(vendorQuestionnaireId: string, resultsId: string) {
+        const { QuestionnaireDepartmentStatus } = cds.entities("opal.esourcing");
+        // Get all the department status and find status based on status priority
+        const departmentStatus: QuestionnaireDepartmentStatu[] = await SELECT.from(QuestionnaireDepartmentStatus).where({
+            questionnaireResults_ID: resultsId
+        });
+
+        const lowestPriority = departmentStatus.reduce((min, department) => {
+            const currentPriority = this.getPrequalificationStatusPriority(department.status);
+            const minPriority = this.getPrequalificationStatusPriority(min.status);
+            return currentPriority < minPriority ? department : min;
+        }, departmentStatus[0]);
+
+        await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaireId).set({ status: lowestPriority.status });
     }
     /**
      *
