@@ -2,7 +2,13 @@ import { UUID } from "crypto";
 import { Readable } from "stream";
 import { DateTime } from "luxon/src/datetime";
 import { BTPIASUser, BTPIASUsersGroup, BTPIASUsersGroups, QuestionnaireFieldVH } from "#cds-models/opal/esourcing";
-import { QuestionnaireDepartment, QuestionnaireQuestion, QuestionnaireSection, QuestionnaireTemplate } from "#cds-models/ManageMasterDataService";
+import {
+    MasterData,
+    QuestionnaireDepartment,
+    QuestionnaireQuestion,
+    QuestionnaireSection,
+    QuestionnaireTemplate
+} from "#cds-models/ManageMasterDataService";
 
 export type DestinationType = {
     owner: {
@@ -201,6 +207,10 @@ export type QuestionnaireMasterDataTemplate = {
     sections: QuestionnaireSection[];
     questions: QuestionnaireQuestion[];
     valueHelps: QuestionnaireFieldVH[];
+};
+
+export type MasterDataUpload = {
+    masterData: MasterData[];
 };
 
 export interface DocumentDetails {

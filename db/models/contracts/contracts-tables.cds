@@ -8,6 +8,7 @@ using {
 using {opal.esourcing as db} from '../../schema';
 
 entity Contracts : cuid, managed {
+    aribaContractID                       :      String;
     parentContract                        :      Association to Contracts;
     copyFrom                              :      Association to Contracts;
     vendor                                :      Association to db.Vendors not null;
@@ -21,6 +22,7 @@ entity Contracts : cuid, managed {
     isExtended                            :      Boolean default false @title: 'Is Extended';
     extendedOn                            :      DateTime              @title: 'Extended On';
     contractValue                         :      db.DollarValue;
+    contractCurrency                      :      String(3)             @title: 'Contract Currency';
     contractTerm                          :      Integer               @title: 'Contract Term';
     contractType                          :      Association to db.ContractTypeVH;
     contractHierarchy                     :      Association to db.ContractHierarchyVH;

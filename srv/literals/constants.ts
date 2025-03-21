@@ -72,7 +72,7 @@ export abstract class XSSCOPES {
     static readonly VENDOR_COORDINATOR = "SourcingVendorCoordinator";
     static readonly QUESTIONNAIRE_APPROVER = "QuestionnaireApprover";
     static readonly HEALTH_SAFETY_APPROVER = "HealthSafetyApprover";
-    static readonly ENVIRONMENT_APPROVER = "EnvironmentApprover";
+    static readonly ENVIRONMENT_APPROVER = "EnvironmentalApprover";
     static readonly PROCUEMENT_APPROVER = "ProcurementApprover";
     static readonly VENDOR_USER = "SourcingVendorUser";
     static readonly VENDOR_ADMIN = "SourcingVendorAdmin";
@@ -87,5 +87,5 @@ export abstract class JOBSCHEDULER {
     static readonly RECURRING_TYPE = "recurring";
     static readonly ONE_TIME_TYPE = "one-time";
     static readonly DAILY_JOB_NAME = "DailyOnceADayJob";
-    static readonly DAILY_JOB_CRON = "6.00am";
+    static readonly DAILY_JOB_CRON = "8.00pm";
 }

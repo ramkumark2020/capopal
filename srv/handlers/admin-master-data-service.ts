@@ -13,21 +13,22 @@ class ManageMasterDataService extends cds.ApplicationService {
      */
     init() {
         /**
-         * Handles bulk import of master data.
+         * Handles Master Template dummy read
          * @param req - The incoming request object containing data and user information.
          */
-        this.on("importBulk", async (req: Request) => {
-            await ManageMasterDataHelper.upsertMasterData(req.data, req.user.id);
+        this.on("MasterDataUpload", async () => {
+            return {
+                id: "1",
+                dummy: "Excel upload"
+            };
         });
-
         /**
-         * Handles CREATE and UPDATE operations for the MasterData entity.
+         * Handles  UPDATE operations for the MasterData entity.
          * @param req - The incoming request object containing data and user information.
          */
-        this.on(["CREATE", "UPDATE"], "MasterData", async (req: Request) => {
-            await ManageMasterDataHelper.upsertMasterData(req.data, req.user.id);
+        this.on("UPDATE", "MasterDataUpload", async (req: Request) => {
+            await ManageMasterDataHelper.upsertMasterData(req);
         });
-
         /**
          * Handles Questionnaire Template dummy read
          * @param req - The incoming request object containing data and user information.

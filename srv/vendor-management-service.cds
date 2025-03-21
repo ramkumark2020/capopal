@@ -71,16 +71,16 @@ service VendorManagementService {
       grant: ['*'],
       to   : [
         'SourcingVendorManager',
-        'SourcingVendorCoordinator'
+        'HealthSafetyApprover',
+        'EnvironmentalApprover',
+        'ProcurementApprover',
       ]
     },
     {
       grant: ['READ'],
       to   : [
-        'HealthSafetyApprover',
-        'EnvironmentalApprover',
-        'ProcurementApprover',
-        'SourcingVendorViewer'
+        'SourcingVendorViewer',
+        'SourcingVendorCoordinator',
       ]
     }
   ])
@@ -275,10 +275,10 @@ service VendorManagementService {
     projection on db.VendorOverview {
       *,
       questionnaires            : redirected to db.VendorQuestionnaire,
-      strategicSourcingManagers : redirected to db.UsersList
-        on strategicSourcingManagers.type = 'Sourcing Manager',
-      users                     : redirected to db.UsersList
-        on users.type = 'Vendor Users'
+      strategicSourcingManagers : Composition[1, * ] of db.UsersList on strategicSourcingManagers.vendor.ID = ID
+                                  and                                   strategicSourcingManagers.type      = 'Sourcing Manager',
+      users                     : Composition[1, * ] of db.UsersList on users.vendor.ID = ID
+                                  and                                   users.type      = 'Vendor Users'
     }
     excluding {
       createdAt,
@@ -378,6 +378,14 @@ service VendorManagementService {
   }])
   action   inviteToQuestionnaire(emails : array of String, templateId : UUID, vendorId : UUID, comments : db.Comment);
 
+  @(restrict: [{
+    grant: ['*'],
+    to   : [
+      'SourcingVendorManager',
+      'SourcingVendorCoordinator'
+    ]
+  }])
+  action   toggleUserStatus(activate : Boolean, email : String);
 
   @(restrict: [{
     grant: ['*'],

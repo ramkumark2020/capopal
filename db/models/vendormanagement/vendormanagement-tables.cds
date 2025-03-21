@@ -9,6 +9,7 @@ using {
 using {opal.esourcing as db} from '../../schema';
 
 entity Vendors : cuid, managed {
+    aribaContractID                :      String;
     name                           :      db.VendorName;
     country                        :      String(100);
     abnNumber                      :      String(20);

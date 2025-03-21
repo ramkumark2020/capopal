@@ -78,7 +78,7 @@ export class AttachmentService {
     public async handleAttachmentRead(req: any, next: any) {
         try {
             const sUrl = req?._?.req?.path ?? "";
-            if (!sUrl || (sUrl.includes("/Attachments") && !sUrl.includes("content"))) {
+            if (!sUrl || sUrl.includes("/Attachments") || (sUrl.includes("/additionalDocuments") && !sUrl.includes("content"))) {
                 return next();
             }
             const db = await cds.connect.to("db");

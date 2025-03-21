@@ -71,7 +71,7 @@ export class ContractService {
      */
     public async closeContract(contractId: string, submittingUserEmail: string): Promise<string> {
         const contract = await this.getContractById(contractId);
-        if (contract.status_code !== ContractStatus.Aproved && contract.status_code !== ContractStatus.Executed)
+        if (contract.status_code !== ContractStatus.Approved && contract.status_code !== ContractStatus.Executed)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
         const status = ContractStatus.Closed;
@@ -110,7 +110,7 @@ export class ContractService {
      */
     public async executeContract(contractId: string, submittingUserEmail: string): Promise<string> {
         const contract = await this.getContractById(contractId);
-        if (contract.status_code !== ContractStatus.Aproved)
+        if (contract.status_code !== ContractStatus.Approved)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
         const status = ContractStatus.Executed;
@@ -133,7 +133,7 @@ export class ContractService {
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
         let changeLogActivityTitle = isApproved === true ? "Contract Approved" : "Contract Rejected";
-        let status: ContractStatus = isApproved === true ? ContractStatus.Aproved : ContractStatus.Rejected;
+        let status: ContractStatus = isApproved === true ? ContractStatus.Approved : ContractStatus.Rejected;
         if (isApproved && this.isLegalReviewRequired(contract)) {
             status = ContractStatus.LegalReview;
             changeLogActivityTitle = "Approved and Sent for Legal Review";
@@ -141,7 +141,7 @@ export class ContractService {
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, changeLogActivityTitle, comments);
         //send emails
-        if (status === ContractStatus.Aproved) await this.emailService.sendContractApprovedEmail(contract);
+        if (status === ContractStatus.Approved) await this.emailService.sendContractApprovedEmail(contract);
         else if (status === ContractStatus.Rejected) await this.emailService.sendContractRejectedEmail(contract);
         else if (status === ContractStatus.LegalReview) await this.emailService.sendContractLegalReviewEmail(contract);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
@@ -161,11 +161,11 @@ export class ContractService {
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
         const changeLogActivityTitle = isApproved === true ? "Contract Legal Review Approved" : "Contract Legal Review Rejected";
-        const status: ContractStatus = isApproved === true ? ContractStatus.Aproved : ContractStatus.Rejected;
+        const status: ContractStatus = isApproved === true ? ContractStatus.Approved : ContractStatus.Rejected;
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, changeLogActivityTitle, comments);
         //send emails
-        if (status === ContractStatus.Aproved) await this.emailService.sendContractApprovedEmail(contract);
+        if (status === ContractStatus.Approved) await this.emailService.sendContractApprovedEmail(contract);
         else if (status === ContractStatus.Rejected) await this.emailService.sendContractRejectedEmail(contract);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
@@ -360,16 +360,16 @@ export class ContractService {
             approveAllowed: approveAllowed,
             rejectAllowed: approveAllowed,
             withdrawAllowed: contract.status_code === ContractStatus.PendingApproval,
-            closeAllowed: contract.status_code === ContractStatus.Aproved || contract.status_code === ContractStatus.Executed,
+            closeAllowed: contract.status_code === ContractStatus.Approved || contract.status_code === ContractStatus.Executed,
             reopenAllowed: contract.status_code === ContractStatus.Closed,
-            executionAllowed: contract.status_code === ContractStatus.Aproved,
+            executionAllowed: contract.status_code === ContractStatus.Approved,
             copyAllowed: contract.status_code !== ContractStatus.Draft,
             renewAllowed:
-                contract.status_code === ContractStatus.Aproved ||
+                contract.status_code === ContractStatus.Approved ||
                 contract.status_code === ContractStatus.Executed ||
                 contract.status_code === ContractStatus.Expired,
             extendAllowed:
-                contract.status_code === ContractStatus.Aproved ||
+                contract.status_code === ContractStatus.Approved ||
                 contract.status_code === ContractStatus.Executed ||
                 contract.status_code === ContractStatus.Expired
         };

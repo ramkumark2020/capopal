@@ -7,6 +7,8 @@ import { UserTypes } from "../literals/enums";
 import { AttachmentService } from "../services/attachment-service";
 import { UserManagementHelperService } from "../services/user-management-service";
 import { VendorService } from "../services/vendor-management-service";
+import { GeneralHTTPException } from "../exceptions/custom-exceptions";
+import { I18n } from "../i18n/i18n";
 
 export class VendorManagementService extends cds.ApplicationService {
     destService: DestinationService = container.resolve(DestinationService);
@@ -15,9 +17,14 @@ export class VendorManagementService extends cds.ApplicationService {
     graphService: GraphService = container.resolve(GraphService);
     attachmentService: AttachmentService = container.resolve(AttachmentService);
     init() {
-        this.on("READ", "VendorOverview", async (req, next) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        this.on("READ", "VendorOverview", async (req: any, next) => {
+            const { where } = req.query.SELECT;
+            //Check and convert the filter to the correct format
+            if (where) req.query.SELECT.where = this.vendorManagementService.convertFilter(where);
+
             const results = await next();
-            return this.vendorManagementService.addVendorOverviewStatuses(results);
+            return await this.vendorManagementService.enrichVendorOverviewData(results, req);
         });
 
         this.on("READ", "Vendors", async (req, next) => {
@@ -97,7 +104,10 @@ export class VendorManagementService extends cds.ApplicationService {
 
         this.on("toggleUserStatus", async (req) => {
             try {
-                return await UserManagementHelperService.toggleUserStatus(req?.data?.email, req?.data?.activate, req.user.id);
+                if (req?.data?.email === req.user.id) {
+                    throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_UNAUTH_OPERATION"), 400);
+                }
+                return await this.userService.toggleUserStatus(req?.data?.email, req?.data?.activate);
             } catch (oError) {
                 await GenericErrorHandler.handleError(oError, req);
             }
@@ -131,7 +141,7 @@ export class VendorManagementService extends cds.ApplicationService {
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const user = req.user as any;
                 if (!(await this.vendorManagementService.checkQuestionnaireActionPermissions(user?.tokenInfo, req?.data?.departmentId))) {
-                    throw new Error("User does not have the required permissions to perform this action");
+                    throw new GeneralHTTPException(await I18n.getTextfromi18n("NO_AUTH_PERMISSION"), 401);
                 }
                 return await this.vendorManagementService.questionnaireActions(
                     req?.data?.resultsId,

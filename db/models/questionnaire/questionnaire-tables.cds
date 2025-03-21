@@ -151,6 +151,20 @@ entity QuestionnaireComments : cuid, managed {
 }
 
 /**
+ * Dummy entity for Master Data
+ * Excel file upload
+ */
+@cds.persistence.skip
+entity MasterDataUpload {
+    key id      : String(10);
+        dummy   : String;
+
+        @Core.MediaType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        content : LargeBinary;
+}
+
+
+/**
  * Dummy entity for QuestionnaireTemplate
  * Excel file upload
  */

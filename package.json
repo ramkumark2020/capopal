@@ -14,6 +14,7 @@
         "lint": "eslint ./srv",
         "format": "prettier --write ./srv",
         "deploy:dev": "cf target -o opaldev -s dev && mbt build && cf bg-deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1 --skip-testing-phase --no-confirm",
+        "deploy:qa": "cf target -o opalqas -s qas && mbt build && cf bg-deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_qas.mtaext --retries 1 --skip-testing-phase --no-confirm",
         "cf-login": "cf login -a https://api.cf.ap20.hana.ondemand.com --sso",
         "ssh-tunnel": "cf ssh esourcing-srv-green -L 20003:10.0.4.5:20003",
         "fetch:defaultEnv": "cf de esourcing-srv",

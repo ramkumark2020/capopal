@@ -1,8 +1,9 @@
-import { BodyType, EmailAddress, Message, Recipient } from "@microsoft/microsoft-graph-types";
+import { Attachment, BodyType, EmailAddress, Message, Recipient } from "@microsoft/microsoft-graph-types";
 
 export class EmailBuilder {
     private contentType: BodyType = "html";
     private readonly recipients: Recipient[] = [];
+    private readonly attachments: Attachment[] = [];
     private subject: string = "";
     private content: string = "";
     private placeholders: Record<string, string> = {};
@@ -14,6 +15,10 @@ export class EmailBuilder {
 
     addRecipients(emails: Recipient[]): this {
         this.recipients.push(...emails);
+        return this;
+    }
+    addAttachments(attachments: Attachment[]): this {
+        this.attachments.push(...attachments);
         return this;
     }
 
@@ -50,7 +55,8 @@ export class EmailBuilder {
             body: {
                 content: finalContent,
                 contentType: this.contentType
-            }
+            },
+            attachments: this.attachments
         };
     }
 }

@@ -80,7 +80,8 @@ export enum PrequalificationStatus {
     PendingApproval = "Pending Approval",
     Draft = "Draft",
     RFI = "Request for Information",
-    Expiring = "Expiring"
+    Expiring = "Expiring",
+    Approved = "Approved"
 }
 
 export enum PrequalificationStatusPriorities {
@@ -91,8 +92,8 @@ export enum PrequalificationStatusPriorities {
     Rejected = 4,
     Draft = 5,
     Disabled = 6,
-    RFI = 7,
-    PendingApproval = 8,
+    "Request for Information" = 7,
+    "Pending Approval" = 8,
     Prequalified = 9,
     Invited = 10,
     None = 999
@@ -101,11 +102,22 @@ export enum PrequalificationStatusPriorities {
 export enum QuestionnaireActions {
     Approve = "Approve",
     Reject = "Reject",
-    RFI = "RFI"
+    RFI = "Request for Information"
 }
 
 export enum QuestionnaireDepartments {
     HEALTH_SAFETY = "HEALTH_SAFETY",
     ENVIRONMENT = "ENVIRONMENT",
     PROCUREMENT = "PROCUREMENT"
+}
+
+export enum CalculatedVendorStatus {
+    CertificateStatus = "certificateStatus",
+    ContractStatus = "contractStatus",
+    PrequalificationStatus = "prequalificationStatus"
+}
+export enum DepartmentStatuses {
+    Approved = "Approved",
+    Rejected = "Rejected",
+    RFI = "Request for Information"
 }
