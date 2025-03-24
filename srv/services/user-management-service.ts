@@ -118,7 +118,7 @@ export class UserManagementHelperService {
         const iasUser: IASUser = {};
         vendorUsers?.forEach(async (user) => {
             iasUser.id = randomUUID();
-            iasUser.active = !!user.isActive;
+            iasUser.active = true;
             iasUser.name = {
                 familyName: user.lastName,
                 givenName: user.firstName

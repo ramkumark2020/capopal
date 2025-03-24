@@ -645,16 +645,18 @@ export class VendorService {
             default:
                 throw new Error(await I18n.getTextfromi18n("QUESTIONNAIRE_INVALID_ACTION"));
         }
-        //Update questionnaire comments
-        const comments: QuestionnaireComment = {
-            ID: randomUUID(),
-            comment: comment,
-            departmentId: departmentId,
-            questionnaireResults_ID: resultsId,
-            createdBy: loggedInUserID,
-            modifiedBy: loggedInUserID
-        };
-        await INSERT.into(QuestionnaireComments).entries(comments);
+        if (comment.trim() !== "") {
+            //Update questionnaire comments
+            const comments: QuestionnaireComment = {
+                ID: randomUUID(),
+                comment: comment,
+                departmentId: departmentId,
+                questionnaireResults_ID: resultsId,
+                createdBy: loggedInUserID,
+                modifiedBy: loggedInUserID
+            };
+            await INSERT.into(QuestionnaireComments).entries(comments);
+        }
 
         //Check all the department status and if all are approved then update the vendor questionnaire status to Prequalified
         const departmentStatus: QuestionnaireDepartmentStatu[] = await SELECT.from(QuestionnaireDepartmentStatus).where({
