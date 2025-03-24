@@ -10,7 +10,6 @@ import {
     QuestionnaireHeader,
     QuestionnaireScore,
     ScoringTemplate,
-    User,
     Users,
     UsersList,
     Vendor,
@@ -59,11 +58,17 @@ export class VendorService {
      * @param req The request object, providing context and error handling capabilities.
      *
      */
-    public async onBeforeUserCreate(data: User, req: Request) {
+    public async onBeforeUserCreate(data: UsersList, req: Request) {
         //Check if the user is already exist in BTP table it means user is already exist in ias.
         const db = await cds.connect.to("db");
-        const { BTPIASUsers } = db.entities("opal.esourcing");
-
+        const { BTPIASUsers, UsersList } = db.entities("opal.esourcing");
+        //Validate there is only one admin user
+        if (data.role == OPALCONSTANTS.ADMIN) {
+            const adminUsers = await SELECT.from(UsersList).where({ role: OPALCONSTANTS.ADMIN, vendor_ID: data.vendor_ID });
+            if (adminUsers.length > 0) {
+                req.reject(400, await I18n.getTextfromi18n("ADMIN_USER_ALREADY_EXIST"));
+            }
+        }
         const btpIASUser = await SELECT.one.from(BTPIASUsers).where({ email: data.email });
         if (btpIASUser) {
             return;
@@ -472,9 +477,10 @@ export class VendorService {
                             departmentId: data[0].departmentId as string
                         })
                         .set({ status: status });
+                    //Send email to the approvers
+                    if (toUpdateDeptRecords[0].isSubmit === true && vendor?.ID)
+                        this.emailService.sendQuestionnaireSubmissionEmail(vendor?.ID, vendor?.name, resultsId, data[0].departmentId);
                 }
-                //Send email to the approvers
-                if (vendor?.ID) this.emailService.sendQuestionnaireSubmissionEmail(vendor?.ID, vendor?.name, resultsId, data[0].departmentId);
             }
             // Update the status of the vendor questionnaire
             this.updateVendorQuestionnaireStatus(vendorQuestionnaire.ID as string, resultsId);
