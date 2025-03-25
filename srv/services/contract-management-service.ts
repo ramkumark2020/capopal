@@ -328,7 +328,7 @@ export class ContractService {
         futureDate.setDate(futureDate.getDate() + 90);
         const contracts = await cds.run(
             SELECT.from(Contracts)
-                .where({ expirationDate: moment(futureDate).format("YYYY-MM-DD") })
+                .where({ expirationDate: { "<": moment(futureDate).format("YYYY-MM-DD") } })
                 .columns(["ID", "expirationDate"])
         );
         for (const contract of contracts) {

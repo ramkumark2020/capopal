@@ -95,4 +95,6 @@ view StakeHoldersList as
         or Users.userGroup.iasGroup.groupName = 'SourcingManager'
         or Users.userGroup.iasGroup.groupName = 'SourcingTeam'
         or Users.userGroup.iasGroup.groupName = 'ContractApprover'
-        or Users.userGroup.iasGroup.groupName = 'LegalApprover';
+        or Users.userGroup.iasGroup.groupName = 'LegalApprover'
+        or Users.userGroup.iasGroup.groupName = 'SourcingVendorViewer'
+        or Users.userGroup.iasGroup.groupName = 'SourcingVendorCoordinator';
