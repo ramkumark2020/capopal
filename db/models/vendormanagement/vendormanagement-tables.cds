@@ -13,6 +13,7 @@ entity Vendors : cuid, managed {
     name                           :      db.VendorName;
     country                        :      String(100);
     abnNumber                      :      String(20);
+    dunsNumber                     :      String(9);
     address                        :      String(100);
     city                           :      String(50);
     state                          :      String(50);

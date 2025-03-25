@@ -291,7 +291,7 @@ export class ContractService {
         const yesterday = new Date();
         yesterday.setDate(yesterday.getDate() - 1);
         yesterday.setHours(0, 0, 0, 0);
-        const query = SELECT.from(Contracts).where({ expirationDate: moment(yesterday).format("YYYY-MM-DD") });
+        const query = SELECT.from(Contracts).where({ expirationDate: { "<": moment(yesterday).format("YYYY-MM-DD") } });
         const contracts = await cds.run(query);
         for (const contract of contracts) {
             await this.saveContract(contract.ID, { status_code: ContractStatus.Expired });
@@ -305,8 +305,14 @@ export class ContractService {
     public async sendContractsExpiredEmails() {
         const db = await cds.connect.to("db");
         const { Contracts } = db.entities("opal.esourcing");
-        const expiredContracts = await cds.run(SELECT.from(Contracts).where({ status_code: ContractStatus.Expired }).columns(["ID"]));
-        //TODO - find a way to mark email sent
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        yesterday.setHours(0, 0, 0, 0);
+        const expiredContracts = await cds.run(
+            SELECT.from(Contracts)
+                .where({ expirationDate: moment(yesterday).format("YYYY-MM-DD") })
+                .columns(["ID"])
+        );
         for (const contract of expiredContracts) {
             const expiredContract = await this.getContractById(contract.ID, true);
             await this.emailService.sendContractExpiredEmail(expiredContract);

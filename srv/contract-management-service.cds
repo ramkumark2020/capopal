@@ -150,5 +150,8 @@ service ContractManagementService {
   entity Users                      as projection on db.BTPIASUsers;
 
   @readonly
+  entity StakeHolders               as projection on db.StakeHoldersList;
+
+  @readonly
   entity ContractDocTypesVH         as projection on db.ContractDocTypesVH;
 }

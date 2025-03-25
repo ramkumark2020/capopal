@@ -259,7 +259,9 @@ export class VendorService {
      * @param results
      * @returns
      */
-    public async enrichCertificateData(results: Certificate[]): Promise<Certificate[]> {
+    public async enrichCertificateData(certificates: Certificate[]): Promise<Certificate[]> {
+        const results = await this.filterCertiticates(certificates);
+
         //Calculate the status of the certificate
         results.forEach((certificate: Certificate) => {
             //If certificate expiry date is less than current date then status is Expired, if it is less than 14 days then it is expiring
@@ -702,10 +704,12 @@ export class VendorService {
         const yesterday = new Date();
         yesterday.setDate(yesterday.getDate() - 1);
         yesterday.setHours(0, 0, 0, 0);
-        const query = SELECT.from(VendorQuestionnaire).where({ expirationDate: moment(yesterday).format("YYYY-MM-DD") });
-        const vendorQuestionnaires = await cds.run(query);
-        for (const vendorQuestionnaire of vendorQuestionnaires) {
-            await this.saveVendorQuestionnaire(vendorQuestionnaire.ID, { status: PrequalificationStatus.Expired });
+        const emailQuery = SELECT.from(VendorQuestionnaire).where({ expirationDate: moment(yesterday).format("YYYY-MM-DD") });
+        const vendorQuestionnaires = await cds.run(emailQuery);
+        const query = SELECT.from(VendorQuestionnaire).where({ expirationDate: { "<": moment(yesterday).format("YYYY-MM-DD") } });
+        const expiredVendorQuestionnaires = await cds.run(query);
+        for (const expiredVendorQuestionnaire of expiredVendorQuestionnaires) {
+            await this.saveVendorQuestionnaire(expiredVendorQuestionnaire.ID, { status: PrequalificationStatus.Expired });
         }
         this.sendQuestionnaireExpiryNotification(vendorQuestionnaires);
     }
@@ -715,7 +719,7 @@ export class VendorService {
     public async deleteVendorQuestionnaires() {
         const { VendorQuestionnaire } = cds.entities("opal.esourcing");
         const pastDate = new Date();
-        pastDate.setDate(pastDate.getDate() - 4);
+        pastDate.setDate(pastDate.getDate() - 14);
         await DELETE.from(VendorQuestionnaire).where({
             status: PrequalificationStatus.Invited,
             createdAt: { "<": pastDate }
@@ -832,13 +836,14 @@ export class VendorService {
      */
     private async determineCertificateStatus(vendor: VendorOverview) {
         const certificates = await SELECT.from(Certificates).where({ vendor_ID: vendor.ID });
-        if (certificates.length > 0) {
+        const results = await this.filterCertiticates(certificates);
+        if (results.length > 0) {
             // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
-            const lowestStatus = certificates.reduce((min, certificate) => {
+            const lowestStatus = results.reduce((min, certificate) => {
                 const currentPriority = this.getCertificateStatusPriority(certificate.status);
                 const minPriority = this.getCertificateStatusPriority(min.status);
                 return currentPriority < minPriority ? certificate : min;
-            }, certificates[0]);
+            }, results[0]);
             return lowestStatus.status;
         } else {
             return "No Certificates"; // or some default value
@@ -1124,5 +1129,34 @@ export class VendorService {
                 .filter(Boolean)
                 .join(", ") ?? null;
         return vendor;
+    }
+
+    /**
+     * Filters the certificates based on the associated questionnaire status.
+     * @param certificates The certificates to filter.
+     * @returns The filtered certificates.
+     */
+    private async filterCertiticates(certificates: Certificate[]) {
+        const { QuestionnaireAnswers, VendorQuestionnaire, QuestionnaireResults } = cds.entities("opal.esourcing");
+        //Remove the certificate from the list if the associated questionniare is not prequalified
+        for (const certificate of certificates) {
+            if (certificate.parentId_ID) {
+                const questionnaireAnswer: QuestionnaireAnswer = await SELECT.one.from(QuestionnaireAnswers).where({ ID: certificate.parentId_ID });
+                if (questionnaireAnswer && questionnaireAnswer.questionnaireResults_ID) {
+                    const questionnaireResults: QuestionnaireResult = await SELECT.one
+                        .from(QuestionnaireResults)
+                        .where({ ID: questionnaireAnswer.questionnaireResults_ID });
+                    if (questionnaireResults && questionnaireResults.vendorQuestionnaire_ID) {
+                        const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
+                            .from(VendorQuestionnaire)
+                            .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
+                        if (vendorQuestionnaire && vendorQuestionnaire.status !== PrequalificationStatus.Prequalified) {
+                            certificates = certificates.filter((cert) => cert.ID !== certificate.ID);
+                        }
+                    }
+                }
+            }
+        }
+        return certificates;
     }
 }
