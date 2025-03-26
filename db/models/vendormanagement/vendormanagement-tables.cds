@@ -43,7 +43,7 @@ entity Vendors : cuid, managed {
     strategicSourcingManagers      :      Composition[1, * ] of db.UsersList
                                               on  strategicSourcingManagers.vendor = $self
                                               and strategicSourcingManagers.type   = 'Sourcing Manager';
-    estAnnualSupplierSpend         :      String(100);
+    estAnnualSupplierSpend         :      db.DollarValue;
     financialRating                :      String(100);
     secondarySapNumber             : many db.VendorID;
     sapVendorID                    :      db.VendorID;
