@@ -329,10 +329,16 @@ export class ContractService {
         const contracts = await cds.run(
             SELECT.from(Contracts)
                 .where({ expirationDate: { "<": moment(futureDate).format("YYYY-MM-DD") } })
-                .columns(["ID", "expirationDate"])
+                .columns(["ID", "expirationDate", "status_code"])
         );
-        for (const contract of contracts) {
+        // Get contracts status is not expired and expiring
+        const filteredContracts = contracts.filter(
+            (contract: Contract) => contract.status_code !== ContractStatus.Expired && contract.status_code !== ContractStatus.Expiring
+        );
+
+        for (const contract of filteredContracts) {
             const expiringContract = await this.getContractById(contract.ID, true);
+            await this.saveContract(contract.ID, { status_code: ContractStatus.Expiring });
             await this.emailService.sendContractExpiringEmail(expiringContract);
         }
     }
