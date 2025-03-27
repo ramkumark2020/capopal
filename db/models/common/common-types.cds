@@ -123,6 +123,7 @@ type ContractStatus            : String(20) enum {
     Rejected           = 'REJECTED';
     Executed           = 'EXECUTED';
     Expired            = 'EXPIRED';
+    Expiring           = 'EXPIRING';
     Closed             = 'CLOSED';
 }
 

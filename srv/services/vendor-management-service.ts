@@ -10,7 +10,6 @@ import {
     QuestionnaireHeader,
     QuestionnaireScore,
     ScoringTemplate,
-    User,
     Users,
     UsersList,
     Vendor,
@@ -59,11 +58,17 @@ export class VendorService {
      * @param req The request object, providing context and error handling capabilities.
      *
      */
-    public async onBeforeUserCreate(data: User, req: Request) {
+    public async onBeforeUserCreate(data: UsersList, req: Request) {
         //Check if the user is already exist in BTP table it means user is already exist in ias.
         const db = await cds.connect.to("db");
-        const { BTPIASUsers } = db.entities("opal.esourcing");
-
+        const { BTPIASUsers, UsersList } = db.entities("opal.esourcing");
+        //Validate there is only one admin user
+        if (data.role == OPALCONSTANTS.ADMIN) {
+            const adminUsers = await SELECT.from(UsersList).where({ role: OPALCONSTANTS.ADMIN, vendor_ID: data.vendor_ID });
+            if (adminUsers.length > 0) {
+                req.reject(400, await I18n.getTextfromi18n("ADMIN_USER_ALREADY_EXIST"));
+            }
+        }
         const btpIASUser = await SELECT.one.from(BTPIASUsers).where({ email: data.email });
         if (btpIASUser) {
             return;
@@ -78,7 +83,26 @@ export class VendorService {
             }
         }
     }
-
+    /**
+     * Handles the "onBeforeVendorUpdate" event to perform validation before updating a vendor.
+     *
+     * This function checks if the provided `sapVendorID` in the request data already exists
+     * in the `Vendors` entity. If a vendor with the same `sapVendorID` is found, the request
+     * is rejected with a 400 status code and an appropriate error message.
+     *
+     * @param req - The request object containing the data for the vendor update.
+     * @throws Will reject the request with a 400 status code if the `sapVendorID` already exists.
+     */
+    public async onBeforeVendorUpdate(req: Request) {
+        const { data } = req;
+        const { Vendors } = cds.entities("opal.esourcing");
+        if (data.sapVendorID) {
+            const vendor: Vendor = await SELECT.one.from(Vendors).where({ sapVendorID: data.sapVendorID });
+            if (vendor) {
+                req.reject(400, await I18n.getTextfromi18n("SAP_VENDOR_ID_ALREADY_EXIST"));
+            }
+        }
+    }
     /**
      * Intercepts before user data is updated to manage user roles and group memberships in an external IAM system.
      * This method is triggered before a user's data is updated in the local database, and it adjusts the user's group
@@ -197,8 +221,8 @@ export class VendorService {
         const certificateStatus = filterStr?.includes("certificateStatus")
             ? filterStr.split("certificateStatus eq ")[1].replace(/'/g, "").trim()
             : null;
-        const prequalificationStatus = filterStr?.includes("prequalificationStatus")
-            ? filterStr.split("prequalificationStatus eq ")[1].replace(/'/g, "").trim()
+        const prequalificationStatus = filterStr?.includes("preQualificationStatus")
+            ? filterStr.split("preQualificationStatus eq ")[1].replace(/'/g, "").trim()
             : null;
         // Check if results is an array (multiple vendors) or a single object (one vendor)
         if (Array.isArray(results)) {
@@ -254,7 +278,9 @@ export class VendorService {
      * @param results
      * @returns
      */
-    public async enrichCertificateData(results: Certificate[]): Promise<Certificate[]> {
+    public async enrichCertificateData(certificates: Certificate[]): Promise<Certificate[]> {
+        const results = await this.filterCertiticates(certificates);
+
         //Calculate the status of the certificate
         results.forEach((certificate: Certificate) => {
             //If certificate expiry date is less than current date then status is Expired, if it is less than 14 days then it is expiring
@@ -472,9 +498,10 @@ export class VendorService {
                             departmentId: data[0].departmentId as string
                         })
                         .set({ status: status });
+                    //Send email to the approvers
+                    if (toUpdateDeptRecords[0].isSubmit === true && vendor?.ID)
+                        this.emailService.sendQuestionnaireSubmissionEmail(vendor?.ID, vendor?.name, resultsId, data[0].departmentId);
                 }
-                //Send email to the approvers
-                if (vendor?.ID) this.emailService.sendQuestionnaireSubmissionEmail(vendor?.ID, vendor?.name, resultsId, data[0].departmentId);
             }
             // Update the status of the vendor questionnaire
             this.updateVendorQuestionnaireStatus(vendorQuestionnaire.ID as string, resultsId);
@@ -645,16 +672,18 @@ export class VendorService {
             default:
                 throw new Error(await I18n.getTextfromi18n("QUESTIONNAIRE_INVALID_ACTION"));
         }
-        //Update questionnaire comments
-        const comments: QuestionnaireComment = {
-            ID: randomUUID(),
-            comment: comment,
-            departmentId: departmentId,
-            questionnaireResults_ID: resultsId,
-            createdBy: loggedInUserID,
-            modifiedBy: loggedInUserID
-        };
-        await INSERT.into(QuestionnaireComments).entries(comments);
+        if (comment.trim() !== "") {
+            //Update questionnaire comments
+            const comments: QuestionnaireComment = {
+                ID: randomUUID(),
+                comment: comment,
+                departmentId: departmentId,
+                questionnaireResults_ID: resultsId,
+                createdBy: loggedInUserID,
+                modifiedBy: loggedInUserID
+            };
+            await INSERT.into(QuestionnaireComments).entries(comments);
+        }
 
         //Check all the department status and if all are approved then update the vendor questionnaire status to Prequalified
         const departmentStatus: QuestionnaireDepartmentStatu[] = await SELECT.from(QuestionnaireDepartmentStatus).where({
@@ -694,10 +723,12 @@ export class VendorService {
         const yesterday = new Date();
         yesterday.setDate(yesterday.getDate() - 1);
         yesterday.setHours(0, 0, 0, 0);
-        const query = SELECT.from(VendorQuestionnaire).where({ expirationDate: moment(yesterday).format("YYYY-MM-DD") });
-        const vendorQuestionnaires = await cds.run(query);
-        for (const vendorQuestionnaire of vendorQuestionnaires) {
-            await this.saveVendorQuestionnaire(vendorQuestionnaire.ID, { status: PrequalificationStatus.Expired });
+        const emailQuery = SELECT.from(VendorQuestionnaire).where({ expirationDate: moment(yesterday).format("YYYY-MM-DD") });
+        const vendorQuestionnaires = await cds.run(emailQuery);
+        const query = SELECT.from(VendorQuestionnaire).where({ expirationDate: { "<": moment(yesterday).format("YYYY-MM-DD") } });
+        const expiredVendorQuestionnaires = await cds.run(query);
+        for (const expiredVendorQuestionnaire of expiredVendorQuestionnaires) {
+            await this.saveVendorQuestionnaire(expiredVendorQuestionnaire.ID, { status: PrequalificationStatus.Expired });
         }
         this.sendQuestionnaireExpiryNotification(vendorQuestionnaires);
     }
@@ -707,7 +738,7 @@ export class VendorService {
     public async deleteVendorQuestionnaires() {
         const { VendorQuestionnaire } = cds.entities("opal.esourcing");
         const pastDate = new Date();
-        pastDate.setDate(pastDate.getDate() - 4);
+        pastDate.setDate(pastDate.getDate() - 14);
         await DELETE.from(VendorQuestionnaire).where({
             status: PrequalificationStatus.Invited,
             createdAt: { "<": pastDate }
@@ -824,13 +855,14 @@ export class VendorService {
      */
     private async determineCertificateStatus(vendor: VendorOverview) {
         const certificates = await SELECT.from(Certificates).where({ vendor_ID: vendor.ID });
-        if (certificates.length > 0) {
+        const results = await this.filterCertiticates(certificates);
+        if (results.length > 0) {
             // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
-            const lowestStatus = certificates.reduce((min, certificate) => {
+            const lowestStatus = results.reduce((min, certificate) => {
                 const currentPriority = this.getCertificateStatusPriority(certificate.status);
                 const minPriority = this.getCertificateStatusPriority(min.status);
                 return currentPriority < minPriority ? certificate : min;
-            }, certificates[0]);
+            }, results[0]);
             return lowestStatus.status;
         } else {
             return "No Certificates"; // or some default value
@@ -1116,5 +1148,34 @@ export class VendorService {
                 .filter(Boolean)
                 .join(", ") ?? null;
         return vendor;
+    }
+
+    /**
+     * Filters the certificates based on the associated questionnaire status.
+     * @param certificates The certificates to filter.
+     * @returns The filtered certificates.
+     */
+    private async filterCertiticates(certificates: Certificate[]) {
+        const { QuestionnaireAnswers, VendorQuestionnaire, QuestionnaireResults } = cds.entities("opal.esourcing");
+        //Remove the certificate from the list if the associated questionniare is not prequalified
+        for (const certificate of certificates) {
+            if (certificate.parentId_ID) {
+                const questionnaireAnswer: QuestionnaireAnswer = await SELECT.one.from(QuestionnaireAnswers).where({ ID: certificate.parentId_ID });
+                if (questionnaireAnswer && questionnaireAnswer.questionnaireResults_ID) {
+                    const questionnaireResults: QuestionnaireResult = await SELECT.one
+                        .from(QuestionnaireResults)
+                        .where({ ID: questionnaireAnswer.questionnaireResults_ID });
+                    if (questionnaireResults && questionnaireResults.vendorQuestionnaire_ID) {
+                        const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
+                            .from(VendorQuestionnaire)
+                            .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
+                        if (vendorQuestionnaire && vendorQuestionnaire.status !== PrequalificationStatus.Prequalified) {
+                            certificates = certificates.filter((cert) => cert.ID !== certificate.ID);
+                        }
+                    }
+                }
+            }
+        }
+        return certificates;
     }
 }

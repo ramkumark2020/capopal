@@ -184,7 +184,9 @@ export abstract class ManageMasterDataHelper {
         const { MasterData } = db.entities("opal.esourcing");
         if (data.masterData.length > 0) {
             try {
-                await Promise.all([db.run(UPSERT.into(MasterData).entries(data.masterData))]);
+                //delete all the existing entries and insert the new ones
+                await DELETE.from(MasterData);
+                await Promise.all([db.run(INSERT.into(MasterData).entries(data.masterData))]);
             } catch (error) {
                 const err = error as MyError;
                 logger.error(err.message);

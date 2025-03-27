@@ -77,3 +77,24 @@ view HealthSafetyApprovers as
     }
     where
         Users.userGroup.iasGroup.groupName = 'HealthSafetyApprover';
+
+@readonly
+view StakeHoldersList as
+    select from db.BTPIASUsers as Users distinct {
+            concat(
+                concat(
+                    Users.firstName, ' '
+                ), Users.lastName
+            ) as name : db.DisplayName,
+        key Users.email,
+            Users.firstName,
+            Users.lastName
+    }
+    where
+           Users.userGroup.iasGroup.groupName = 'SourcingLegalTeam'
+        or Users.userGroup.iasGroup.groupName = 'SourcingManager'
+        or Users.userGroup.iasGroup.groupName = 'SourcingTeam'
+        or Users.userGroup.iasGroup.groupName = 'ContractApprover'
+        or Users.userGroup.iasGroup.groupName = 'LegalApprover'
+        or Users.userGroup.iasGroup.groupName = 'SourcingVendorViewer'
+        or Users.userGroup.iasGroup.groupName = 'SourcingVendorCoordinator';

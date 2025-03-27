@@ -33,13 +33,13 @@ modules:
         properties:
           srv-url: ${default-url}
     requires:
-      - name: esourcing-auth
+      - name: esourcing-jobscheduler
       - name: esourcing-db
       - name: esourcing-cloud-logging
       - name: esourcing-destination
       - name: esourcing-connectivity
       - name: esourcing-autoscaler
-      - name: esourcing-jobscheduler
+      - name: esourcing-auth
 
   - name: esourcing-srv-approuter
     type: approuter.nodejs
@@ -129,6 +129,6 @@ resources:
     parameters:
       service: jobscheduler
       service-plan: standard
-      service-name: jobscheduler
+      service-name: esourcing-jobscheduler
       config:
         enable-xsuaa-support: true

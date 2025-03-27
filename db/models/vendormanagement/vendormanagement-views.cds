@@ -25,6 +25,7 @@ view VendorOverview as
             *,
             vq.templateName,
             qd.departmentName as departmentName              : String,
+            ''                as preQualificationStatus      : String,
             ''                as contractStatus              : String,
             ''                as certificateStatus           : String,
             ''                as sitesValues                 : String,

@@ -13,6 +13,7 @@ entity Vendors : cuid, managed {
     name                           :      db.VendorName;
     country                        :      String(100);
     abnNumber                      :      String(20);
+    dunsNumber                     :      String(9);
     address                        :      String(100);
     city                           :      String(50);
     state                          :      String(50);
@@ -42,11 +43,11 @@ entity Vendors : cuid, managed {
     strategicSourcingManagers      :      Composition[1, * ] of db.UsersList
                                               on  strategicSourcingManagers.vendor = $self
                                               and strategicSourcingManagers.type   = 'Sourcing Manager';
-    estAnnualSupplierSpend         :      String(100);
+    estAnnualSupplierSpend         :      db.DollarValue;
     financialRating                :      String(100);
     secondarySapNumber             : many db.VendorID;
     sapVendorID                    :      db.VendorID;
-    virtual preQualificationStatus :      db.PrequalificationStatus default 'Not Invited';
+    preQualificationStatus         :      db.PrequalificationStatus default 'Not Invited';
     isActive                       :      Boolean default true;
     @cds.autoexpose contacts       :      Composition[1, * ] of VendorContacts
                                               on contacts.vendor = $self;
