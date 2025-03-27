@@ -114,7 +114,7 @@ export enum QuestionnaireDepartments {
 export enum CalculatedVendorStatus {
     CertificateStatus = "certificateStatus",
     ContractStatus = "contractStatus",
-    PrequalificationStatus = "prequalificationStatus"
+    PrequalificationStatus = "preQualificationStatus"
 }
 export enum DepartmentStatuses {
     Approved = "Approved",

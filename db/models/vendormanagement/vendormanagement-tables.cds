@@ -47,7 +47,7 @@ entity Vendors : cuid, managed {
     financialRating                :      String(100);
     secondarySapNumber             : many db.VendorID;
     sapVendorID                    :      db.VendorID;
-    virtual preQualificationStatus :      db.PrequalificationStatus default 'Not Invited';
+    preQualificationStatus         :      db.PrequalificationStatus default 'Not Invited';
     isActive                       :      Boolean default true;
     @cds.autoexpose contacts       :      Composition[1, * ] of VendorContacts
                                               on contacts.vendor = $self;

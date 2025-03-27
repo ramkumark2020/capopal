@@ -83,7 +83,26 @@ export class VendorService {
             }
         }
     }
-
+    /**
+     * Handles the "onBeforeVendorUpdate" event to perform validation before updating a vendor.
+     *
+     * This function checks if the provided `sapVendorID` in the request data already exists
+     * in the `Vendors` entity. If a vendor with the same `sapVendorID` is found, the request
+     * is rejected with a 400 status code and an appropriate error message.
+     *
+     * @param req - The request object containing the data for the vendor update.
+     * @throws Will reject the request with a 400 status code if the `sapVendorID` already exists.
+     */
+    public async onBeforeVendorUpdate(req: Request) {
+        const { data } = req;
+        const { Vendors } = cds.entities("opal.esourcing");
+        if (data.sapVendorID) {
+            const vendor: Vendor = await SELECT.one.from(Vendors).where({ sapVendorID: data.sapVendorID });
+            if (vendor) {
+                req.reject(400, await I18n.getTextfromi18n("SAP_VENDOR_ID_ALREADY_EXIST"));
+            }
+        }
+    }
     /**
      * Intercepts before user data is updated to manage user roles and group memberships in an external IAM system.
      * This method is triggered before a user's data is updated in the local database, and it adjusts the user's group
@@ -202,8 +221,8 @@ export class VendorService {
         const certificateStatus = filterStr?.includes("certificateStatus")
             ? filterStr.split("certificateStatus eq ")[1].replace(/'/g, "").trim()
             : null;
-        const prequalificationStatus = filterStr?.includes("prequalificationStatus")
-            ? filterStr.split("prequalificationStatus eq ")[1].replace(/'/g, "").trim()
+        const prequalificationStatus = filterStr?.includes("preQualificationStatus")
+            ? filterStr.split("preQualificationStatus eq ")[1].replace(/'/g, "").trim()
             : null;
         // Check if results is an array (multiple vendors) or a single object (one vendor)
         if (Array.isArray(results)) {
