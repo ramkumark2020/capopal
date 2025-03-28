@@ -47,8 +47,11 @@ entity Vendors : cuid, managed {
     financialRating                :      String(100);
     secondarySapNumber             : many db.VendorID;
     sapVendorID                    :      db.VendorID;
+    otherSAPVendors                :      Composition[1, * ] of SecondarySapNumber
+                                              on otherSAPVendors.parent = $self;
     preQualificationStatus         :      db.PrequalificationStatus default 'Not Invited';
     isActive                       :      Boolean default true;
+    isMigrated                     :      Boolean default false;
     @cds.autoexpose contacts       :      Composition[1, * ] of VendorContacts
                                               on contacts.vendor = $self;
     @cds.autoexpose contracts      :      Composition[1, * ] of db.Contracts
@@ -77,6 +80,7 @@ entity UsersList : cuid, managed {
     role        : String(100);
     vendor      : Association to one Vendors;
     isActive    : Boolean default true;
+    isMigrated  : Boolean default false;
     user        : Association to one db.BTPIASUsers
                       on user.email = email;
 }
@@ -87,7 +91,10 @@ aspect MultiSelect {
 }
 
 entity SecondarySapNumber {
-    key vendorID : db.VendorID;
+    key sapVendorID : db.VendorID;
+    key parent      : Association to one Vendors;
+        vendorName  : Association to one db.Vendors
+                          on vendorName.sapVendorID = sapVendorID;
 }
 
 entity ProcurementCategory : MultiSelect {
@@ -117,6 +124,7 @@ entity VendorContacts : cuid, managed {
     title       : String(20);
     email       : db.Email;
     phoneNumber : db.PhoneNumber;
+    isMigrated  : Boolean default false;
 }
 
 entity VendorQuestionnaire : cuid, managed {
@@ -126,6 +134,7 @@ entity VendorQuestionnaire : cuid, managed {
     templateId           : UUID;
     templateName         : db.QuestionnaireTemplateName;
     status               : db.PrequalificationStatus;
+    isMigrated           : Boolean default false;
     questionnaireResults : Association to one db.QuestionnaireResults
                                on questionnaireResults.vendorQuestionnaire = $self;
 }

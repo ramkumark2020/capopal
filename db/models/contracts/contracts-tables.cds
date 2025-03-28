@@ -73,6 +73,7 @@ entity Contracts : cuid, managed {
     virtual sitesKeys                     :      String;
     virtual consequentialLosssPartiesKeys :      String;
     virtual approvers                     : many db.ContractApprovers;
+    isMigrated                            :      Boolean default false;
 }
 
 entity ContractSites : managed {
