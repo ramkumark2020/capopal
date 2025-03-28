@@ -1,6 +1,6 @@
 import { Application, NextFunction, Request, Response } from "express";
-import { InterceptorHelperService } from "srv/services/interceptor-helper-service";
-import Utils from "srv/utils/util";
+import { InterceptorHelperService } from "../services/interceptor-helper-service";
+import Utils from "../utils/util";
 import { container } from "tsyringe";
 export abstract class InterceptorService {
     static intercepterHelper: InterceptorHelperService = container.resolve(InterceptorHelperService);

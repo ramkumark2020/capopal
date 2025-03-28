@@ -217,12 +217,20 @@ export class VendorService {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     public async addVendorOverviewStatuses(results: VendorOverview[] | VendorOverview, req: any) {
         const filterStr = req._.req.query.$filter;
-        const contractStatus = filterStr?.includes("contractStatus") ? filterStr.split("contractStatus eq ")[1].replace(/'/g, "").trim() : null;
-        const certificateStatus = filterStr?.includes("certificateStatus")
-            ? filterStr.split("certificateStatus eq ")[1].replace(/'/g, "").trim()
+        const contractStatus = filterStr?.includes("contractStatus eq")
+            ? filterStr
+                  .match(/contractStatus eq ('[^']+'|[^ and]+)/g)
+                  ?.flatMap((status: string) => status.replace("contractStatus eq ", "").replace(/'/g, "").trim().split(" or "))
             : null;
-        const prequalificationStatus = filterStr?.includes("preQualificationStatus")
-            ? filterStr.split("preQualificationStatus eq ")[1].replace(/'/g, "").trim()
+        const certificateStatus = filterStr?.includes("certificateStatus eq")
+            ? filterStr
+                  .match(/certificateStatus eq ('[^']+'|[^ and]+)/g)
+                  ?.flatMap((status: string) => status.replace("certificateStatus eq ", "").replace(/'/g, "").trim().split(" or "))
+            : null;
+        const prequalificationStatus = filterStr?.includes("preQualificationStatus eq")
+            ? filterStr
+                  .match(/preQualificationStatus eq ('[^']+'|[^ and]+)/g)
+                  ?.flatMap((status: string) => status.replace("preQualificationStatus eq ", "").replace(/'/g, "").trim().split(" or "))
             : null;
         // Check if results is an array (multiple vendors) or a single object (one vendor)
         if (Array.isArray(results)) {
@@ -234,11 +242,11 @@ export class VendorService {
             );
 
             return updatedResults.filter((vendor) => {
-                return (
-                    (contractStatus ? vendor.contractStatus === contractStatus : true) &&
-                    (certificateStatus ? vendor.certificateStatus === certificateStatus : true) &&
-                    (prequalificationStatus ? vendor.preQualificationStatus === prequalificationStatus : true)
-                );
+                const contractStatusMatch = contractStatus ? contractStatus.includes(vendor.contractStatus) : true;
+                const certificateStatusMatch = certificateStatus ? certificateStatus.includes(vendor.certificateStatus) : true;
+                const prequalificationStatusMatch = prequalificationStatus ? prequalificationStatus.includes(vendor.preQualificationStatus) : true;
+
+                return contractStatusMatch && certificateStatusMatch && prequalificationStatusMatch;
             });
         } else if (results) {
             // Handle single vendor
@@ -783,11 +791,25 @@ export class VendorService {
      */
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     public convertFilter(where: any) {
-        for (let i = 0; i < where.length; i++) {
-            if (where[i].ref && Object.values(CalculatedVendorStatus).includes(where[i].ref[0])) {
-                where[i + 2].val = "";
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const processExpression = (expression: any) => {
+            for (let i = 0; i < expression.length; i++) {
+                if (expression[i].xpr) {
+                    processExpression(expression[i].xpr);
+                } else if (expression[i].ref && Object.values(CalculatedVendorStatus).includes(expression[i].ref[0])) {
+                    expression[i + 2].val = "";
+                }
             }
+        };
+
+        if (Array.isArray(where)) {
+            processExpression(where);
+        } else if (where.xpr) {
+            processExpression(where.xpr);
+        } else {
+            processExpression(where);
         }
+
         return where;
     }
 

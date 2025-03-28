@@ -93,8 +93,7 @@ aspect MultiSelect {
 entity SecondarySapNumber {
     key sapVendorID : db.VendorID;
     key parent      : Association to one Vendors;
-        vendorName  : Association to one db.Vendors
-                          on vendorName.sapVendorID = sapVendorID;
+        vendorName  : db.VendorName;
 }
 
 entity ProcurementCategory : MultiSelect {
