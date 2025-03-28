@@ -4,7 +4,8 @@ using {sap_gateway as external} from './external/sap-gateway.csn';
 @(requires: [
   'SourcingTeam',
   'SourcingManager',
-  'SourcingLegalTeam'
+  'SourcingLegalTeam',
+  'ContractViewer',
 ])
 @(path: 'contract-management')
 service ContractManagementService {
