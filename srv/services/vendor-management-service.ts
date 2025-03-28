@@ -84,7 +84,7 @@ export class VendorService {
         }
     }
     /**
-     * Handles the "onBeforeVendorUpdate" event to perform validation before updating a vendor.
+     * Handles the "Vendor Update and Vendor Create " event to perform validation before updating a vendor.
      *
      * This function checks if the provided `sapVendorID` in the request data already exists
      * in the `Vendors` entity. If a vendor with the same `sapVendorID` is found, the request
@@ -93,7 +93,7 @@ export class VendorService {
      * @param req - The request object containing the data for the vendor update.
      * @throws Will reject the request with a 400 status code if the `sapVendorID` already exists.
      */
-    public async onBeforeVendorUpdate(req: Request) {
+    public async checkSAPVendorIdExist(req: Request) {
         const { data } = req;
         const { Vendors } = cds.entities("opal.esourcing");
         if (data.sapVendorID) {

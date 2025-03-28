@@ -22,6 +22,7 @@ view VendorOverview as
             vq.templateId,
             vq.status,
             vq.questionnaireResults,
+            v.isMigrated,
             *,
             vq.templateName,
             qd.departmentName as departmentName              : String,
