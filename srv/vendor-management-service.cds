@@ -244,6 +244,11 @@ service VendorManagementService {
 
   @readonly
   @cds.redirection.target
+  entity SecondarySapNumber            as projection on db.SecondarySapNumber;
+
+
+  @readonly
+  @cds.redirection.target
   entity BusinessUnit                  as
     projection on db.BusinessUnit {
       parent,

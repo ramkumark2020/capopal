@@ -665,7 +665,7 @@ export class VendorService {
                 //send email to the vendor users
                 await this.emailService.sendQuestionnaireRejectionEmail(vendorQuestionnaire.vendor_ID as string, vendor.name, resultsId);
                 break;
-            case QuestionnaireActions.RFI:
+            case QuestionnaireActions.RFIAction:
                 await UPDATE(QuestionnaireDepartmentStatus)
                     .where({
                         questionnaireResults_ID: resultsId,

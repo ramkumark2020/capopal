@@ -102,7 +102,8 @@ export enum PrequalificationStatusPriorities {
 export enum QuestionnaireActions {
     Approve = "Approve",
     Reject = "Reject",
-    RFI = "Request for Information"
+    RFI = "Request for Information",
+    RFIAction = "RFI"
 }
 
 export enum QuestionnaireDepartments {
