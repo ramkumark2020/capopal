@@ -65,17 +65,7 @@ service VendorPortalService {
 
   entity QuestionnaireResults          as projection on db.QuestionnaireResults;
   entity QuestionnaireDepartmentStatus as projection on db.QuestionnaireDepartmentStatus;
-
-  entity QuestionnaireComments         as
-    projection on db.QuestionnaireComments {
-      *,
-      department.departmentName,
-      concat(
-        concat(
-          user.firstName, ' '
-        ), user.lastName
-      ) as fullName : String
-    };
+  entity QuestionnaireComments         as projection on db.QuestionnaireCommentsView;
 
   //************************************/
   //          Read Only Entities       */

@@ -16,7 +16,7 @@ view VendorOverview as
         on  qds.departmentId      = qd.departmentId
         and qd.isActualDepartment = true
         and qd.template.ID        = vq.templateId
-    {
+    distinct {
         key v.ID,
         key qd.departmentId,
             qds.status        as departmentStatus            : String,

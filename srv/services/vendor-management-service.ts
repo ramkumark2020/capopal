@@ -206,6 +206,18 @@ export class VendorService {
         } else if (resultsWithStatus) {
             this.enrichVendorData(resultsWithStatus);
         }
+        if (resultsWithStatus && resultsWithStatus instanceof Array) {
+            // Check for duplicate entries in the results and remove them
+            const uniqueResults = resultsWithStatus.filter((result: VendorOverview, index: number, self: VendorOverview[]) => {
+                return (
+                    index ===
+                    self.findIndex(
+                        (r: VendorOverview) => r.ID === result.ID && r.templateId === result.templateId && r.departmentId === result.departmentId
+                    )
+                );
+            });
+            return uniqueResults;
+        }
         return resultsWithStatus;
     }
     /**
@@ -513,6 +525,22 @@ export class VendorService {
             }
             // Update the status of the vendor questionnaire
             this.updateVendorQuestionnaireStatus(vendorQuestionnaire.ID as string, resultsId);
+
+            // Update the status of certificates
+            for (const item of data) {
+                if (item.certificate !== undefined && item.certificate !== null) {
+                    if (item.certificate.expiryDate && new Date(item.certificate.expiryDate) < new Date()) {
+                        item.certificate.status = CertificationStatus.Expired;
+                    } else if (
+                        item.certificate.expiryDate &&
+                        new Date(item.certificate.expiryDate) < new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
+                    ) {
+                        item.certificate.status = CertificationStatus.Expiring;
+                    } else {
+                        item.certificate.status = CertificationStatus.Active;
+                    }
+                }
+            }
         } catch (error) {
             const err = error as MyError;
             logger.error(err.response.data.detail);

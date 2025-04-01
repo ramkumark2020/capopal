@@ -163,16 +163,7 @@ service VendorManagementService {
 
     };
 
-  entity QuestionnaireComments         as
-    projection on db.QuestionnaireComments {
-      *,
-      department.departmentName,
-      concat(
-        concat(
-          user.firstName, ' '
-        ), user.lastName
-      ) as fullName : String
-    };
+  entity QuestionnaireComments         as projection on db.QuestionnaireCommentsView;
 
   //************************************/
   //          Read Only Entities       */

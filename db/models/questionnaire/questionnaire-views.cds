@@ -82,3 +82,14 @@ view QuestionnaireView as
         ans.responseOptionValue
     order by
         ques.displayOrder asc;
+
+view QuestionnaireCommentsView as
+    select from db.QuestionnaireComments as comments distinct {
+        *,
+        comments.department.departmentName,
+        concat(
+            concat(
+                comments.user.firstName, ' '
+            ), comments.user.lastName
+        ) as fullName : String
+    }
