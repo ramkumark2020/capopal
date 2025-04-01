@@ -15,6 +15,7 @@ view VendorOverview as
     left join db.QuestionnaireDepartments as qd
         on  qds.departmentId      = qd.departmentId
         and qd.isActualDepartment = true
+        and qd.template.ID        = vq.templateId
     {
         key v.ID,
         key qd.departmentId,

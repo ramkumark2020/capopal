@@ -171,7 +171,9 @@ export abstract class ManageMasterDataHelper {
             template.questions.forEach((entry) => {
                 entry.template_ID = templateId;
             });
-
+            template.valueHelps.forEach((entry) => {
+                entry.template_ID = templateId;
+            });
             try {
                 await Promise.all([
                     db.run(INSERT.into(QuestionnaireTemplates).entries(template.template)),

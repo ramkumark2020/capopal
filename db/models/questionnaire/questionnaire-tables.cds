@@ -18,7 +18,7 @@ entity QuestionnaireDepartments {
         departmentName     : String(100);
         isActualDepartment : Boolean default false;
         displayOrder       : Integer;
-        template           : Association to QuestionnaireTemplates;
+    key template           : Association to QuestionnaireTemplates;
         sections           : Composition[1, * ] of QuestionnaireSections
                                  on sections.departmentId = departmentId;
 }
@@ -28,7 +28,7 @@ entity QuestionnaireSections {
     key sectionId    : db.QuestionnaireId;
         sectionName  : String(100);
         displayOrder : Integer;
-        template     : Association to QuestionnaireTemplates;
+    key template     : Association to QuestionnaireTemplates;
         questions    : Composition[1, * ] of QuestionnaireQuestions
                            on questions.sectionId = sectionId;
 }
@@ -48,7 +48,7 @@ entity QuestionnaireQuestions {
         isVisible          : Boolean default false;
         isMandatory        : Boolean default false;
         isCommentable      : Boolean default false;
-        template           : Association to QuestionnaireTemplates;
+    key template           : Association to QuestionnaireTemplates;
 }
 
 
@@ -138,6 +138,7 @@ entity QuestionnaireFieldVH {
     key code         : String;
         description  : String;
         displayOrder : Integer;
+    key template     : Association to QuestionnaireTemplates;
 }
 
 entity QuestionnaireComments : cuid, managed {
