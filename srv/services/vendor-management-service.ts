@@ -41,6 +41,7 @@ import { UserManagementHelperService } from "./user-management-service";
 import { EmailService } from "./email-service";
 import moment from "moment";
 import { GeneralHTTPException } from "../exceptions/custom-exceptions";
+import { QuestionnaireTemplate } from "#cds-models/ManageMasterDataService";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -1059,9 +1060,10 @@ export class VendorService {
             ScoringTemplate,
             QuestionnaireDepartmentScores,
             QuestionnaireScores,
-            QuestionnaireDepartmentStatus
+            QuestionnaireDepartmentStatus,
+            QuestionnaireTemplates
         } = cds.entities("opal.esourcing");
-
+        const template: QuestionnaireTemplate = await SELECT.one.from(QuestionnaireTemplates).where({ ID: templateId });
         const vendorQuestionnaireId = randomUUID();
 
         //If not already exist create entry in VendorQuestionnaire and also in QuestionnaireResults
@@ -1069,6 +1071,7 @@ export class VendorService {
             ID: vendorQuestionnaireId,
             vendor_ID: vendorId,
             templateId: templateId,
+            version: template?.version,
             templateName: templateName,
             status: PrequalificationStatus.Invited
         });

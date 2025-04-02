@@ -27,7 +27,7 @@ export class ContractService {
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
     public async submitContract(contractId: string, submittingUserEmail: string): Promise<string> {
-        const contract = await this.getContractById(contractId);
+        const contract = await this.getContractById(contractId, true);
         if (contract.status_code !== ContractStatus.Draft && contract.status_code !== ContractStatus.Rejected)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_ALREADY_SUBMITTED"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
@@ -128,7 +128,7 @@ export class ContractService {
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
     public async managerApproval(contractId: string, submittingUserEmail: string, isApproved: boolean, comments: string): Promise<string> {
-        const contract = await this.getContractById(contractId);
+        const contract = await this.getContractById(contractId, true);
         if (contract.status_code !== ContractStatus.PendingApproval)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
@@ -156,7 +156,7 @@ export class ContractService {
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
     public async legalTeamApproval(contractId: string, submittingUserEmail: string, isApproved: boolean, comments: string): Promise<string> {
-        const contract = await this.getContractById(contractId);
+        const contract = await this.getContractById(contractId, true);
         if (contract.status_code !== ContractStatus.LegalReview)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
@@ -449,6 +449,9 @@ export class ContractService {
                 });
                 c.stakeholders((k: any) => {
                     k("*");
+                });
+                c.vendor((v: any) => {
+                    v("*");
                 });
             });
         }

@@ -131,6 +131,7 @@ entity VendorQuestionnaire : cuid, managed {
     expirationDate       : Date;
     templateId           : UUID;
     templateName         : db.QuestionnaireTemplateName;
+    version              : db.QuestionnaireVersion;
     status               : db.PrequalificationStatus;
     isMigrated           : Boolean default false;
     questionnaireResults : Association to one db.QuestionnaireResults
