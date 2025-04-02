@@ -40,6 +40,7 @@ import { MyError } from "../types/common-types";
 import { UserManagementHelperService } from "./user-management-service";
 import { EmailService } from "./email-service";
 import moment from "moment";
+import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -328,22 +329,36 @@ export class VendorService {
     public async inviteToQuestionnaire(emails: string[], templateId: string, vendorId: string, comments: string): Promise<string> {
         // Fetch tempplate name
         const { QuestionnaireTemplates, UsersList, QuestionnaireResults, VendorQuestionnaire } = cds.entities("opal.esourcing");
+        const vendorQuestionnaires: VendorQuestionnaire[] = await SELECT.from(VendorQuestionnaire).where({ vendor_ID: vendorId });
+        //Check if the vendor already has a questionnaire with status < Expiring
+        if (vendorQuestionnaires.length > 0) {
+            const lowestStatus = vendorQuestionnaires.reduce((min, questionnaire) => {
+                const currentPriority = this.getPrequalificationStatusPriority(questionnaire.status);
+                const minPriority = this.getPrequalificationStatusPriority(min.status);
+                return currentPriority < minPriority ? questionnaire : min;
+            }, vendorQuestionnaires[0]);
+            if (
+                this.getPrequalificationStatusPriority(lowestStatus.status) < this.getPrequalificationStatusPriority(PrequalificationStatus.Expiring)
+            ) {
+                throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_PRE_QUES_ALREADY_EXIST"), 400);
+            }
+        }
         const template = await SELECT.one.from(QuestionnaireTemplates).where({ ID: templateId });
         if (!template) {
-            throw new Error("Template not found");
+            throw new GeneralHTTPException(await I18n.getTextfromi18n("TEMPLATE_NOT_FOUND"), 400);
         }
         const users: UsersList[] = [];
         // Find the user from email
         for (const email of emails) {
             const user = await SELECT.one.from(UsersList).where({ email: email });
             if (!user) {
-                throw new Error("User not found");
+                throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_USER_NOT_FOUND", [email]), 400);
             } else {
                 users.push(user);
             }
         }
         if (!users || users.length === 0) {
-            throw new Error("User not found");
+            throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_USER_NOT_FOUND"), 400);
         }
 
         const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
