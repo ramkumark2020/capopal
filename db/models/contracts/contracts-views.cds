@@ -9,22 +9,21 @@ view ContractsOverview as
         createdBy,
         modifiedAt,
         modifiedBy,
-        status.code                     as status,
-        status.description              as statusDescription,
+        status.code                   as status,
+        status.description            as statusDescription,
         contractName,
-        contractHierarchy.code          as contractHierarchy,
-        contractHierarchy.description   as contractHierarchyDescription,
-        contractType.code               as contractType,
-        contractType.description        as contractTypeDescription,
-        contractSize.code               as contractSize,
-        contractSize.description        as contractSizeDescription,
+        contractHierarchy.code        as contractHierarchy,
+        contractHierarchy.description as contractHierarchyDescription,
+        contractType.code             as contractType,
+        contractType.description      as contractTypeDescription,
+        contractSize.code             as contractSize,
+        contractSize.description      as contractSizeDescription,
         contractValue,
-        procurementCategory.code        as procurementCategory,
-        procurementCategory.description as procurementCategoryDescription,
-        vendor.name                     as vendorName     : db.VendorName @title: 'Vendor Name',
-        vendor.ID                       as vendorID,
+        vendor.name                   as vendorName     : db.VendorName @title: 'Vendor Name',
+        vendor.ID                     as vendorID,
         sites,
         regions,
+        procurementCategories,
         businessUnits,
         effectiveDate,
         expirationDate,
@@ -40,7 +39,7 @@ view ContractsOverview as
                 'SourcingManager'
             else
                 'SourcingTeam'
-        end                             as assignedToTeam : String,
+        end                           as assignedToTeam : String,
     }
     order by
         createdAt desc;

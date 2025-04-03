@@ -268,6 +268,7 @@ export class ContractService {
         if (!contract) return;
         contract.businessUnitKeys = contract.businessUnits?.map((b) => b.code as string)?.join(",") ?? "";
         contract.regionsKeys = contract.regions?.map((r) => r.code as string)?.join(",") ?? "";
+        contract.procurementCategoryKeys = contract.procurementCategories?.map((p) => p.code as string)?.join(",") ?? "";
         contract.sitesKeys = contract.sites?.map((s) => s.code as string)?.join(",") ?? "";
         contract.approvers = await this.getAssignedToInfo(contract);
         contract.assignedToTeam = contract?.approvers?.find((approver) => approver.active === true)?.code ?? "";
@@ -431,6 +432,9 @@ export class ContractService {
                 c("*");
                 c.sites((s: any) => {
                     s("*");
+                });
+                c.procurementCategories((p: any) => {
+                    p("*");
                 });
                 c.businessUnits((b: any) => {
                     b("*");
