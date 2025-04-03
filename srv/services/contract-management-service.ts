@@ -41,7 +41,7 @@ export class ContractService {
             status === ContractStatus.Executed ? "Contract Executed" : "Contract Submitted",
             null
         );
-        await this.emailService.sendContractSubmitEmail(contract);
+        if (!contract.isExecutedContract) await this.emailService.sendContractSubmitEmail(contract);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
 
@@ -449,9 +449,15 @@ export class ContractService {
                 });
                 c.stakeholders((k: any) => {
                     k("*");
+                    k.user((u: any) => {
+                        u("*");
+                    });
                 });
                 c.vendor((v: any) => {
                     v("*");
+                });
+                c.lawyerReview((l: any) => {
+                    l("*");
                 });
             });
         }

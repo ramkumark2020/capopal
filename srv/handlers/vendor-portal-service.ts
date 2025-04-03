@@ -35,6 +35,7 @@ export class VendorPortalService extends cds.ApplicationService {
         this.after("CREATE", "Certificates", async (data) => {
             return await this.vendorPortalService.onAfterCertificateCreate(data);
         });
+
         this.on("READ", "QuestionnaireHeader", async (req) => {
             return await this.vendorManagementService.getQuestionnaireHeader(req.data.resultsId);
         });

@@ -95,10 +95,10 @@ export class EmailService {
     public async sendContractApprovedEmail(contract: Contract) {
         try {
             const recipients: Recipient[] = await this.getContractApprovalRecipients(contract);
-            const subject: string = "Contract for {business.name} has been Approved";
+            const subject: string = "Contract for {{business.name}} has been Approved";
             const content = `
             <p>Hi,</p>
-            <p>A contract for {business.name} has been approved.</p>
+            <p>A contract for {{business.name}} has been approved.</p>
             <p>If your contract is a material contract, you will need to gain approval via the Document Execution Forms before signing.</p>
             <p>You can log into the Opal <a href="{{portal.contract}}" target="_blank">eSOURCE Contract Management</a> App via Okta to review the details. Once signed and executed, please upload the final copy.</p>
             <p>Thanks,</p>
@@ -124,10 +124,10 @@ export class EmailService {
     public async sendContractRejectedEmail(contract: Contract) {
         try {
             const recipients: Recipient[] = await this.getContractApprovalRecipients(contract);
-            const subject: string = "Contract for {business.name} has been Rejected";
+            const subject: string = "Contract for {{business.name}} has been Rejected";
             const content = `
             <p>Hi,</p>
-            <p>A contract for {business.name} has been rejected.</p>
+            <p>A contract for {{business.name}} has been rejected.</p>
             <p>You can log into the Opal <a href="{{portal.contract}}" target="_blank">eSOURCE Contract Management</a> App via Okta to review the details, amend and resubmit.</p>
             <p>Thanks,</p>
             <p>The Opal Sourcing Team</p>
@@ -152,10 +152,10 @@ export class EmailService {
     public async sendContractExpiringEmail(contract: Contract) {
         try {
             const recipients: Recipient[] = await this.getContractApprovalRecipients(contract);
-            const subject: string = "Contract for {business.name} is Expiring in 90 Days";
+            const subject: string = "Contract for {{business.name}} is Expiring in 90 Days";
             const content = `
             <p>Hi,</p>
-            <p>A contract for {business.name} is expiring in 90 days.</p>
+            <p>A contract for {{business.name}} is expiring in 90 days.</p>
             <p>You can log into the Opal <a href="{{portal.contract}}" target="_blank">eSOURCE Contract Management</a> App via Okta to review the detail.</p>
             <p>Thanks,</p>
             <p>The Opal Sourcing Team</p>

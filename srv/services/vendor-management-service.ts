@@ -302,18 +302,6 @@ export class VendorService {
      */
     public async enrichCertificateData(certificates: Certificate[]): Promise<Certificate[]> {
         const results = await this.filterCertiticates(certificates);
-
-        //Calculate the status of the certificate
-        results.forEach((certificate: Certificate) => {
-            //If certificate expiry date is less than current date then status is Expired, if it is less than 14 days then it is expiring
-            if (certificate.expiryDate && new Date(certificate.expiryDate) < new Date()) {
-                certificate.status = "Expired";
-            } else if (certificate.expiryDate && new Date(certificate.expiryDate) < new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)) {
-                certificate.status = "Expiring";
-            } else {
-                certificate.status = "Active";
-            }
-        });
         return results;
     }
 
@@ -772,12 +760,17 @@ export class VendorService {
      */
     public async markVendorQuestionnaireAsExpired() {
         const { VendorQuestionnaire } = cds.entities("opal.esourcing");
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-        yesterday.setHours(0, 0, 0, 0);
-        const emailQuery = SELECT.from(VendorQuestionnaire).where({ expirationDate: moment(yesterday).format("YYYY-MM-DD") });
+        const today = new Date();
+
+        const emailQuery = SELECT.from(VendorQuestionnaire).where({
+            expirationDate: { "<": moment(today).format("YYYY-MM-DD") },
+            status: { "!=": PrequalificationStatus.Expired }
+        });
         const vendorQuestionnaires = await cds.run(emailQuery);
-        const query = SELECT.from(VendorQuestionnaire).where({ expirationDate: { "<": moment(yesterday).format("YYYY-MM-DD") } });
+        const query = SELECT.from(VendorQuestionnaire).where({
+            expirationDate: { "<": moment(today).format("YYYY-MM-DD") },
+            status: { "!=": PrequalificationStatus.Expired }
+        });
         const expiredVendorQuestionnaires = await cds.run(query);
         for (const expiredVendorQuestionnaire of expiredVendorQuestionnaires) {
             await this.saveVendorQuestionnaire(expiredVendorQuestionnaire.ID, { status: PrequalificationStatus.Expired });
