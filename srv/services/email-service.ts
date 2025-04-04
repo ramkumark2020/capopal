@@ -577,6 +577,38 @@ export class EmailService {
             this.handleEmailError(`Failed to send vendor questionnaire expired email`, error);
         }
     }
+    /**
+     *  Sends an email to sourcing managers notifying of questionnaire expiring
+     * @param vendorId
+     * @param vendorName
+     */
+    public async sendVendorQuestionnaireExpiringEmail(vendorId: string, vendorName: string | undefined | null) {
+        try {
+            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const smRecepients: Recipient[] = [];
+            sourcingManagers.forEach((manager: UsersList) =>
+                smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
+            );
+            const subject: string = "{{business.name}}'s Questionnaire is Expiring";
+            const smContent = `
+            <p>Hi,</p>
+            <p>{{business.name}}'s questionnaire is expiring.</p>
+            <p>You can log into the Opal eSOURCE Vendor Management App via Okta to assign a new questionnaire.</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
+            const emailSMs = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(smContent.replaceAll("\n", ""))
+                .addRecipients(smRecepients)
+                .addAttachments(await this.getOpalLogo());
+            //set replacement tags
+            emailSMs.replaceTag("business.name", vendorName ?? "");
+            await this.graphService.sendEmail(emailSMs.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send vendor questionnaire expiring email`, error);
+        }
+    }
 
     /**
      * Sends an email to sourcing managers notifying of certificate submission
