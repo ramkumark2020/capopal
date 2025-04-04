@@ -517,7 +517,7 @@ export class ContractService {
      * @returns boolean flag
      */
     private isLegalReviewRequired(contract: Contract) {
-        return contract.isOpalPrecedent === false;
+        return contract.isOpalPrecedent === false && contract.isDepartureFromOpalPrecedent === true;
     }
     /**
      * Creates a copy of given contract
