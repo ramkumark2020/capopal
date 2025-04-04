@@ -754,6 +754,7 @@ export class VendorService {
         await this.markCertificateAsExpiring();
         await this.deleteVendorQuestionnaires();
         await this.markVendorQuestionnaireAsExpired();
+        await this.markVendorQuestionnaireAsExpiring();
     }
     /**
      * Mark Vendor Questionnaire as Expired
@@ -775,8 +776,27 @@ export class VendorService {
         for (const expiredVendorQuestionnaire of expiredVendorQuestionnaires) {
             await this.saveVendorQuestionnaire(expiredVendorQuestionnaire.ID, { status: PrequalificationStatus.Expired });
         }
+        this.sendQuestionnaireExpiredNotification(vendorQuestionnaires);
+    }
+    /**
+     * Mark Vendor Questionnaire as Expiring
+     */
+    public async markVendorQuestionnaireAsExpiring() {
+        const { VendorQuestionnaire } = cds.entities("opal.esourcing");
+
+        const futureDate = new Date();
+        futureDate.setDate(futureDate.getDate() + 14);
+        const query = SELECT.from(VendorQuestionnaire).where({
+            expirationDate: { "<": moment(futureDate).format("YYYY-MM-DD") },
+            status: { "!=": [PrequalificationStatus.Expired, PrequalificationStatus.Expiring] }
+        });
+        const vendorQuestionnaires = await cds.run(query);
+        for (const expiredVendorQuestionnaire of vendorQuestionnaires) {
+            await this.saveVendorQuestionnaire(expiredVendorQuestionnaire.ID, { status: PrequalificationStatus.Expiring });
+        }
         this.sendQuestionnaireExpiryNotification(vendorQuestionnaires);
     }
+
     /**
      * Delete Vendor Questionnaire 14 days of invitation, if not completed.
      */
@@ -1168,13 +1188,23 @@ export class VendorService {
     }
 
     /**
+     * Sends an email notification to vendors on Questionnire expired.
+     */
+    private async sendQuestionnaireExpiredNotification(vendorQuestionnaires: VendorQuestionnaire[]) {
+        const { Vendors } = cds.entities("opal.esourcing");
+        for (const vendorQuestionnaire of vendorQuestionnaires) {
+            const vendor: Vendor = await SELECT.one.from(Vendors).where({ ID: vendorQuestionnaire.vendor_ID });
+            await this.emailService.sendVendorQuestionnaireExpiredEmail(vendorQuestionnaire.vendor_ID as string, vendor.name);
+        }
+    }
+    /**
      * Sends an email notification to vendors on Questionnire expiry.
      */
     private async sendQuestionnaireExpiryNotification(vendorQuestionnaires: VendorQuestionnaire[]) {
         const { Vendors } = cds.entities("opal.esourcing");
         for (const vendorQuestionnaire of vendorQuestionnaires) {
             const vendor: Vendor = await SELECT.one.from(Vendors).where({ ID: vendorQuestionnaire.vendor_ID });
-            await this.emailService.sendVendorQuestionnaireExpiredEmail(vendorQuestionnaire.vendor_ID as string, vendor.name);
+            await this.emailService.sendVendorQuestionnaireExpiringEmail(vendorQuestionnaire.vendor_ID as string, vendor.name);
         }
     }
     /**
