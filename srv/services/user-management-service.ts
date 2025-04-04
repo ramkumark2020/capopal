@@ -258,6 +258,21 @@ export class UserManagementHelperService {
     }
 
     /**
+     * Checks if a vendor user exists in the system based on the provided email.
+     *
+     * @param email - The email address of the user to check.
+     * @returns A promise that resolves to `true` if the user exists, otherwise `false`.
+     */
+    public async checkVendorUserExist(email: string) {
+        const { UsersList } = cds.entities("opal.esourcing");
+        const user = await SELECT.one.from(UsersList).where({ email: email });
+        if (user) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * Method to get Group Id by group name
      * @param groupName
      * @returns

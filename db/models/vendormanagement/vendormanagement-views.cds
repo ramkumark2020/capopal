@@ -15,13 +15,15 @@ view VendorOverview as
     left join db.QuestionnaireDepartments as qd
         on  qds.departmentId      = qd.departmentId
         and qd.isActualDepartment = true
-    {
+        and qd.template.ID        = vq.templateId
+    distinct {
         key v.ID,
         key qd.departmentId,
             qds.status        as departmentStatus            : String,
             vq.templateId,
             vq.status,
             vq.questionnaireResults,
+            v.isMigrated,
             *,
             vq.templateName,
             qd.departmentName as departmentName              : String,

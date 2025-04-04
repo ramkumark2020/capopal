@@ -1,5 +1,6 @@
 import { utils } from "@sap/cds";
 import moment from "moment";
+import { jwtDecode } from "jwt-decode";
 export default class Utils {
     /**
      * Generate a random UUID (Version 4)
@@ -111,5 +112,22 @@ export default class Utils {
      */
     static removeDuplicates<T>(arr: T[]): T[] {
         return Array.from(new Set(arr));
+    }
+
+    /**
+     * Extracts JWT token from HTTP request
+     * @param {Object} req - HTTP request
+     * @returns {Object} - JWT Token object
+     */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    /**
+     * Extracts JWT token from HTTP request
+     * @param req - HTTP request
+     * @returns JWT Token object or null if no authorization header is present
+     */
+    static getJWTFromRequest(req: { headers: { authorization?: string } }): object | null {
+        const sAuthHeader = req.headers.authorization;
+        if (!sAuthHeader) return null;
+        return jwtDecode(sAuthHeader);
     }
 }

@@ -95,10 +95,10 @@ export class EmailService {
     public async sendContractApprovedEmail(contract: Contract) {
         try {
             const recipients: Recipient[] = await this.getContractApprovalRecipients(contract);
-            const subject: string = "Contract for {business.name} has been Approved";
+            const subject: string = "Contract for {{business.name}} has been Approved";
             const content = `
             <p>Hi,</p>
-            <p>A contract for {business.name} has been approved.</p>
+            <p>A contract for {{business.name}} has been approved.</p>
             <p>If your contract is a material contract, you will need to gain approval via the Document Execution Forms before signing.</p>
             <p>You can log into the Opal <a href="{{portal.contract}}" target="_blank">eSOURCE Contract Management</a> App via Okta to review the details. Once signed and executed, please upload the final copy.</p>
             <p>Thanks,</p>
@@ -124,10 +124,10 @@ export class EmailService {
     public async sendContractRejectedEmail(contract: Contract) {
         try {
             const recipients: Recipient[] = await this.getContractApprovalRecipients(contract);
-            const subject: string = "Contract for {business.name} has been Rejected";
+            const subject: string = "Contract for {{business.name}} has been Rejected";
             const content = `
             <p>Hi,</p>
-            <p>A contract for {business.name} has been rejected.</p>
+            <p>A contract for {{business.name}} has been rejected.</p>
             <p>You can log into the Opal <a href="{{portal.contract}}" target="_blank">eSOURCE Contract Management</a> App via Okta to review the details, amend and resubmit.</p>
             <p>Thanks,</p>
             <p>The Opal Sourcing Team</p>
@@ -152,10 +152,10 @@ export class EmailService {
     public async sendContractExpiringEmail(contract: Contract) {
         try {
             const recipients: Recipient[] = await this.getContractApprovalRecipients(contract);
-            const subject: string = "Contract for {business.name} is Expiring in 90 Days";
+            const subject: string = "Contract for {{business.name}} is Expiring in 90 Days";
             const content = `
             <p>Hi,</p>
-            <p>A contract for {business.name} is expiring in 90 days.</p>
+            <p>A contract for {{business.name}} is expiring in 90 days.</p>
             <p>You can log into the Opal <a href="{{portal.contract}}" target="_blank">eSOURCE Contract Management</a> App via Okta to review the detail.</p>
             <p>Thanks,</p>
             <p>The Opal Sourcing Team</p>
@@ -224,7 +224,7 @@ export class EmailService {
             const subject: string = "You’ve Been Assigned a Questionnaire!";
             users.forEach(async (user) => {
                 const content = `
-                      <h1>Hi {{user.firstName}},</h1>
+                      <p>Hi {{user.firstName}},</p>
                       <p>Please use the below link to access the Opal eSOURCE Vendor Portal:</p>
                       <p><a href="{{portal.vendorPortal}}" target="_blank">Questionnaire</a></p>
                       <p>{{assitanceMessage}}</p>
@@ -270,7 +270,7 @@ export class EmailService {
             const content = `
             <p>Hi,</p>
             <p>{{business.name}} has submitted a questionnaire for review.</p>
-            <p>You can log into the Opal <a href="{{portal.venodrMgmt}}" target="_blank">eSOURCE Vendor Management</a> App via Okta to review.</p>
+            <p>You can log into the Opal <a href="{{portal.vendorMgmt}}" target="_blank">eSOURCE Vendor Management</a> App via Okta to review.</p>
             <p>{{assitanceMessage}}</p>
             <p>Thanks,</p>
             <p>The Opal Sourcing Team</p>
@@ -291,7 +291,7 @@ export class EmailService {
             //set replacement tags
             email.replaceTag("business.name", vendorName ?? "");
             email.replaceTag("assitanceMessage", "");
-            email.replaceTag("portal.venodrMgmt", portalUrl);
+            email.replaceTag("portal.vendorMgmt", portalUrl);
             await this.graphService.sendEmail(email.build());
 
             //send email to approvers - Appovers are based on department, if department is all, send to all approvers
@@ -307,7 +307,7 @@ export class EmailService {
                 .addAttachments(await this.getOpalLogo());
             //set replacement tags
             emailApprovers.replaceTag("business.name", vendorName ?? "");
-            emailApprovers.replaceTag("portal.venodrMgmt", portalUrl);
+            emailApprovers.replaceTag("portal.vendorMgmt", portalUrl);
             emailApprovers.replaceTag("assitanceMessage", assitanceMessage);
             await this.graphService.sendEmail(emailApprovers.build());
         } catch (error) {
@@ -389,10 +389,11 @@ export class EmailService {
             <p>Hi,</p>
             <p>{{business.name}}'s questionnaire has been rejected.</p>          
             <p>You can log into the Opal eSOURCE Vendor Management App via Okta and review the details.</p>
+             <p><a href="{{portal.vendorMgmt}}" target="_blank">eSOURCE Vendor Management</a></p>
             <p>Thanks,</p>
             <p>The Opal Sourcing Team</p>
              <img src="cid:companyLogo" alt="Company Logo">`;
-
+            const mgmtUrl = (await this.systemService.getFrontEndPortalURL("vendor-mgt")) + "";
             const emailSMs = new EmailBuilder()
                 .setSubject(subject)
                 .setContent(smContent.replaceAll("\n", ""))
@@ -400,6 +401,7 @@ export class EmailService {
                 .addAttachments(await this.getOpalLogo());
             //set replacement tags
             emailSMs.replaceTag("business.name", vendorName ?? "");
+            emailSMs.replaceTag("portal.vendorMgmt", mgmtUrl);
             await this.graphService.sendEmail(emailSMs.build());
 
             const content = `
@@ -593,9 +595,11 @@ export class EmailService {
             <p>Hi,</p>
             <p>{{business.name}} has uploaded a new certificate.</p>
             <p>Please log into the Opal eSOURCE Vendor Management App via Okta to review the details the certificate.</p>
+             <p><a href="{{portal.vendorMgmt}}" target="_blank">eSOURCE Vendor Management</a></p>
             <p>Thanks,</p>
             <p>The Opal Sourcing Team</p>
              <img src="cid:companyLogo" alt="Company Logo">`;
+            const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-mgt")) + "";
             const emailSMs = new EmailBuilder()
                 .setSubject(subject)
                 .setContent(smContent.replaceAll("\n", ""))
@@ -603,6 +607,7 @@ export class EmailService {
                 .addAttachments(await this.getOpalLogo());
             //set replacement tags
             emailSMs.replaceTag("business.name", vendorName ?? "");
+            emailSMs.replaceTag("portal.vendorMgmt", portalUrl);
             await this.graphService.sendEmail(emailSMs.build());
         } catch (error) {
             this.handleEmailError(`Failed to send vendor certificate submitted email`, error);

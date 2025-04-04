@@ -23,6 +23,10 @@
             "description": "Scope to grant access to esourcing for the contract submissions"
         },
         {
+            "name": "$XSAPPNAME.ContractViewer",
+            "description": "Scope to grant access to esourcing for the contract submissions"
+        },
+        {
             "name": "$XSAPPNAME.LegalApprover",
             "description": "Scope to grant access to esourcing for the legal review approval"
         },
@@ -95,6 +99,11 @@
             "name": "ContractSubmitter",
             "description": "Role template for Contract Submitter",
             "scope-references": ["$XSAPPNAME.ContractSubmitter"]
+        },
+        {
+            "name": "ContractViewer",
+            "description": "Role template for Contract Viewer",
+            "scope-references": ["$XSAPPNAME.ContractViewer"]
         },
         {
             "name": "ContractApprover",

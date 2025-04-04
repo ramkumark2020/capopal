@@ -86,7 +86,8 @@ view StakeHoldersList as
                     Users.firstName, ' '
                 ), Users.lastName
             ) as name : db.DisplayName,
-        key Users.email,
+        key Users.ID,
+            Users.email,
             Users.firstName,
             Users.lastName
     }

@@ -86,23 +86,24 @@ export enum PrequalificationStatus {
 
 export enum PrequalificationStatusPriorities {
     NotInvited = 0,
-    Cancelled = 1,
-    Expiring = 2,
-    Expired = 3,
-    Rejected = 4,
-    Draft = 5,
-    Disabled = 6,
-    "Request for Information" = 7,
-    "Pending Approval" = 8,
-    Prequalified = 9,
-    Invited = 10,
+    Invited = 1,
+    Draft = 2,
+    "Request for Information" = 3,
+    "Pending Approval" = 4,
+    Rejected = 5,
+    Prequalified = 6,
+    Expiring = 7,
+    Expired = 8,
+    Cancelled = 9,
+    Disabled = 10,
     None = 999
 }
 
 export enum QuestionnaireActions {
     Approve = "Approve",
     Reject = "Reject",
-    RFI = "Request for Information"
+    RFI = "Request for Information",
+    RFIAction = "RFI"
 }
 
 export enum QuestionnaireDepartments {

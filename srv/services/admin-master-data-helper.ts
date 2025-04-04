@@ -5,6 +5,8 @@ import { PassThrough } from "stream";
 import { read as readXlsx, utils as xlsx_utils, WorkBook } from "xlsx";
 import { QuestionnaireTemplate } from "#cds-models/ManageMasterDataService";
 import { randomUUID } from "crypto";
+import { I18n } from "../i18n/i18n";
+import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 
 /**
  * Abstract class containing static method to upsert master data.
@@ -139,7 +141,22 @@ export abstract class ManageMasterDataHelper {
                     version: template.template[0]?.version?.toString()
                 })
             );
-            const templateId = existingTemplates ? existingTemplates.ID : randomUUID();
+            //If it exists, dont create a new one, throw an error
+            if (existingTemplates) {
+                logger.error("Template with the same name and version already exists");
+                throw new GeneralHTTPException(await I18n.getTextfromi18n("TEMPLATE_ALREADY_EXIST"), 400);
+            }
+            //Check if the template name is already exists
+            const existingTemplateName: QuestionnaireTemplate = await db.run(
+                SELECT.one(QuestionnaireTemplates).where({
+                    templateName: template.template[0]?.templateName
+                })
+            );
+            //If it exists, update the old template isActive to false
+            if (existingTemplateName) {
+                await db.run(UPDATE(QuestionnaireTemplates).set({ isActive: false }).where({ templateName: template.template[0]?.templateName }));
+            }
+            const templateId = randomUUID();
 
             //Update all the entires with the template ID
             template.template.forEach((entry) => {
@@ -154,14 +171,16 @@ export abstract class ManageMasterDataHelper {
             template.questions.forEach((entry) => {
                 entry.template_ID = templateId;
             });
-
+            template.valueHelps.forEach((entry) => {
+                entry.template_ID = templateId;
+            });
             try {
                 await Promise.all([
-                    db.run(UPSERT.into(QuestionnaireTemplates).entries(template.template)),
-                    db.run(UPSERT.into(QuestionnaireDepartments).entries(template.departments)),
-                    db.run(UPSERT.into(QuestionnaireSections).entries(template.sections)),
-                    db.run(UPSERT.into(QuestionnaireQuestions).entries(template.questions)),
-                    db.run(UPSERT.into(QuestionnaireFieldVH).entries(template.valueHelps))
+                    db.run(INSERT.into(QuestionnaireTemplates).entries(template.template)),
+                    db.run(INSERT.into(QuestionnaireDepartments).entries(template.departments)),
+                    db.run(INSERT.into(QuestionnaireSections).entries(template.sections)),
+                    db.run(INSERT.into(QuestionnaireQuestions).entries(template.questions)),
+                    db.run(INSERT.into(QuestionnaireFieldVH).entries(template.valueHelps))
                 ]);
             } catch (error) {
                 const err = error as MyError;

@@ -1,6 +1,7 @@
 import cds, { Request } from "@sap/cds";
 
 import { ManageMasterDataHelper } from "../services/admin-master-data-helper";
+import { GenericErrorHandler } from "../exceptions/generic-error-handler";
 
 /**
  * Service class to manage master data operations.
@@ -45,7 +46,11 @@ class ManageMasterDataService extends cds.ApplicationService {
          * @param req - The incoming request object containing data and user information.
          */
         this.on("UPDATE", "QuestionnaireMasterData", async (req: Request) => {
-            await ManageMasterDataHelper.updateQuestionnaireMasterData(req);
+            try {
+                await ManageMasterDataHelper.updateQuestionnaireMasterData(req);
+            } catch (oError) {
+                await GenericErrorHandler.handleError(oError, req);
+            }
         });
 
         return super.init();

@@ -27,7 +27,7 @@ export class ContractService {
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
     public async submitContract(contractId: string, submittingUserEmail: string): Promise<string> {
-        const contract = await this.getContractById(contractId);
+        const contract = await this.getContractById(contractId, true);
         if (contract.status_code !== ContractStatus.Draft && contract.status_code !== ContractStatus.Rejected)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_ALREADY_SUBMITTED"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
@@ -41,7 +41,7 @@ export class ContractService {
             status === ContractStatus.Executed ? "Contract Executed" : "Contract Submitted",
             null
         );
-        await this.emailService.sendContractSubmitEmail(contract);
+        if (!contract.isExecutedContract) await this.emailService.sendContractSubmitEmail(contract);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
 
@@ -128,7 +128,7 @@ export class ContractService {
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
     public async managerApproval(contractId: string, submittingUserEmail: string, isApproved: boolean, comments: string): Promise<string> {
-        const contract = await this.getContractById(contractId);
+        const contract = await this.getContractById(contractId, true);
         if (contract.status_code !== ContractStatus.PendingApproval)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
@@ -156,7 +156,7 @@ export class ContractService {
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
     public async legalTeamApproval(contractId: string, submittingUserEmail: string, isApproved: boolean, comments: string): Promise<string> {
-        const contract = await this.getContractById(contractId);
+        const contract = await this.getContractById(contractId, true);
         if (contract.status_code !== ContractStatus.LegalReview)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
@@ -268,6 +268,7 @@ export class ContractService {
         if (!contract) return;
         contract.businessUnitKeys = contract.businessUnits?.map((b) => b.code as string)?.join(",") ?? "";
         contract.regionsKeys = contract.regions?.map((r) => r.code as string)?.join(",") ?? "";
+        contract.procurementCategoryKeys = contract.procurementCategories?.map((p) => p.code as string)?.join(",") ?? "";
         contract.sitesKeys = contract.sites?.map((s) => s.code as string)?.join(",") ?? "";
         contract.approvers = await this.getAssignedToInfo(contract);
         contract.assignedToTeam = contract?.approvers?.find((approver) => approver.active === true)?.code ?? "";
@@ -432,6 +433,9 @@ export class ContractService {
                 c.sites((s: any) => {
                     s("*");
                 });
+                c.procurementCategories((p: any) => {
+                    p("*");
+                });
                 c.businessUnits((b: any) => {
                     b("*");
                 });
@@ -449,6 +453,15 @@ export class ContractService {
                 });
                 c.stakeholders((k: any) => {
                     k("*");
+                    k.user((u: any) => {
+                        u("*");
+                    });
+                });
+                c.vendor((v: any) => {
+                    v("*");
+                });
+                c.lawyerReview((l: any) => {
+                    l("*");
                 });
             });
         }

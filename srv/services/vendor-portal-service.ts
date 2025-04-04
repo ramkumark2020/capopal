@@ -1,9 +1,8 @@
 import cds from "@sap/cds";
-import { UsersList } from "#cds-models/VendorManagementService";
+import { UsersList, Certificate } from "#cds-models/VendorManagementService";
 import { autoInjectable, container } from "tsyringe";
-import { VendorPortalInitialInfo } from "#cds-models/opal/esourcing";
+import { CertificationStatus, VendorPortalInitialInfo } from "#cds-models/opal/esourcing";
 import { XSSCOPES } from "../literals/constants";
-import { Certificate } from "#cds-models/VendorPortalService";
 import { EmailService } from "./email-service";
 
 @autoInjectable()
@@ -32,6 +31,31 @@ export class VendorPortalHelperService {
         }
     }
 
+    /**
+     * Handles the logic to set the status of a certificate before it is created.
+     *
+     * @param data - The certificate object to be processed.
+     *
+     * The method evaluates the `expiryDate` of the certificate and assigns a status:
+     * - If the `expiryDate` is in the past, the status is set to `CertificationStatus.Expired`.
+     * - If the `expiryDate` is within the next 14 days, the status is set to `CertificationStatus.Expiring`.
+     * - Otherwise, the status is set to `CertificationStatus.Active`.
+     */
+    public async beforeCertificateCreate(data: Certificate): Promise<void> {
+        if (data) {
+            if (data.expiryDate && new Date(data.expiryDate) < new Date()) {
+                data.status = CertificationStatus.Expired;
+            } else if (data.expiryDate && new Date(data.expiryDate) < new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)) {
+                data.status = CertificationStatus.Expiring;
+            } else {
+                data.status = CertificationStatus.Active;
+            }
+        }
+    }
+    /**
+     *  Send email to vendor when certificate is created
+     * @param data
+     */
     public async onAfterCertificateCreate(data: Certificate): Promise<void> {
         const { Vendors } = cds.entities("opal.esourcing");
         const vendor = await cds.run(SELECT.one.from(Vendors).where({ ID: data.vendor_ID }));

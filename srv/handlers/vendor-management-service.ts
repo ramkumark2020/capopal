@@ -32,8 +32,12 @@ export class VendorManagementService extends cds.ApplicationService {
             return this.vendorManagementService.addVendorsStatuses(results);
         });
 
+        this.before("CREATE", "Vendors", async (req) => {
+            return await this.vendorManagementService.checkSAPVendorIdExist(req);
+        });
+
         this.before("UPDATE", "Vendors", async (req) => {
-            return await this.vendorManagementService.onBeforeVendorUpdate(req);
+            return await this.vendorManagementService.checkSAPVendorIdExist(req);
         });
 
         this.on("READ", "Certificates", async (req, next) => {

@@ -26,7 +26,8 @@ entity Contracts : cuid, managed {
     contractTerm                          :      Integer               @title: 'Contract Term';
     contractType                          :      Association to db.ContractTypeVH;
     contractHierarchy                     :      Association to db.ContractHierarchyVH;
-    procurementCategory                   :      Association to db.ProcurementCategoryVH;
+    procurementCategories                 :      Composition[1, * ] of db.ContractProcurementCategories
+                                                     on procurementCategories.contract = $self;
     sites                                 :      Composition[1, * ] of ContractSites
                                                      on sites.contract = $self;
     businessUnits                         :      Composition[1, * ] of ContractBusinessUnits
@@ -71,8 +72,17 @@ entity Contracts : cuid, managed {
     virtual businessUnitKeys              :      String;
     virtual regionsKeys                   :      String;
     virtual sitesKeys                     :      String;
+    virtual procurementCategoryKeys       :      String;
     virtual consequentialLosssPartiesKeys :      String;
     virtual approvers                     : many db.ContractApprovers;
+    isMigrated                            :      Boolean default false;
+}
+
+entity ContractProcurementCategories : managed {
+    key contract    : Association to Contracts;
+    key code        : db.Code @title: 'Proucurement Category Code';
+        description : Association to one db.ProcurementCategoryVH
+                          on description.code = code;
 }
 
 entity ContractSites : managed {

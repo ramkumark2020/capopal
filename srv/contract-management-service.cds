@@ -4,7 +4,8 @@ using {sap_gateway as external} from './external/sap-gateway.csn';
 @(requires: [
   'SourcingTeam',
   'SourcingManager',
-  'SourcingLegalTeam'
+  'SourcingLegalTeam',
+  'ContractViewer',
 ])
 @(path: 'contract-management')
 service ContractManagementService {
@@ -16,7 +17,7 @@ service ContractManagementService {
   //************************************/
 
   @cds.redirection.target
-  entity Contracts                  as projection on db.Contracts
+  entity Contracts                     as projection on db.Contracts
     actions {
       action copy()                                                                      returns String;
       action renew()                                                                     returns String;
@@ -43,7 +44,7 @@ service ContractManagementService {
     };
 
   @cds.redirection.target
-  entity ContractRegions            as
+  entity ContractRegions               as
     projection on db.ContractRegions {
       contract,
       code,
@@ -51,7 +52,15 @@ service ContractManagementService {
     };
 
   @cds.redirection.target
-  entity ContractBusinessUnits      as
+  entity ContractProcurementCategories as
+    projection on db.ContractProcurementCategories {
+      contract,
+      code,
+      description.description
+    };
+
+  @cds.redirection.target
+  entity ContractBusinessUnits         as
     projection on db.ContractBusinessUnits {
       contract,
       code,
@@ -59,23 +68,23 @@ service ContractManagementService {
     };
 
   @cds.redirection.target
-  entity ContractSites              as projection on db.ContractSites;
+  entity ContractSites                 as projection on db.ContractSites;
 
   @cds.redirection.target
-  entity ContractStakeholders       as projection on db.ContractStakeholders;
+  entity ContractStakeholders          as projection on db.ContractStakeholders;
 
   @cds.redirection.target
-  entity ContractReferenceDocuments as projection on db.ContractReferenceDocuments;
+  entity ContractReferenceDocuments    as projection on db.ContractReferenceDocuments;
 
   @cds.redirection.target
-  entity Attachments                as projection on db.Attachments;
+  entity Attachments                   as projection on db.Attachments;
 
   //************************************/
   //          Read Only Entities       */
   //************************************/
   @readonly
   @cds.redirection.target
-  entity Vendors                    as
+  entity Vendors                       as
     projection on db.Vendors {
       ID,
       name,
@@ -86,7 +95,7 @@ service ContractManagementService {
     };
 
   @readonly
-  entity ContractTypeVH             as projection on db.ContractTypeVH;
+  entity ContractTypeVH                as projection on db.ContractTypeVH;
 
   @readonly
   entity AssignedToTeamVH {
@@ -95,30 +104,30 @@ service ContractManagementService {
   };
 
   @readonly
-  entity ContractHierarchyVH        as projection on db.ContractHierarchyVH;
+  entity ContractHierarchyVH           as projection on db.ContractHierarchyVH;
 
   @readonly
-  entity ContractsVH                as
+  entity ContractsVH                   as
     projection on db.Contracts {
       ID,
       contractName
     };
 
   @readonly
-  entity ContractStatusVH           as projection on db.ContractStatusVH;
+  entity ContractStatusVH              as projection on db.ContractStatusVH;
 
   @readonly
-  entity ContractSizeVH             as projection on db.ContractSizeVH;
+  entity ContractSizeVH                as projection on db.ContractSizeVH;
 
   @readonly
-  entity RegionVH                   as projection on db.RegionVH;
+  entity RegionVH                      as projection on db.RegionVH;
 
   @readonly
-  entity ContractsOverview          as projection on db.ContractsOverview;
+  entity ContractsOverview             as projection on db.ContractsOverview;
 
   @readonly
   @cds.persistence.skip
-  entity SitesVH                    as
+  entity SitesVH                       as
     projection on external.PlantVH {
       Plant     as code,
       PlantDesc as description
@@ -127,31 +136,31 @@ service ContractManagementService {
 
   @cds.redirection.target
   @readonly
-  entity BusinessUnitVH             as projection on db.BusinessUnitVH;
+  entity BusinessUnitVH                as projection on db.BusinessUnitVH;
 
   @readonly
-  entity ProcurementCategoryVH      as projection on db.ProcurementCategoryVH;
+  entity ProcurementCategoryVH         as projection on db.ProcurementCategoryVH;
 
   @readonly
-  entity PriceReviewFrequencyVH     as projection on db.PriceReviewFrequencyVH;
+  entity PriceReviewFrequencyVH        as projection on db.PriceReviewFrequencyVH;
 
   @readonly
   @cds.redirection.target
-  entity PartiesVH                  as projection on db.PartiesVH;
+  entity PartiesVH                     as projection on db.PartiesVH;
 
   @readonly
-  entity RebateReviewFrequencyVH    as projection on db.RebateReviewFrequencyVH;
+  entity RebateReviewFrequencyVH       as projection on db.RebateReviewFrequencyVH;
 
   @readonly
-  entity LegalTeamVH                as projection on db.LegalTeamUsers;
+  entity LegalTeamVH                   as projection on db.LegalTeamUsers;
 
   @cds.redirection.target
   @readonly
-  entity Users                      as projection on db.BTPIASUsers;
+  entity Users                         as projection on db.BTPIASUsers;
 
   @readonly
-  entity StakeHolders               as projection on db.StakeHoldersList;
+  entity StakeHolders                  as projection on db.StakeHoldersList;
 
   @readonly
-  entity ContractDocTypesVH         as projection on db.ContractDocTypesVH;
+  entity ContractDocTypesVH            as projection on db.ContractDocTypesVH;
 }
