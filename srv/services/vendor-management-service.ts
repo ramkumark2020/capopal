@@ -66,7 +66,7 @@ export class VendorService {
         const { BTPIASUsers, UsersList } = db.entities("opal.esourcing");
         //Validate there is only one admin user
         if (data.role == OPALCONSTANTS.ADMIN) {
-            const adminUsers = await SELECT.from(UsersList).where({ role: OPALCONSTANTS.ADMIN, vendor_ID: data.vendor_ID });
+            const adminUsers = await SELECT.from(UsersList).where({ role: OPALCONSTANTS.ADMIN, vendor_ID: data.vendor_ID, isActive: true });
             if (adminUsers.length > 0) {
                 req.reject(400, await I18n.getTextfromi18n("ADMIN_USER_ALREADY_EXIST"));
             }
@@ -327,7 +327,9 @@ export class VendorService {
                 return currentPriority < minPriority ? questionnaire : min;
             }, vendorQuestionnaires[0]);
             if (
-                this.getPrequalificationStatusPriority(lowestStatus.status) < this.getPrequalificationStatusPriority(PrequalificationStatus.Expiring)
+                this.getPrequalificationStatusPriority(lowestStatus.status) <
+                    this.getPrequalificationStatusPriority(PrequalificationStatus.Expiring) &&
+                lowestStatus.status !== PrequalificationStatus.Rejected
             ) {
                 throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_PRE_QUES_ALREADY_EXIST"), 400);
             }
