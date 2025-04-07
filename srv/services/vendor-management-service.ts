@@ -1259,25 +1259,34 @@ export class VendorService {
      */
     private async filterCertiticates(certificates: Certificate[]) {
         const { QuestionnaireAnswers, VendorQuestionnaire, QuestionnaireResults } = cds.entities("opal.esourcing");
-        //Remove the certificate from the list if the associated questionniare is not prequalified
+
+        const isCertificateValid = async (certificate: Certificate): Promise<boolean> => {
+            if (!certificate.parentId_ID) return true;
+
+            const questionnaireAnswer: QuestionnaireAnswer = await SELECT.one.from(QuestionnaireAnswers).where({ ID: certificate.parentId_ID });
+
+            if (!questionnaireAnswer?.questionnaireResults_ID) return true;
+
+            const questionnaireResults: QuestionnaireResult = await SELECT.one
+                .from(QuestionnaireResults)
+                .where({ ID: questionnaireAnswer.questionnaireResults_ID });
+
+            if (!questionnaireResults?.vendorQuestionnaire_ID) return true;
+
+            const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
+                .from(VendorQuestionnaire)
+                .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
+
+            return vendorQuestionnaire?.status === PrequalificationStatus.Prequalified;
+        };
+
+        const filteredCertificates = [];
         for (const certificate of certificates) {
-            if (certificate.parentId_ID) {
-                const questionnaireAnswer: QuestionnaireAnswer = await SELECT.one.from(QuestionnaireAnswers).where({ ID: certificate.parentId_ID });
-                if (questionnaireAnswer && questionnaireAnswer.questionnaireResults_ID) {
-                    const questionnaireResults: QuestionnaireResult = await SELECT.one
-                        .from(QuestionnaireResults)
-                        .where({ ID: questionnaireAnswer.questionnaireResults_ID });
-                    if (questionnaireResults && questionnaireResults.vendorQuestionnaire_ID) {
-                        const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
-                            .from(VendorQuestionnaire)
-                            .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
-                        if (vendorQuestionnaire && vendorQuestionnaire.status !== PrequalificationStatus.Prequalified) {
-                            certificates = certificates.filter((cert) => cert.ID !== certificate.ID);
-                        }
-                    }
-                }
+            if (await isCertificateValid(certificate)) {
+                filteredCertificates.push(certificate);
             }
         }
-        return certificates;
+
+        return filteredCertificates;
     }
 }
