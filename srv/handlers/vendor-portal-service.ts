@@ -23,6 +23,7 @@ export class VendorPortalService extends cds.ApplicationService {
         });
         this.on("READ", "Vendors", async (req, next) => {
             const results = await next();
+            results.certificates = await this.vendorManagementService.enrichCertificateData(results.certificates);
             return this.vendorManagementService.addVendorsStatuses(results);
         });
         this.before("UPDATE", "UsersList", async (req) => {
@@ -34,6 +35,11 @@ export class VendorPortalService extends cds.ApplicationService {
         });
         this.after("CREATE", "Certificates", async (data) => {
             return await this.vendorPortalService.onAfterCertificateCreate(data);
+        });
+
+        this.on("READ", "Certificates", async (req, next) => {
+            const results = await next();
+            return this.vendorManagementService.enrichCertificateData(results);
         });
 
         this.on("READ", "QuestionnaireHeader", async (req) => {
