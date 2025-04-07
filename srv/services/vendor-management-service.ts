@@ -788,13 +788,17 @@ export class VendorService {
         futureDate.setDate(futureDate.getDate() + 14);
         const query = SELECT.from(VendorQuestionnaire).where({
             expirationDate: { "<": moment(futureDate).format("YYYY-MM-DD") },
-            status: { "!=": [PrequalificationStatus.Expired, PrequalificationStatus.Expiring] }
+            status: { "!=": PrequalificationStatus.Expired }
         });
         const vendorQuestionnaires = await cds.run(query);
-        for (const expiredVendorQuestionnaire of vendorQuestionnaires) {
+        const filteredQuestionnaires = vendorQuestionnaires.filter((vendorQuestionnaire: VendorQuestionnaire) => {
+            return vendorQuestionnaire.status !== PrequalificationStatus.Expiring;
+        });
+
+        for (const expiredVendorQuestionnaire of filteredQuestionnaires) {
             await this.saveVendorQuestionnaire(expiredVendorQuestionnaire.ID, { status: PrequalificationStatus.Expiring });
         }
-        this.sendQuestionnaireExpiryNotification(vendorQuestionnaires);
+        this.sendQuestionnaireExpiryNotification(filteredQuestionnaires);
     }
 
     /**
@@ -804,10 +808,15 @@ export class VendorService {
         const { VendorQuestionnaire } = cds.entities("opal.esourcing");
         const pastDate = new Date();
         pastDate.setDate(pastDate.getDate() - 14);
-        await DELETE.from(VendorQuestionnaire).where({
+
+        const vendorQuestionnaires = await SELECT.from(VendorQuestionnaire).where({
             status: PrequalificationStatus.Invited,
             createdAt: { "<": pastDate }
         });
+
+        for (const vendorQuestionnaire of vendorQuestionnaires) {
+            await DELETE.from(VendorQuestionnaire).where({ ID: vendorQuestionnaire.ID });
+        }
     }
     /**
      * Marks Certificate as expired if expiration date is today.
