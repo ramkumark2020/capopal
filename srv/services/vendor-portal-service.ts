@@ -41,16 +41,17 @@ export class VendorPortalHelperService {
      * - If the `expiryDate` is within the next 14 days, the status is set to `CertificationStatus.Expiring`.
      * - Otherwise, the status is set to `CertificationStatus.Active`.
      */
-    public async beforeCertificateCreate(data: Certificate): Promise<void> {
+    public async beforeCertificateCreate(data: Certificate): Promise<string> {
         if (data) {
             if (data.expiryDate && new Date(data.expiryDate) < new Date()) {
-                data.status = CertificationStatus.Expired;
+                return CertificationStatus.Expired;
             } else if (data.expiryDate && new Date(data.expiryDate) < new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)) {
-                data.status = CertificationStatus.Expiring;
+                return CertificationStatus.Expiring;
             } else {
-                data.status = CertificationStatus.Active;
+                return CertificationStatus.Active;
             }
         }
+        return "";
     }
     /**
      *  Send email to vendor when certificate is created

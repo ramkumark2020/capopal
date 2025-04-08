@@ -40,7 +40,7 @@ export class VendorManagementService extends cds.ApplicationService {
             return await this.vendorManagementService.checkSAPVendorIdExist(req);
         });
 
-        this.on("READ", "Certificates", async (req, next) => {
+        this.on("READ", "VendorCertificates", async (req, next) => {
             const results = await next();
             return this.vendorManagementService.enrichCertificateData(results);
         });
@@ -160,6 +160,16 @@ export class VendorManagementService extends cds.ApplicationService {
                 );
             } catch (error) {
                 GenericErrorHandler.handleError(error);
+            }
+        });
+        this.on("crashService", async () => {
+            process.exit(1);
+        });
+        this.on("crashService1", async () => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const memLeak: any[] = [];
+            while (true) {
+                memLeak.push(new Array(1000000).fill("*")); // Fills memory until it crashes
             }
         });
         return super.init();

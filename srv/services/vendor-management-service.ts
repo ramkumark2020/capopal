@@ -15,7 +15,7 @@ import {
     Vendor,
     VendorOverview,
     VendorQuestionnaire,
-    Certificates
+    VendorCertificates
 } from "#cds-models/VendorManagementService";
 import cds, { Request } from "@sap/cds";
 import logger from "cf-nodejs-logging-support";
@@ -208,18 +208,6 @@ export class VendorService {
         } else if (resultsWithStatus) {
             this.enrichVendorData(resultsWithStatus);
         }
-        if (resultsWithStatus && resultsWithStatus instanceof Array) {
-            // Check for duplicate entries in the results and remove them
-            const uniqueResults = resultsWithStatus.filter((result: VendorOverview, index: number, self: VendorOverview[]) => {
-                return (
-                    index ===
-                    self.findIndex(
-                        (r: VendorOverview) => r.ID === result.ID && r.templateId === result.templateId && r.departmentId === result.departmentId
-                    )
-                );
-            });
-            return uniqueResults;
-        }
         return resultsWithStatus;
     }
     /**
@@ -301,8 +289,20 @@ export class VendorService {
      * @returns
      */
     public async enrichCertificateData(certificates: Certificate[]): Promise<Certificate[]> {
-        const results = await this.filterCertiticates(certificates);
-        return results;
+        // sort the certificates based on the expiry date
+        // Push the certificates of the same type to end of the array
+        certificates.sort((a: Certificate, b: Certificate) => {
+            // First, compare by expiryDate in descending order
+            const aDate = new Date(a.expiryDate ?? 0);
+            const bDate = new Date(b.expiryDate ?? 0);
+            if (bDate.getTime() !== aDate.getTime()) {
+                return bDate.getTime() - aDate.getTime();
+            }
+
+            // If the expiryDates are the same, compare by type
+            return (a.type ?? "").localeCompare(b.type ?? "");
+        });
+        return certificates;
     }
 
     /**
@@ -944,15 +944,24 @@ export class VendorService {
      * @returns The status of the certificates.
      */
     private async determineCertificateStatus(vendor: VendorOverview) {
-        const certificates = await SELECT.from(Certificates).where({ vendor_ID: vendor.ID });
-        const results = await this.filterCertiticates(certificates);
-        if (results.length > 0) {
-            // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
-            const lowestStatus = results.reduce((min, certificate) => {
+        const certificates = await SELECT.from(VendorCertificates).where({ vendor_ID: vendor.ID });
+        if (certificates.length > 0) {
+            //Get one cerificate each with expiry date expiring at later stage per certificate type
+            const filteredCertificates = Array.from(
+                certificates.reduce((map, certificate) => {
+                    if (!certificate.expiryDate) return map;
+                    const existing = map.get(certificate.type ?? "");
+                    if (!existing || new Date(certificate.expiryDate ?? 0) > new Date(existing.expiryDate ?? 0)) {
+                        map.set(certificate.type ?? "", certificate);
+                    }
+                    return map;
+                }, new Map<string, Certificate>())
+            ).map(([, certificate]) => certificate);
+            const lowestStatus = filteredCertificates.reduce((min, certificate) => {
                 const currentPriority = this.getCertificateStatusPriority(certificate.status);
                 const minPriority = this.getCertificateStatusPriority(min.status);
                 return currentPriority < minPriority ? certificate : min;
-            }, results[0]);
+            }, certificates[0]);
             return lowestStatus.status;
         } else {
             return "No Certificates"; // or some default value
@@ -1250,43 +1259,5 @@ export class VendorService {
                 .filter(Boolean)
                 .join(", ") ?? null;
         return vendor;
-    }
-
-    /**
-     * Filters the certificates based on the associated questionnaire status.
-     * @param certificates The certificates to filter.
-     * @returns The filtered certificates.
-     */
-    private async filterCertiticates(certificates: Certificate[]) {
-        const { QuestionnaireAnswers, VendorQuestionnaire, QuestionnaireResults } = cds.entities("opal.esourcing");
-
-        const isCertificateValid = async (certificate: Certificate): Promise<boolean> => {
-            if (!certificate.parentId_ID) return true;
-
-            const questionnaireAnswer: QuestionnaireAnswer = await SELECT.one.from(QuestionnaireAnswers).where({ ID: certificate.parentId_ID });
-
-            if (!questionnaireAnswer?.questionnaireResults_ID) return true;
-
-            const questionnaireResults: QuestionnaireResult = await SELECT.one
-                .from(QuestionnaireResults)
-                .where({ ID: questionnaireAnswer.questionnaireResults_ID });
-
-            if (!questionnaireResults?.vendorQuestionnaire_ID) return true;
-
-            const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
-                .from(VendorQuestionnaire)
-                .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
-
-            return vendorQuestionnaire?.status === PrequalificationStatus.Prequalified;
-        };
-
-        const filteredCertificates = [];
-        for (const certificate of certificates) {
-            if (await isCertificateValid(certificate)) {
-                filteredCertificates.push(certificate);
-            }
-        }
-
-        return filteredCertificates;
     }
 }

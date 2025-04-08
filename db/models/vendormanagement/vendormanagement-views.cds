@@ -6,7 +6,7 @@ using {opal.esourcing as db} from '../../schema';
 
 view VendorOverview as
     select from db.Vendors as v
-    left outer join db.VendorQuestionnaire as vq
+    left outer join db.VendorActiveQuestionnaire as vq
         on v.ID = vq.vendor.ID
     left outer join db.QuestionnaireResults as qr
         on vq.ID = qr.vendorQuestionnaire.ID
@@ -45,6 +45,17 @@ view VendorOverview as
         modifiedBy
     };
 
+view VendorActiveQuestionnaire as
+    select from db.VendorQuestionnaire as vq {
+        *,
+        vq.vendor,
+    }
+    where
+        vq.createdAt = (
+            select max(createdAt) from db.VendorQuestionnaire as subVQ
+            where
+                subVQ.vendor.ID = vq.vendor.ID
+        );
 
 view SourcingManagers as
     select from db.BTPIASUsers as u {
@@ -69,7 +80,8 @@ view SourcingManagers as
 view VendorUsers as
     select from db.UsersList as u {
         *,
-        vendor.ID
+        vendor.ID,
+
     }
     excluding {
         createdAt,
@@ -79,3 +91,29 @@ view VendorUsers as
     }
     where
         u.type = 'Vendor Users';
+
+view VendorCertificates as
+    select from db.Certificates as cert
+    left outer join db.Vendors as vendor
+        on cert.vendor.ID = vendor.ID
+    left outer join db.VendorQuestionnaire as vq
+        on vq.vendor.ID = vendor.ID
+    {
+        key cert.ID                          as ID,
+            cert.vendor,
+            cert.parentId,
+            cert.status,
+            cert.type,
+            cert.effectiveDate,
+            cert.expiryDate,
+            cert.issuer,
+            cert.certificateNumber,
+            cert.certificateYear,
+            cert.location,
+            cert.description,
+            cert.attachment,
+            cert.certificateType,
+            cert.certificateType.description as typeDescription,
+    }
+    where
+        vq.status = 'Prequalified';

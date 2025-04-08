@@ -90,12 +90,12 @@ export enum PrequalificationStatusPriorities {
     Draft = 2,
     "Request for Information" = 3,
     "Pending Approval" = 4,
-    Rejected = 5,
     Prequalified = 6,
     Expiring = 7,
     Expired = 8,
-    Cancelled = 9,
-    Disabled = 10,
+    Rejected = 9,
+    Cancelled = 10,
+    Disabled = 11,
     None = 999
 }
 
@@ -114,8 +114,7 @@ export enum QuestionnaireDepartments {
 
 export enum CalculatedVendorStatus {
     CertificateStatus = "certificateStatus",
-    ContractStatus = "contractStatus",
-    PrequalificationStatus = "preQualificationStatus"
+    ContractStatus = "contractStatus"
 }
 export enum DepartmentStatuses {
     Approved = "Approved",
