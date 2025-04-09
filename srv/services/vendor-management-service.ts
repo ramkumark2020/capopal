@@ -421,7 +421,7 @@ export class VendorService {
             throw new Error(await I18n.getTextfromi18n("NO_RESULTS_ID"));
         }
         const db = await cds.connect.to("db");
-        const { QuestionnaireResults, QuestionnaireDepartmentStatus, VendorQuestionnaire, Vendors } = db.entities("opal.esourcing");
+        const { QuestionnaireResults, VendorQuestionnaire, Vendors } = db.entities("opal.esourcing");
 
         //Get Vendor Questionnaire from Questionnaire Results
         try {
@@ -443,30 +443,12 @@ export class VendorService {
                 )
             ];
 
-            // Find the value if item.isSubmit
-
             if (data.length > 0 && data[0].isSubmitAll === true) {
                 await this.questionnaireSubmitAll(resultsId, vendorQuestionnaire, uniqueDepartmentIds as string[]);
                 //Send email to the approvers
                 if (vendor?.ID) this.emailService.sendQuestionnaireSubmissionEmail(vendor?.ID, vendor?.name, resultsId, "All");
             } else {
-                // Get all the records with isSubmit is not null from data
-                const toUpdateDeptRecords = data.filter((item: QuestionnaireAnswer) => item.isSubmit !== null);
-
-                if (toUpdateDeptRecords.length > 0) {
-                    // Assuming UI will send only one department data at a time
-                    // Update department status
-                    const status = toUpdateDeptRecords[0].isSubmit === true ? PrequalificationStatus.PendingApproval : PrequalificationStatus.Draft;
-                    await UPDATE(QuestionnaireDepartmentStatus)
-                        .where({
-                            questionnaireResults_ID: resultsId,
-                            departmentId: data[0].departmentId as string
-                        })
-                        .set({ status: status });
-                    //Send email to the approvers
-                    if (toUpdateDeptRecords[0].isSubmit === true && vendor?.ID)
-                        this.emailService.sendQuestionnaireSubmissionEmail(vendor?.ID, vendor?.name, resultsId, data[0].departmentId);
-                }
+                this.updateQuestionnaireData(data, resultsId, vendor);
             }
             // Update the status of the vendor questionnaire
             this.updateVendorQuestionnaireStatus(vendorQuestionnaire.ID as string, resultsId);
@@ -474,16 +456,7 @@ export class VendorService {
             // Update the status of certificates
             for (const item of data) {
                 if (item.certificate !== undefined && item.certificate !== null) {
-                    if (item.certificate.expiryDate && new Date(item.certificate.expiryDate) < new Date()) {
-                        item.certificate.status = CertificationStatus.Expired;
-                    } else if (
-                        item.certificate.expiryDate &&
-                        new Date(item.certificate.expiryDate) < new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
-                    ) {
-                        item.certificate.status = CertificationStatus.Expiring;
-                    } else {
-                        item.certificate.status = CertificationStatus.Active;
-                    }
+                    item.certificate.status = this.getCertificateStatus(item.certificate);
                 }
             }
         } catch (error) {
@@ -1199,5 +1172,49 @@ export class VendorService {
                 .filter(Boolean)
                 .join(", ") ?? null;
         return vendor;
+    }
+    /**
+     * Updates the questionnaire data in the database.
+     * @param data The questionnaire answer data to update.
+     * @param resultsId The ID of the questionnaire results.
+     * @param vendor The vendor associated with the questionnaire.
+     */
+    private async updateQuestionnaireData(data: QuestionnaireAnswer[], resultsId: string, vendor: Vendor) {
+        const { QuestionnaireDepartmentStatus } = cds.entities("opal.esourcing");
+        // Get all the records with isSubmit is not null from data
+        const toUpdateDeptRecords = data.filter((item: QuestionnaireAnswer) => item.isSubmit !== null);
+
+        if (toUpdateDeptRecords.length > 0) {
+            // Assuming UI will send only one department data at a time
+            // Update department status
+            const status = toUpdateDeptRecords[0].isSubmit === true ? PrequalificationStatus.PendingApproval : PrequalificationStatus.Draft;
+            await UPDATE(QuestionnaireDepartmentStatus)
+                .where({
+                    questionnaireResults_ID: resultsId,
+                    departmentId: data[0].departmentId as string
+                })
+                .set({ status: status });
+            //Send email to the approvers
+            if (toUpdateDeptRecords[0].isSubmit === true && vendor?.ID)
+                this.emailService.sendQuestionnaireSubmissionEmail(vendor?.ID ?? "", vendor?.name, resultsId, data[0].departmentId ?? "");
+        }
+    }
+    /**
+     * Determines the certification status of a given certificate based on its expiry date.
+     *
+     * @param certificate - The certificate object containing the expiry date.
+     * @returns {CertificationStatus} - The status of the certificate:
+     * - `CertificationStatus.Expired` if the certificate has already expired.
+     * - `CertificationStatus.Expiring` if the certificate is set to expire within the next 14 days.
+     * - `CertificationStatus.Active` if the certificate is neither expired nor expiring soon.
+     */
+    private async getCertificateStatus(certificate: Certificate) {
+        if (certificate.expiryDate && new Date(certificate.expiryDate) < new Date()) {
+            return CertificationStatus.Expired;
+        } else if (certificate.expiryDate && new Date(certificate.expiryDate) < new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)) {
+            return CertificationStatus.Expiring;
+        } else {
+            return CertificationStatus.Active;
+        }
     }
 }

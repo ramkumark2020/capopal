@@ -412,8 +412,4 @@ service VendorManagementService {
     ]
   }])
   action   submitQuestionnaireActions(resultsId : UUID, departmentId : db.QuestionnaireId, action : String, comment : db.Comment);
-
-  function crashService()         returns String;
-  function crashService1()        returns String;
-
 }
