@@ -14,11 +14,11 @@ using {sap_gateway as external} from './external/sap-gateway.csn';
 service VendorManagementService {
 
 
-  //************************************/
+                                      //************************************/
   //          Manageable Entities      */
   //************************************/
   @cds.redirection.target
-  @(restrict: [
+                                      @(restrict: [
     {
       grant: ['*'],
       to   : [
@@ -40,31 +40,34 @@ service VendorManagementService {
   entity Vendors                       as
     projection on db.Vendors {
       *,
-      questionnaires            : Composition[1, * ] of VendorQuestionnaire on questionnaires.vendor.ID = ID,
-      strategicSourcingManagers : Composition[1, * ] of db.UsersList on strategicSourcingManagers.vendor.ID = ID
-                                  and                                   strategicSourcingManagers.type      = 'Sourcing Manager',
-      users                     : Composition[1, * ] of db.UsersList on users.vendor.ID = ID
-                                  and                                   users.type      = 'Vendor Users'
-    }
-    actions {
+      questionnaires            : Composition[1, * ] of VendorQuestionnaire
+                                    on questionnaires.vendor.ID = ID,
+      strategicSourcingManagers : Composition[1, * ] of db.UsersList
+                                    on  strategicSourcingManagers.vendor.ID = ID
+                                    and strategicSourcingManagers.type      = 'Sourcing Manager',
+      users                     : Composition[1, * ] of db.UsersList
+                                    on  users.vendor.ID = ID
+                                    and users.type      = 'Vendor Users'
+                                  }
+                                    actions {
 
-      @(restrict: [{
-        grant: ['*'],
-        to   : [
-          'SourcingVendorCoordinator',
-          'SourcingVendorManager'
-        ]
-      }])
-      action blockVendor();
-      @(restrict: [{
-        grant: ['*'],
-        to   : [
-          'SourcingVendorCoordinator',
-          'SourcingVendorManager'
-        ]
-      }])
-      action unBlockVendor();
-    };
+                                      @(restrict: [{
+                                        grant: ['*'],
+                                        to   : [
+                                          'SourcingVendorCoordinator',
+                                          'SourcingVendorManager'
+                                        ]
+                                      }])
+                                      action blockVendor();
+                                      @(restrict: [{
+                                        grant: ['*'],
+                                        to   : [
+                                          'SourcingVendorCoordinator',
+                                          'SourcingVendorManager'
+                                        ]
+                                      }])
+                                      action unBlockVendor();
+                                    };
 
   @(restrict: [
     {
@@ -133,14 +136,25 @@ service VendorManagementService {
   @cds.redirection.target
   entity Users                         as projection on db.BTPIASUsers;
 
+  @cds.redirection.target
+  entity VendorCertificates            as
+    projection on db.VendorCertificates {
+      *,
+      certificateType.description as typeDescription,
+      attachment : Association to one db.Attachments
+                     on attachment.parentId = ID
 
+      };
+
+  @cds.redirection.target
   entity Certificates                  as
     projection on db.Certificates {
       *,
       certificateType.description as typeDescription,
-      attachment : Association to one db.Attachments on attachment.parentId = ID
+      attachment : Association to one db.Attachments
+                     on attachment.parentId = ID
 
-    };
+      };
 
   entity QuestionnaireResults          as projection on db.QuestionnaireResults;
   entity QuestionnaireDepartmentStatus as projection on db.QuestionnaireDepartmentStatus;
@@ -211,10 +225,13 @@ service VendorManagementService {
   entity QuestionnaireView             as
     projection on db.QuestionnaireView {
       *,
-      attachment        : Association to one db.Attachments on attachment.parentId = answerId,
-      certificate       : Composition[1, 1] of db.Certificates on certificate.parentId.ID = answerId,
-      multiSelectValues : Composition[1, * ] of db.QuestionnaireMultiSelectField on multiSelectValues.parent.ID = answerId
-    };
+      attachment        : Association to one db.Attachments
+                            on attachment.parentId = answerId,
+      certificate       : Composition[1, 1] of db.Certificates
+                            on certificate.parentId.ID = answerId,
+      multiSelectValues : Composition[1, * ] of db.QuestionnaireMultiSelectField
+                            on multiSelectValues.parent.ID = answerId
+                          };
 
   @readonly
   entity QuestionnaireFieldVH          as
@@ -271,17 +288,19 @@ service VendorManagementService {
     projection on db.VendorOverview {
       *,
       questionnaires            : redirected to db.VendorQuestionnaire,
-      strategicSourcingManagers : Composition[1, * ] of db.UsersList on strategicSourcingManagers.vendor.ID = ID
-                                  and                                   strategicSourcingManagers.type      = 'Sourcing Manager',
-      users                     : Composition[1, * ] of db.UsersList on users.vendor.ID = ID
-                                  and                                   users.type      = 'Vendor Users'
-    }
-    excluding {
-      createdAt,
-      createdBy,
-      modifiedAt,
-      modifiedBy
-    }
+      strategicSourcingManagers : Composition[1, * ] of db.UsersList
+                                    on  strategicSourcingManagers.vendor.ID = ID
+                                    and strategicSourcingManagers.type      = 'Sourcing Manager',
+      users                     : Composition[1, * ] of db.UsersList
+                                    on  users.vendor.ID = ID
+                                    and users.type      = 'Vendor Users'
+                                  }
+                                  excluding {
+                                    createdAt,
+                                    createdBy,
+                                    modifiedAt,
+                                    modifiedBy
+                                  }
 
   @readonly
   entity ProcurementCategoryVH         as projection on db.ProcurementCategoryVH;
@@ -393,5 +412,8 @@ service VendorManagementService {
     ]
   }])
   action   submitQuestionnaireActions(resultsId : UUID, departmentId : db.QuestionnaireId, action : String, comment : db.Comment);
+
+  function crashService()         returns String;
+  function crashService1()        returns String;
 
 }

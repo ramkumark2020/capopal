@@ -15,7 +15,7 @@ import {
     Vendor,
     VendorOverview,
     VendorQuestionnaire,
-    Certificates
+    VendorCertificates
 } from "#cds-models/VendorManagementService";
 import cds, { Request } from "@sap/cds";
 import logger from "cf-nodejs-logging-support";
@@ -26,7 +26,6 @@ import { DMSService } from "../integrations/dms-service";
 import { GraphService } from "../integrations/graph-service";
 import { OPALCONSTANTS, XSSCOPES } from "../literals/constants";
 import {
-    CalculatedVendorStatus,
     CertificateStatusPriorities,
     ContractStatusPriorities,
     DepartmentStatuses,
@@ -66,7 +65,7 @@ export class VendorService {
         const { BTPIASUsers, UsersList } = db.entities("opal.esourcing");
         //Validate there is only one admin user
         if (data.role == OPALCONSTANTS.ADMIN) {
-            const adminUsers = await SELECT.from(UsersList).where({ role: OPALCONSTANTS.ADMIN, vendor_ID: data.vendor_ID });
+            const adminUsers = await SELECT.from(UsersList).where({ role: OPALCONSTANTS.ADMIN, vendor_ID: data.vendor_ID, isActive: true });
             if (adminUsers.length > 0) {
                 req.reject(400, await I18n.getTextfromi18n("ADMIN_USER_ALREADY_EXIST"));
             }
@@ -189,94 +188,22 @@ export class VendorService {
      *
      * This method processes the provided vendor overview data (either a single object or an array of objects)
      * and enriches it by:
-     * - Adding vendor overview statuses using the `addVendorOverviewStatuses` method.
      * - Converting arrays of descriptions (e.g., sites, business units, regions, procurement categories,
      *   and strategic sourcing managers) into comma-separated strings for easier display.
      *
      * @param results - The vendor overview data to be enriched. Can be a single `VendorOverview` object or an array of them.
-     * @param req - The request object, used for additional context or data retrieval.
      *
      * @returns The enriched vendor overview data with additional computed fields.
      */
-    public async enrichVendorOverviewData(results: VendorOverview[] | VendorOverview, req: Request) {
-        const resultsWithStatus = await this.addVendorOverviewStatuses(results, req);
+    public async enrichVendorOverviewData(results: VendorOverview[] | VendorOverview) {
         //For each Vendor site, businessUnits array convert in to comma separated string
-        if (Array.isArray(resultsWithStatus)) {
-            resultsWithStatus.forEach((vendor: VendorOverview) => {
+        if (Array.isArray(results)) {
+            results.forEach((vendor: VendorOverview) => {
                 this.enrichVendorData(vendor);
             });
-        } else if (resultsWithStatus) {
-            this.enrichVendorData(resultsWithStatus);
-        }
-        if (resultsWithStatus && resultsWithStatus instanceof Array) {
-            // Check for duplicate entries in the results and remove them
-            const uniqueResults = resultsWithStatus.filter((result: VendorOverview, index: number, self: VendorOverview[]) => {
-                return (
-                    index ===
-                    self.findIndex(
-                        (r: VendorOverview) => r.ID === result.ID && r.templateId === result.templateId && r.departmentId === result.departmentId
-                    )
-                );
-            });
-            return uniqueResults;
-        }
-        return resultsWithStatus;
-    }
-    /**
-     * Updates the status for a single vendor or an array of vendors.
-     * @param results The vendor or array of vendors to update.
-     * @req The request object containing the filter.
-     * @returns The vendor(s) with updated statuses.
-     */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public async addVendorOverviewStatuses(results: VendorOverview[] | VendorOverview, req: any) {
-        const filterStr = req._.req.query.$filter;
-        const contractStatus = filterStr?.includes("contractStatus eq")
-            ? filterStr
-                  .match(/contractStatus eq ('[^']+'|[^ and]+)/g)
-                  ?.flatMap((status: string) => status.replace("contractStatus eq ", "").replace(/'/g, "").trim().split(" or "))
-            : null;
-        const certificateStatus = filterStr?.includes("certificateStatus eq")
-            ? filterStr
-                  .match(/certificateStatus eq ('[^']+'|[^ and]+)/g)
-                  ?.flatMap((status: string) => status.replace("certificateStatus eq ", "").replace(/'/g, "").trim().split(" or "))
-            : null;
-        const prequalificationStatus = filterStr?.includes("preQualificationStatus eq")
-            ? filterStr
-                  .match(/preQualificationStatus eq ('[^']+'|[^ and]+)/g)
-                  ?.flatMap((status: string) => status.replace("preQualificationStatus eq ", "").replace(/'/g, "").trim().split(" or "))
-            : null;
-        // Check if results is an array (multiple vendors) or a single object (one vendor)
-        if (Array.isArray(results)) {
-            // Handle multiple vendors
-            const updatedResults = await Promise.all(
-                results.map(async (vendor) => {
-                    return await this.appendStatuses(vendor);
-                })
-            );
-
-            return updatedResults.filter((vendor) => {
-                const contractStatusMatch = contractStatus ? contractStatus.includes(vendor.contractStatus) : true;
-                const certificateStatusMatch = certificateStatus ? certificateStatus.includes(vendor.certificateStatus) : true;
-                const prequalificationStatusMatch = prequalificationStatus ? prequalificationStatus.includes(vendor.preQualificationStatus) : true;
-
-                return contractStatusMatch && certificateStatusMatch && prequalificationStatusMatch;
-            });
         } else if (results) {
-            // Handle single vendor
-            const updatedResult = await this.appendStatuses(results);
-
-            const contractStatusMatch = contractStatus ? updatedResult.contractStatus === contractStatus : true;
-            const certificateStatusMatch = certificateStatus ? updatedResult.certificateStatus === certificateStatus : true;
-            const prequalificationStatusMatch = prequalificationStatus ? updatedResult.preQualificationStatus === prequalificationStatus : true;
-
-            if (contractStatusMatch && certificateStatusMatch && prequalificationStatusMatch) {
-                return updatedResult;
-            } else {
-                return null;
-            }
+            this.enrichVendorData(results);
         }
-
         return results;
     }
 
@@ -301,8 +228,20 @@ export class VendorService {
      * @returns
      */
     public async enrichCertificateData(certificates: Certificate[]): Promise<Certificate[]> {
-        const results = await this.filterCertiticates(certificates);
-        return results;
+        // sort the certificates based on the expiry date
+        // Push the certificates of the same type to end of the array
+        certificates.sort((a: Certificate, b: Certificate) => {
+            // First, compare by expiryDate in descending order
+            const aDate = new Date(a.expiryDate ?? 0);
+            const bDate = new Date(b.expiryDate ?? 0);
+            if (bDate.getTime() !== aDate.getTime()) {
+                return bDate.getTime() - aDate.getTime();
+            }
+
+            // If the expiryDates are the same, compare by type
+            return (a.type ?? "").localeCompare(b.type ?? "");
+        });
+        return certificates;
     }
 
     /**
@@ -327,7 +266,9 @@ export class VendorService {
                 return currentPriority < minPriority ? questionnaire : min;
             }, vendorQuestionnaires[0]);
             if (
-                this.getPrequalificationStatusPriority(lowestStatus.status) < this.getPrequalificationStatusPriority(PrequalificationStatus.Expiring)
+                this.getPrequalificationStatusPriority(lowestStatus.status) <
+                    this.getPrequalificationStatusPriority(PrequalificationStatus.Expiring) &&
+                lowestStatus.status !== PrequalificationStatus.Rejected
             ) {
                 throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_PRE_QUES_ALREADY_EXIST"), 400);
             }
@@ -754,7 +695,21 @@ export class VendorService {
         await this.markCertificateAsExpiring();
         await this.deleteVendorQuestionnaires();
         await this.markVendorQuestionnaireAsExpired();
+        await this.markVendorQuestionnaireAsExpiring();
+        await this.markVendorStatuses();
     }
+    /**
+     * Marks the statuses of vendors based on their certificates and contracts.
+     */
+    public async markVendorStatuses() {
+        const { Vendors } = cds.entities("opal.esourcing");
+        const vendors = await SELECT.from(Vendors);
+        for (const vendor of vendors) {
+            await this.setVendorCertificateStatus(vendor);
+            await this.setVendorContractStatus(vendor);
+        }
+    }
+
     /**
      * Mark Vendor Questionnaire as Expired
      */
@@ -775,8 +730,31 @@ export class VendorService {
         for (const expiredVendorQuestionnaire of expiredVendorQuestionnaires) {
             await this.saveVendorQuestionnaire(expiredVendorQuestionnaire.ID, { status: PrequalificationStatus.Expired });
         }
-        this.sendQuestionnaireExpiryNotification(vendorQuestionnaires);
+        this.sendQuestionnaireExpiredNotification(vendorQuestionnaires);
     }
+    /**
+     * Mark Vendor Questionnaire as Expiring
+     */
+    public async markVendorQuestionnaireAsExpiring() {
+        const { VendorQuestionnaire } = cds.entities("opal.esourcing");
+
+        const futureDate = new Date();
+        futureDate.setDate(futureDate.getDate() + 14);
+        const query = SELECT.from(VendorQuestionnaire).where({
+            expirationDate: { "<": moment(futureDate).format("YYYY-MM-DD") },
+            status: { "!=": PrequalificationStatus.Expired }
+        });
+        const vendorQuestionnaires = await cds.run(query);
+        const filteredQuestionnaires = vendorQuestionnaires.filter((vendorQuestionnaire: VendorQuestionnaire) => {
+            return vendorQuestionnaire.status !== PrequalificationStatus.Expiring;
+        });
+
+        for (const expiredVendorQuestionnaire of filteredQuestionnaires) {
+            await this.saveVendorQuestionnaire(expiredVendorQuestionnaire.ID, { status: PrequalificationStatus.Expiring });
+        }
+        this.sendQuestionnaireExpiryNotification(filteredQuestionnaires);
+    }
+
     /**
      * Delete Vendor Questionnaire 14 days of invitation, if not completed.
      */
@@ -784,10 +762,15 @@ export class VendorService {
         const { VendorQuestionnaire } = cds.entities("opal.esourcing");
         const pastDate = new Date();
         pastDate.setDate(pastDate.getDate() - 14);
-        await DELETE.from(VendorQuestionnaire).where({
+
+        const vendorQuestionnaires = await SELECT.from(VendorQuestionnaire).where({
             status: PrequalificationStatus.Invited,
             createdAt: { "<": pastDate }
         });
+
+        for (const vendorQuestionnaire of vendorQuestionnaires) {
+            await DELETE.from(VendorQuestionnaire).where({ ID: vendorQuestionnaire.ID });
+        }
     }
     /**
      * Marks Certificate as expired if expiration date is today.
@@ -818,38 +801,26 @@ export class VendorService {
             await this.saveCertificate(certificate.ID, { status: CertificationStatus.Expiring });
         }
     }
-
     /**
-     * Converts the filter conditions by modifying specific values based on reference values.
-     *
-     * @param where - An array of filter conditions.
-     * @returns The modified array of filter conditions.
-     *
+     * Sets the vendor status based on the vendor's certificates
+     * @param vendor The vendor to update.
      */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public convertFilter(where: any) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const processExpression = (expression: any) => {
-            for (let i = 0; i < expression.length; i++) {
-                if (expression[i].xpr) {
-                    processExpression(expression[i].xpr);
-                } else if (expression[i].ref && Object.values(CalculatedVendorStatus).includes(expression[i].ref[0])) {
-                    expression[i + 2].val = "";
-                }
-            }
-        };
-
-        if (Array.isArray(where)) {
-            processExpression(where);
-        } else if (where.xpr) {
-            processExpression(where.xpr);
-        } else {
-            processExpression(where);
-        }
-
-        return where;
+    public async setVendorCertificateStatus(vendor: VendorOverview) {
+        const { Vendors } = cds.entities("opal.esourcing");
+        const certificateStatus = await this.determineCertificateStatus(vendor);
+        await UPDATE(Vendors).set({ certificateStatus: certificateStatus }).where({ ID: vendor.ID });
     }
-
+    /**
+     * Sets the vendor contract status based on the vendor's contracts.
+     * @param vendor The vendor to update.
+     */
+    public async setVendorContractStatus(vendor: VendorOverview) {
+        const { Vendors } = cds.entities("opal.esourcing");
+        const contractStatus = await this.determineContractStatus(vendor);
+        const contractStatusText = contractStatus && (await SELECT.one(ContractStatusVH).where({ code: contractStatus }));
+        const contractStatusDesc = contractStatusText?.description ?? "No Contracts";
+        await UPDATE(Vendors).set({ contractStatus: contractStatusDesc }).where({ ID: vendor.ID });
+    }
     /** PRIVATE METHODS */
 
     /**
@@ -913,15 +884,24 @@ export class VendorService {
      * @returns The status of the certificates.
      */
     private async determineCertificateStatus(vendor: VendorOverview) {
-        const certificates = await SELECT.from(Certificates).where({ vendor_ID: vendor.ID });
-        const results = await this.filterCertiticates(certificates);
-        if (results.length > 0) {
-            // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
-            const lowestStatus = results.reduce((min, certificate) => {
+        const certificates = await SELECT.from(VendorCertificates).where({ vendor_ID: vendor.ID });
+        if (certificates.length > 0) {
+            //Get one cerificate each with expiry date expiring at later stage per certificate type
+            const filteredCertificates = Array.from(
+                certificates.reduce((map, certificate) => {
+                    if (!certificate.expiryDate) return map;
+                    const existing = map.get(certificate.type ?? "");
+                    if (!existing || new Date(certificate.expiryDate ?? 0) > new Date(existing.expiryDate ?? 0)) {
+                        map.set(certificate.type ?? "", certificate);
+                    }
+                    return map;
+                }, new Map<string, Certificate>())
+            ).map(([, certificate]) => certificate);
+            const lowestStatus = filteredCertificates.reduce((min, certificate) => {
                 const currentPriority = this.getCertificateStatusPriority(certificate.status);
                 const minPriority = this.getCertificateStatusPriority(min.status);
                 return currentPriority < minPriority ? certificate : min;
-            }, results[0]);
+            }, certificates[0]);
             return lowestStatus.status;
         } else {
             return "No Certificates"; // or some default value
@@ -1168,13 +1148,23 @@ export class VendorService {
     }
 
     /**
+     * Sends an email notification to vendors on Questionnire expired.
+     */
+    private async sendQuestionnaireExpiredNotification(vendorQuestionnaires: VendorQuestionnaire[]) {
+        const { Vendors } = cds.entities("opal.esourcing");
+        for (const vendorQuestionnaire of vendorQuestionnaires) {
+            const vendor: Vendor = await SELECT.one.from(Vendors).where({ ID: vendorQuestionnaire.vendor_ID });
+            await this.emailService.sendVendorQuestionnaireExpiredEmail(vendorQuestionnaire.vendor_ID as string, vendor.name);
+        }
+    }
+    /**
      * Sends an email notification to vendors on Questionnire expiry.
      */
     private async sendQuestionnaireExpiryNotification(vendorQuestionnaires: VendorQuestionnaire[]) {
         const { Vendors } = cds.entities("opal.esourcing");
         for (const vendorQuestionnaire of vendorQuestionnaires) {
             const vendor: Vendor = await SELECT.one.from(Vendors).where({ ID: vendorQuestionnaire.vendor_ID });
-            await this.emailService.sendVendorQuestionnaireExpiredEmail(vendorQuestionnaire.vendor_ID as string, vendor.name);
+            await this.emailService.sendVendorQuestionnaireExpiringEmail(vendorQuestionnaire.vendor_ID as string, vendor.name);
         }
     }
     /**
@@ -1209,34 +1199,5 @@ export class VendorService {
                 .filter(Boolean)
                 .join(", ") ?? null;
         return vendor;
-    }
-
-    /**
-     * Filters the certificates based on the associated questionnaire status.
-     * @param certificates The certificates to filter.
-     * @returns The filtered certificates.
-     */
-    private async filterCertiticates(certificates: Certificate[]) {
-        const { QuestionnaireAnswers, VendorQuestionnaire, QuestionnaireResults } = cds.entities("opal.esourcing");
-        //Remove the certificate from the list if the associated questionniare is not prequalified
-        for (const certificate of certificates) {
-            if (certificate.parentId_ID) {
-                const questionnaireAnswer: QuestionnaireAnswer = await SELECT.one.from(QuestionnaireAnswers).where({ ID: certificate.parentId_ID });
-                if (questionnaireAnswer && questionnaireAnswer.questionnaireResults_ID) {
-                    const questionnaireResults: QuestionnaireResult = await SELECT.one
-                        .from(QuestionnaireResults)
-                        .where({ ID: questionnaireAnswer.questionnaireResults_ID });
-                    if (questionnaireResults && questionnaireResults.vendorQuestionnaire_ID) {
-                        const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
-                            .from(VendorQuestionnaire)
-                            .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
-                        if (vendorQuestionnaire && vendorQuestionnaire.status !== PrequalificationStatus.Prequalified) {
-                            certificates = certificates.filter((cert) => cert.ID !== certificate.ID);
-                        }
-                    }
-                }
-            }
-        }
-        return certificates;
     }
 }

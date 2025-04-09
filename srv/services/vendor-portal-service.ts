@@ -4,10 +4,12 @@ import { autoInjectable, container } from "tsyringe";
 import { CertificationStatus, VendorPortalInitialInfo } from "#cds-models/opal/esourcing";
 import { XSSCOPES } from "../literals/constants";
 import { EmailService } from "./email-service";
+import { VendorService } from "./vendor-management-service";
 
 @autoInjectable()
 export class VendorPortalHelperService {
     emailService: EmailService = container.resolve(EmailService);
+    vendorManagementService: VendorService = container.resolve(VendorService);
     /**
      *  Get initial info for vendor portal
      * @param email
@@ -41,16 +43,17 @@ export class VendorPortalHelperService {
      * - If the `expiryDate` is within the next 14 days, the status is set to `CertificationStatus.Expiring`.
      * - Otherwise, the status is set to `CertificationStatus.Active`.
      */
-    public async beforeCertificateCreate(data: Certificate): Promise<void> {
+    public async beforeCertificateCreate(data: Certificate): Promise<string> {
         if (data) {
             if (data.expiryDate && new Date(data.expiryDate) < new Date()) {
-                data.status = CertificationStatus.Expired;
+                return CertificationStatus.Expired;
             } else if (data.expiryDate && new Date(data.expiryDate) < new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)) {
-                data.status = CertificationStatus.Expiring;
+                return CertificationStatus.Expiring;
             } else {
-                data.status = CertificationStatus.Active;
+                return CertificationStatus.Active;
             }
         }
+        return "";
     }
     /**
      *  Send email to vendor when certificate is created
@@ -59,6 +62,10 @@ export class VendorPortalHelperService {
     public async onAfterCertificateCreate(data: Certificate): Promise<void> {
         const { Vendors } = cds.entities("opal.esourcing");
         const vendor = await cds.run(SELECT.one.from(Vendors).where({ ID: data.vendor_ID }));
+        if (!vendor) {
+            throw new Error("Vendor not found");
+        }
+        this.vendorManagementService.setVendorCertificateStatus(vendor);
         this.emailService.sendVendorCertificateSubmittedEmail(vendor.ID as string, vendor.name as string);
     }
 }
