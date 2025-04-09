@@ -30,6 +30,7 @@ export class ContractManagementService extends cds.ApplicationService {
         this.after("CREATE", "Contracts", async (data, req) => {
             const loggedInUserID = (await this.userManagement.getHanaUserByEmail(req.user.id))?.ID;
             await this.contractService.createChangeLog(data?.ID, loggedInUserID, null, ContractStatus.Draft, "Contract Created", null);
+            await this.contractService.onAfterCreateContract(data?.ID);
         });
 
         this.after("UPDATE", "Contracts", async (data, req) => {

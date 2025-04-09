@@ -705,11 +705,8 @@ export class VendorService {
         const { Vendors } = cds.entities("opal.esourcing");
         const vendors = await SELECT.from(Vendors);
         for (const vendor of vendors) {
-            const certificateStatus = await this.determineCertificateStatus(vendor);
-            const contractStatus = await this.determineContractStatus(vendor);
-            const contractStatusText = contractStatus && (await SELECT.one(ContractStatusVH).where({ code: contractStatus }));
-            const contractStatusDesc = contractStatusText?.description ?? "No Contracts";
-            await UPDATE(Vendors).set({ certificateStatus: certificateStatus, contractStatus: contractStatusDesc }).where({ ID: vendor.ID });
+            await this.setVendorCertificateStatus(vendor);
+            await this.setVendorContractStatus(vendor);
         }
     }
 
@@ -804,7 +801,26 @@ export class VendorService {
             await this.saveCertificate(certificate.ID, { status: CertificationStatus.Expiring });
         }
     }
-
+    /**
+     * Sets the vendor status based on the vendor's certificates
+     * @param vendor The vendor to update.
+     */
+    public async setVendorCertificateStatus(vendor: VendorOverview) {
+        const { Vendors } = cds.entities("opal.esourcing");
+        const certificateStatus = await this.determineCertificateStatus(vendor);
+        await UPDATE(Vendors).set({ certificateStatus: certificateStatus }).where({ ID: vendor.ID });
+    }
+    /**
+     * Sets the vendor contract status based on the vendor's contracts.
+     * @param vendor The vendor to update.
+     */
+    public async setVendorContractStatus(vendor: VendorOverview) {
+        const { Vendors } = cds.entities("opal.esourcing");
+        const contractStatus = await this.determineContractStatus(vendor);
+        const contractStatusText = contractStatus && (await SELECT.one(ContractStatusVH).where({ code: contractStatus }));
+        const contractStatusDesc = contractStatusText?.description ?? "No Contracts";
+        await UPDATE(Vendors).set({ contractStatus: contractStatusDesc }).where({ ID: vendor.ID });
+    }
     /** PRIVATE METHODS */
 
     /**

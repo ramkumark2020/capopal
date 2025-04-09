@@ -4,10 +4,12 @@ import { autoInjectable, container } from "tsyringe";
 import { CertificationStatus, VendorPortalInitialInfo } from "#cds-models/opal/esourcing";
 import { XSSCOPES } from "../literals/constants";
 import { EmailService } from "./email-service";
+import { VendorService } from "./vendor-management-service";
 
 @autoInjectable()
 export class VendorPortalHelperService {
     emailService: EmailService = container.resolve(EmailService);
+    vendorManagementService: VendorService = container.resolve(VendorService);
     /**
      *  Get initial info for vendor portal
      * @param email
@@ -60,6 +62,10 @@ export class VendorPortalHelperService {
     public async onAfterCertificateCreate(data: Certificate): Promise<void> {
         const { Vendors } = cds.entities("opal.esourcing");
         const vendor = await cds.run(SELECT.one.from(Vendors).where({ ID: data.vendor_ID }));
+        if (!vendor) {
+            throw new Error("Vendor not found");
+        }
+        this.vendorManagementService.setVendorCertificateStatus(vendor);
         this.emailService.sendVendorCertificateSubmittedEmail(vendor.ID as string, vendor.name as string);
     }
 }

@@ -10,6 +10,7 @@ import { IASUSERGROUPS, XSSCOPES } from "../literals/constants";
 import Utils from "../utils/util";
 import { EmailService } from "./email-service";
 import { UserManagementHelperService } from "./user-management-service";
+import { VendorService } from "./vendor-management-service";
 /**
  * A helper class for contract-management handlers
  */
@@ -18,6 +19,7 @@ export class ContractService {
     dmsService: DMSService = container.resolve(DMSService);
     userManagement: UserManagementHelperService = container.resolve(UserManagementHelperService);
     emailService: EmailService = container.resolve(EmailService);
+    vendorManagementService: VendorService = container.resolve(VendorService);
 
     /**
      * Submits a contract for approval.
@@ -41,6 +43,7 @@ export class ContractService {
             status === ContractStatus.Executed ? "Contract Executed" : "Contract Submitted",
             null
         );
+        await this.updateVendorContractStatus(contract.vendor_ID);
         if (!contract.isExecutedContract) await this.emailService.sendContractSubmitEmail(contract);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
@@ -60,6 +63,7 @@ export class ContractService {
         const status = ContractStatus.Draft;
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Withdrawn", null);
+        await this.updateVendorContractStatus(contract.vendor_ID);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
     /**
@@ -77,6 +81,7 @@ export class ContractService {
         const status = ContractStatus.Closed;
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Closed", null);
+        await this.updateVendorContractStatus(contract.vendor_ID);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
     /**
@@ -99,6 +104,7 @@ export class ContractService {
         if (!status) throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_REOPEN_ERROR"), 500);
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Re-opened", null);
+        await this.updateVendorContractStatus(contract.vendor_ID);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
     /**
@@ -116,6 +122,7 @@ export class ContractService {
         const status = ContractStatus.Executed;
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Excuted", null);
+        await this.updateVendorContractStatus(contract.vendor_ID);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
     /**
@@ -140,6 +147,7 @@ export class ContractService {
         }
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, changeLogActivityTitle, comments);
+        await this.updateVendorContractStatus(contract.vendor_ID);
         //send emails
         if (status === ContractStatus.Approved) await this.emailService.sendContractApprovedEmail(contract);
         else if (status === ContractStatus.Rejected) await this.emailService.sendContractRejectedEmail(contract);
@@ -164,6 +172,7 @@ export class ContractService {
         const status: ContractStatus = isApproved === true ? ContractStatus.Approved : ContractStatus.Rejected;
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, changeLogActivityTitle, comments);
+        await this.updateVendorContractStatus(contract.vendor_ID);
         //send emails
         if (status === ContractStatus.Approved) await this.emailService.sendContractApprovedEmail(contract);
         else if (status === ContractStatus.Rejected) await this.emailService.sendContractRejectedEmail(contract);
@@ -187,6 +196,7 @@ export class ContractService {
         const newContractId = [...results][0].ID;
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
         await this.createChangeLog(newContractId, loggedInUserID, null, ContractStatus.Draft, `Contract Copied from ${contract.contractName}`, null);
+        await this.updateVendorContractStatus(contract.vendor_ID);
         return newContractId;
     }
     /* Renews contract. It creates new contract
@@ -214,6 +224,7 @@ export class ContractService {
             `Created Renewal Contract from ${contract.contractName}`,
             null
         );
+        await this.updateVendorContractStatus(contract.vendor_ID);
         return newContractId;
     }
     /* Extends contract. It creates new contract
@@ -241,6 +252,7 @@ export class ContractService {
             `Created Extension Contract from ${contract.contractName}`,
             null
         );
+        await this.updateVendorContractStatus(contract.vendor_ID);
         return newContractId;
     }
 
@@ -414,7 +426,24 @@ export class ContractService {
         const { ContractChangeLog } = db.entities("opal.esourcing");
         await cds.run(INSERT.into(ContractChangeLog).entries(changeLog));
     }
-
+    /**
+     * Handles the event after a contract is created.
+     * @param contractId - The ID of the newly created contract.
+     */
+    public async onAfterCreateContract(contractId: string) {
+        const contract = await this.getContractById(contractId, true);
+        this.updateVendorContractStatus(contract.vendor_ID);
+    }
+    /**
+     * Updates the contract status of a vendor.
+     * @param vendorId - The ID of the vendor whose contract status needs to be updated.
+     */
+    public async updateVendorContractStatus(vendorId: string | undefined) {
+        if (!vendorId) return;
+        const { Vendors } = cds.entities("opal.esourcing");
+        const vendor = await SELECT.one.from(Vendors).where({ ID: vendorId });
+        this.vendorManagementService.setVendorContractStatus(vendor);
+    }
     /**
      * Retrieves a contract by its ID.
      * @param contractId - The ID of the contract to retrieve.
