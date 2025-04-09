@@ -3,7 +3,7 @@ import { InterceptorHelperService } from "../services/interceptor-helper-service
 import Utils from "../utils/util";
 import { container } from "tsyringe";
 export abstract class InterceptorService {
-    static intercepterHelper: InterceptorHelperService = container.resolve(InterceptorHelperService);
+    public static readonly intercepterHelper: InterceptorHelperService = container.resolve(InterceptorHelperService);
     public static async init(app: Application) {
         app.use("/", async (req: Request, res: Response, next: NextFunction) => {
             return next();

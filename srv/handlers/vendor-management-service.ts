@@ -158,16 +158,6 @@ export class VendorManagementService extends cds.ApplicationService {
                 GenericErrorHandler.handleError(error);
             }
         });
-        this.on("crashService", async () => {
-            process.exit(1);
-        });
-        this.on("crashService1", async () => {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const memLeak: any[] = [];
-            while (true) {
-                memLeak.push(new Array(1000000).fill("*")); // Fills memory until it crashes
-            }
-        });
         return super.init();
     }
 }
