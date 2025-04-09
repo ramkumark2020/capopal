@@ -289,10 +289,8 @@ export class ContractService {
     public async markContractsAsExpired() {
         const db = await cds.connect.to("db");
         const { Contracts } = db.entities("opal.esourcing");
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-        yesterday.setHours(0, 0, 0, 0);
-        const query = SELECT.from(Contracts).where({ expirationDate: { "<": moment(yesterday).format("YYYY-MM-DD") } });
+        const today = new Date();
+        const query = SELECT.from(Contracts).where({ expirationDate: { "<": moment(today).format("YYYY-MM-DD") } });
         const contracts = await cds.run(query);
         for (const contract of contracts) {
             await this.saveContract(contract.ID, { status_code: ContractStatus.Expired });
