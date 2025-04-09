@@ -51,6 +51,8 @@ entity Vendors : cuid, managed {
     preQualificationStatus         : db.PrequalificationStatus default 'Not Invited';
     isActive                       : Boolean default true;
     isMigrated                     : Boolean default false;
+    certificateStatus              : String default 'No Certificate';
+    contractStatus                 : String default 'No Contract';
     @cds.autoexpose contacts       : Composition[1, * ] of VendorContacts
                                          on contacts.vendor = $self;
     @cds.autoexpose contracts      : Composition[1, * ] of db.Contracts

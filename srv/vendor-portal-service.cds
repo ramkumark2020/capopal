@@ -67,6 +67,15 @@ service VendorPortalService {
 
       };
 
+  @cds.redirection.target
+  entity Certificates                  as
+    projection on db.Certificates {
+      *,
+      certificateType.description as typeDescription,
+      attachment : Association to one db.Attachments
+                     on attachment.parentId = ID
+
+      };
 
   entity QuestionnaireResults          as projection on db.QuestionnaireResults;
   entity QuestionnaireDepartmentStatus as projection on db.QuestionnaireDepartmentStatus;

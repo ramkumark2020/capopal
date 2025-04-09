@@ -19,12 +19,8 @@ export class VendorManagementService extends cds.ApplicationService {
     init() {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         this.on("READ", "VendorOverview", async (req: any, next) => {
-            const { where } = req.query.SELECT;
-            //Check and convert the filter to the correct format
-            if (where) req.query.SELECT.where = this.vendorManagementService.convertFilter(where);
-
             const results = await next();
-            return await this.vendorManagementService.enrichVendorOverviewData(results, req);
+            return await this.vendorManagementService.enrichVendorOverviewData(results);
         });
 
         this.on("READ", "Vendors", async (req, next) => {

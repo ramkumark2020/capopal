@@ -26,7 +26,6 @@ import { DMSService } from "../integrations/dms-service";
 import { GraphService } from "../integrations/graph-service";
 import { OPALCONSTANTS, XSSCOPES } from "../literals/constants";
 import {
-    CalculatedVendorStatus,
     CertificateStatusPriorities,
     ContractStatusPriorities,
     DepartmentStatuses,
@@ -189,82 +188,22 @@ export class VendorService {
      *
      * This method processes the provided vendor overview data (either a single object or an array of objects)
      * and enriches it by:
-     * - Adding vendor overview statuses using the `addVendorOverviewStatuses` method.
      * - Converting arrays of descriptions (e.g., sites, business units, regions, procurement categories,
      *   and strategic sourcing managers) into comma-separated strings for easier display.
      *
      * @param results - The vendor overview data to be enriched. Can be a single `VendorOverview` object or an array of them.
-     * @param req - The request object, used for additional context or data retrieval.
      *
      * @returns The enriched vendor overview data with additional computed fields.
      */
-    public async enrichVendorOverviewData(results: VendorOverview[] | VendorOverview, req: Request) {
-        const resultsWithStatus = await this.addVendorOverviewStatuses(results, req);
+    public async enrichVendorOverviewData(results: VendorOverview[] | VendorOverview) {
         //For each Vendor site, businessUnits array convert in to comma separated string
-        if (Array.isArray(resultsWithStatus)) {
-            resultsWithStatus.forEach((vendor: VendorOverview) => {
+        if (Array.isArray(results)) {
+            results.forEach((vendor: VendorOverview) => {
                 this.enrichVendorData(vendor);
             });
-        } else if (resultsWithStatus) {
-            this.enrichVendorData(resultsWithStatus);
-        }
-        return resultsWithStatus;
-    }
-    /**
-     * Updates the status for a single vendor or an array of vendors.
-     * @param results The vendor or array of vendors to update.
-     * @req The request object containing the filter.
-     * @returns The vendor(s) with updated statuses.
-     */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public async addVendorOverviewStatuses(results: VendorOverview[] | VendorOverview, req: any) {
-        const filterStr = req._.req.query.$filter;
-        const contractStatus = filterStr?.includes("contractStatus eq")
-            ? filterStr
-                  .match(/contractStatus eq ('[^']+'|[^ and]+)/g)
-                  ?.flatMap((status: string) => status.replace("contractStatus eq ", "").replace(/'/g, "").trim().split(" or "))
-            : null;
-        const certificateStatus = filterStr?.includes("certificateStatus eq")
-            ? filterStr
-                  .match(/certificateStatus eq ('[^']+'|[^ and]+)/g)
-                  ?.flatMap((status: string) => status.replace("certificateStatus eq ", "").replace(/'/g, "").trim().split(" or "))
-            : null;
-        const prequalificationStatus = filterStr?.includes("preQualificationStatus eq")
-            ? filterStr
-                  .match(/preQualificationStatus eq ('[^']+'|[^ and]+)/g)
-                  ?.flatMap((status: string) => status.replace("preQualificationStatus eq ", "").replace(/'/g, "").trim().split(" or "))
-            : null;
-        // Check if results is an array (multiple vendors) or a single object (one vendor)
-        if (Array.isArray(results)) {
-            // Handle multiple vendors
-            const updatedResults = await Promise.all(
-                results.map(async (vendor) => {
-                    return await this.appendStatuses(vendor);
-                })
-            );
-
-            return updatedResults.filter((vendor) => {
-                const contractStatusMatch = contractStatus ? contractStatus.includes(vendor.contractStatus) : true;
-                const certificateStatusMatch = certificateStatus ? certificateStatus.includes(vendor.certificateStatus) : true;
-                const prequalificationStatusMatch = prequalificationStatus ? prequalificationStatus.includes(vendor.preQualificationStatus) : true;
-
-                return contractStatusMatch && certificateStatusMatch && prequalificationStatusMatch;
-            });
         } else if (results) {
-            // Handle single vendor
-            const updatedResult = await this.appendStatuses(results);
-
-            const contractStatusMatch = contractStatus ? updatedResult.contractStatus === contractStatus : true;
-            const certificateStatusMatch = certificateStatus ? updatedResult.certificateStatus === certificateStatus : true;
-            const prequalificationStatusMatch = prequalificationStatus ? updatedResult.preQualificationStatus === prequalificationStatus : true;
-
-            if (contractStatusMatch && certificateStatusMatch && prequalificationStatusMatch) {
-                return updatedResult;
-            } else {
-                return null;
-            }
+            this.enrichVendorData(results);
         }
-
         return results;
     }
 
@@ -757,7 +696,23 @@ export class VendorService {
         await this.deleteVendorQuestionnaires();
         await this.markVendorQuestionnaireAsExpired();
         await this.markVendorQuestionnaireAsExpiring();
+        await this.markVendorStatuses();
     }
+    /**
+     * Marks the statuses of vendors based on their certificates and contracts.
+     */
+    public async markVendorStatuses() {
+        const { Vendors } = cds.entities("opal.esourcing");
+        const vendors = await SELECT.from(Vendors);
+        for (const vendor of vendors) {
+            const certificateStatus = await this.determineCertificateStatus(vendor);
+            const contractStatus = await this.determineContractStatus(vendor);
+            const contractStatusText = contractStatus && (await SELECT.one(ContractStatusVH).where({ code: contractStatus }));
+            const contractStatusDesc = contractStatusText?.description ?? "No Contracts";
+            await UPDATE(Vendors).set({ certificateStatus: certificateStatus, contractStatus: contractStatusDesc }).where({ ID: vendor.ID });
+        }
+    }
+
     /**
      * Mark Vendor Questionnaire as Expired
      */
@@ -848,37 +803,6 @@ export class VendorService {
         for (const certificate of certificates) {
             await this.saveCertificate(certificate.ID, { status: CertificationStatus.Expiring });
         }
-    }
-
-    /**
-     * Converts the filter conditions by modifying specific values based on reference values.
-     *
-     * @param where - An array of filter conditions.
-     * @returns The modified array of filter conditions.
-     *
-     */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public convertFilter(where: any) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const processExpression = (expression: any) => {
-            for (let i = 0; i < expression.length; i++) {
-                if (expression[i].xpr) {
-                    processExpression(expression[i].xpr);
-                } else if (expression[i].ref && Object.values(CalculatedVendorStatus).includes(expression[i].ref[0])) {
-                    expression[i + 2].val = "";
-                }
-            }
-        };
-
-        if (Array.isArray(where)) {
-            processExpression(where);
-        } else if (where.xpr) {
-            processExpression(where.xpr);
-        } else {
-            processExpression(where);
-        }
-
-        return where;
     }
 
     /** PRIVATE METHODS */

@@ -136,6 +136,7 @@ service VendorManagementService {
   @cds.redirection.target
   entity Users                         as projection on db.BTPIASUsers;
 
+  @cds.redirection.target
   entity VendorCertificates            as
     projection on db.VendorCertificates {
       *,
@@ -145,6 +146,7 @@ service VendorManagementService {
 
       };
 
+  @cds.redirection.target
   entity Certificates                  as
     projection on db.Certificates {
       *,
