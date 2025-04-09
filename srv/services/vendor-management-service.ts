@@ -654,6 +654,9 @@ export class VendorService {
                     expirationDate: new Date(new Date().setFullYear(new Date().getFullYear() + 3))
                 });
 
+            // Update the certificate status
+            await this.setVendorCertificateStatus(vendor);
+
             //Send email to the vendor users
             await this.emailService.sendQuestionnaireApprovalEmail(vendorQuestionnaire.vendor_ID as string, vendor.name);
         }
@@ -778,7 +781,7 @@ export class VendorService {
      * Sets the vendor status based on the vendor's certificates
      * @param vendor The vendor to update.
      */
-    public async setVendorCertificateStatus(vendor: VendorOverview) {
+    public async setVendorCertificateStatus(vendor: Vendor) {
         const { Vendors } = cds.entities("opal.esourcing");
         const certificateStatus = await this.determineCertificateStatus(vendor);
         await UPDATE(Vendors).set({ certificateStatus: certificateStatus }).where({ ID: vendor.ID });
@@ -796,21 +799,6 @@ export class VendorService {
     }
     /** PRIVATE METHODS */
 
-    /**
-     * Appends the certificate status to a vendor object.
-     * @param vendor The vendor to update.
-     * @returns The updated vendor object.
-     */
-    private async appendStatuses(vendor: VendorOverview) {
-        const prequalificationStatus = await this.determinePrequalificationStatus(vendor);
-        vendor.preQualificationStatus = prequalificationStatus ?? PrequalificationStatus.NotInvited; // Provide a default value in case of null or undefined
-        const contractStatus = await this.determineContractStatus(vendor);
-        const contractStatusText = contractStatus && (await SELECT.one(ContractStatusVH).where({ code: contractStatus }));
-        vendor.contractStatus = contractStatusText?.description ?? "";
-        const certificateStatus = await this.determineCertificateStatus(vendor);
-        vendor.certificateStatus = certificateStatus ?? "No Certificates"; // Provide a default value in case of null or undefined
-        return vendor;
-    }
     /**
      * Determines the prequalification status based on the vendor's questionnaires.
      * @param vendor The vendor whose questionnaires are to be checked.
@@ -856,7 +844,7 @@ export class VendorService {
      * @param vendor The vendor whose certificates are to be checked.
      * @returns The status of the certificates.
      */
-    private async determineCertificateStatus(vendor: VendorOverview) {
+    private async determineCertificateStatus(vendor: Vendor) {
         const certificates = await SELECT.from(VendorCertificates).where({ vendor_ID: vendor.ID });
         if (certificates.length > 0) {
             //Get one cerificate each with expiry date expiring at later stage per certificate type
