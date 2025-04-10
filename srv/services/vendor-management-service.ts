@@ -691,15 +691,16 @@ export class VendorService {
      */
     public async markVendorQuestionnaireAsExpired() {
         const { VendorQuestionnaire } = cds.entities("opal.esourcing");
-        const today = new Date();
 
+        const futureDate = new Date();
+        futureDate.setDate(futureDate.getDate() + 1);
         const emailQuery = SELECT.from(VendorQuestionnaire).where({
-            expirationDate: { "<": moment(today).format("YYYY-MM-DD") },
+            expirationDate: { "<": moment(futureDate).format("YYYY-MM-DD") },
             status: { "!=": PrequalificationStatus.Expired }
         });
         const vendorQuestionnaires = await cds.run(emailQuery);
         const query = SELECT.from(VendorQuestionnaire).where({
-            expirationDate: { "<": moment(today).format("YYYY-MM-DD") },
+            expirationDate: { "<": moment(futureDate).format("YYYY-MM-DD") },
             status: { "!=": PrequalificationStatus.Expired }
         });
         const expiredVendorQuestionnaires = await cds.run(query);
