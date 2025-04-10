@@ -552,7 +552,8 @@ export class VendorService {
                 );
             case QuestionnaireDepartments.PROCUREMENT:
                 return (
-                    userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`) || userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER}`)
+                    userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`) ||
+                    userScopes.includes(`${clientId}.${XSSCOPES.PROCUEMENT_APPROVER}`)
                 );
             default:
                 return false;
