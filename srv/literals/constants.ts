@@ -60,14 +60,14 @@ export abstract class OPALCONSTANTS {
 }
 
 export abstract class IASUSERGROUPS {
-    static readonly SOURCING_MGR = { ID: "SourcingManager", DISPLAYNAME: "Sourcing Manager" };
-    static readonly LEGAL_TEAM = { ID: "SourcingLegalTeam", DISPLAYNAME: "Legal Team" };
+    static readonly SOURCING_MGR = { ID: "PortfolioManager", DISPLAYNAME: "Portfolio Manager" };
+    static readonly GM_SOURCING = { ID: "GMSourcing", DISPLAYNAME: "GM Sourcing" };
     static readonly SOURCING_TEAM = { ID: "SourcingTeam", DISPLAYNAME: "Sourcing Team" };
 }
 
 export abstract class XSSCOPES {
-    static readonly CONTRACT_APPROVER = "ContractApprover";
-    static readonly LEGAL_REVIEW_APPROVER = "LegalApprover";
+    static readonly CONTRACT_APPROVER_L1 = "ContractApprover";
+    static readonly CONTRACT_APPROVER_L2 = "GMSourcing";
     static readonly VENDOR_MANAGER = "SourcingVendorManager";
     static readonly VENDOR_COORDINATOR = "SourcingVendorCoordinator";
     static readonly QUESTIONNAIRE_APPROVER = "QuestionnaireApprover";

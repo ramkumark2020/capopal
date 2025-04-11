@@ -139,23 +139,18 @@ export class ContractService {
         if (contract.status_code !== ContractStatus.PendingApproval)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
-        let changeLogActivityTitle = isApproved === true ? "Contract Approved" : "Contract Rejected";
-        let status: ContractStatus = isApproved === true ? ContractStatus.Approved : ContractStatus.Rejected;
-        if (isApproved && this.isLegalReviewRequired(contract)) {
-            status = ContractStatus.LegalReview;
-            changeLogActivityTitle = "Approved and Sent for Legal Review";
-        }
+        const changeLogActivityTitle = isApproved === true ? "Portfolio Manager Approved" : "Contract Rejected";
+        const status: ContractStatus = isApproved === true ? ContractStatus.GMSourcingReview : ContractStatus.Rejected;
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, changeLogActivityTitle, comments);
         await this.updateVendorContractStatus(contract.vendor_ID);
         //send emails
-        if (status === ContractStatus.Approved) await this.emailService.sendContractApprovedEmail(contract);
-        else if (status === ContractStatus.Rejected) await this.emailService.sendContractRejectedEmail(contract);
-        else if (status === ContractStatus.LegalReview) await this.emailService.sendContractLegalReviewEmail(contract);
+        if (status === ContractStatus.Rejected) await this.emailService.sendContractRejectedEmail(contract);
+        else await this.emailService.sendContractGMSourcingReviewEmail(contract);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
     /**
-     * Handles legal team approval action approve/reject
+     * Handles GM Sourcing  approval action approve/reject
      * @param contractId - The ID of the contract to be submitted.
      * @param submittingUserEmail - The user who is submitting the contract.
      * @param isApproved - The flag to determine if outcome was approved or rejected.
@@ -163,12 +158,12 @@ export class ContractService {
      * @returns A promise that resolves to a success message.
      * @throws GeneralHTTPException if the contract is not found or already submitted.
      */
-    public async legalTeamApproval(contractId: string, submittingUserEmail: string, isApproved: boolean, comments: string): Promise<string> {
+    public async gmSourcingApproval(contractId: string, submittingUserEmail: string, isApproved: boolean, comments: string): Promise<string> {
         const contract = await this.getContractById(contractId, true);
-        if (contract.status_code !== ContractStatus.LegalReview)
+        if (contract.status_code !== ContractStatus.GMSourcingReview)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
         const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
-        const changeLogActivityTitle = isApproved === true ? "Contract Legal Review Approved" : "Contract Legal Review Rejected";
+        const changeLogActivityTitle = isApproved === true ? "GM Sourcing Approved" : "Contract GM Sourcing Rejected";
         const status: ContractStatus = isApproved === true ? ContractStatus.Approved : ContractStatus.Rejected;
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, changeLogActivityTitle, comments);
@@ -281,6 +276,7 @@ export class ContractService {
         contract.businessUnitKeys = contract.businessUnits?.map((b) => b.code as string)?.join(",") ?? "";
         contract.regionsKeys = contract.regions?.map((r) => r.code as string)?.join(",") ?? "";
         contract.procurementCategoryKeys = contract.procurementCategories?.map((p) => p.code as string)?.join(",") ?? "";
+        contract.portfolioCategoryKeys = contract.portfolioCategories?.map((po) => po.code as string)?.join(",") ?? "";
         contract.sitesKeys = contract.sites?.map((s) => s.code as string)?.join(",") ?? "";
         contract.approvers = await this.getAssignedToInfo(contract);
         contract.assignedToTeam = contract?.approvers?.find((approver) => approver.active === true)?.code ?? "";
@@ -289,6 +285,7 @@ export class ContractService {
     /**
      * Handles daily tasks for contract management.
      */
+
     public async handleDailyTasks() {
         await this.markContractsAsExpired();
         await this.sendContractsExpiredEmails();
@@ -375,8 +372,8 @@ export class ContractService {
         const clientId = jwt.clientId?.replace("sb-", "");
         const userScopes: string[] = jwt.scopes;
         const approveAllowed =
-            (contract.status_code === ContractStatus.PendingApproval && userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER}`)) ||
-            (contract.status_code === ContractStatus.LegalReview && userScopes.includes(`${clientId}.${XSSCOPES.LEGAL_REVIEW_APPROVER}`));
+            (contract.status_code === ContractStatus.PendingApproval && userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER_L1}`)) ||
+            (contract.status_code === ContractStatus.GMSourcingReview && userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER_L2}`));
 
         return {
             updatesAllowed: contract.status_code === ContractStatus.Draft || contract.status_code === ContractStatus.PendingApproval,
@@ -464,6 +461,9 @@ export class ContractService {
                 c.procurementCategories((p: any) => {
                     p("*");
                 });
+                c.portfolioCategories((po: any) => {
+                    po("*");
+                });
                 c.businessUnits((b: any) => {
                     b("*");
                 });
@@ -516,17 +516,16 @@ export class ContractService {
     private async getAssignedToInfo(contract: Contract) {
         if (!contract) throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_NOT_FOUND"), 404);
         let isWithSourcingTeam = false,
-            isWithSourcingManager = false,
-            isWithLegalTeam = false;
-        if (contract.status_code === ContractStatus.PendingApproval) isWithSourcingManager = true;
-        else if (contract.status_code === ContractStatus.LegalReview) isWithLegalTeam = true;
+            isWithPortfolioManager = false,
+            isWithGMSourcing = false;
+        if (contract.status_code === ContractStatus.PendingApproval) isWithPortfolioManager = true;
+        else if (contract.status_code === ContractStatus.GMSourcingReview) isWithGMSourcing = true;
         else isWithSourcingTeam = true;
         const approvers = [
             { code: IASUSERGROUPS.SOURCING_TEAM.ID, description: IASUSERGROUPS.SOURCING_TEAM.DISPLAYNAME, active: isWithSourcingTeam },
-            { code: IASUSERGROUPS.SOURCING_MGR.ID, description: IASUSERGROUPS.SOURCING_MGR.DISPLAYNAME, active: isWithSourcingManager }
+            { code: IASUSERGROUPS.SOURCING_MGR.ID, description: IASUSERGROUPS.SOURCING_MGR.DISPLAYNAME, active: isWithPortfolioManager },
+            { code: IASUSERGROUPS.GM_SOURCING.ID, description: IASUSERGROUPS.GM_SOURCING.DISPLAYNAME, active: isWithGMSourcing }
         ];
-        if (this.isLegalReviewRequired(contract))
-            approvers.push({ code: IASUSERGROUPS.LEGAL_TEAM.ID, description: IASUSERGROUPS.LEGAL_TEAM.DISPLAYNAME, active: isWithLegalTeam });
         return approvers;
     }
     /**

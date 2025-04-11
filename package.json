@@ -38,7 +38,7 @@
         "@sap-cloud-sdk/http-client": "^3.26.0",
         "@sap-cloud-sdk/resilience": "^3.26.0",
         "@sap-cloud-sdk/util": "^3.26.0",
-        "@sap/cds": "^8.7.1",
+        "@sap/cds": "^8.9.1",
         "@sap/cds-dk": "^8.7.1",
         "@sap/textbundle": "^5.3.0",
         "@sap/xsenv": "^5.4.0",

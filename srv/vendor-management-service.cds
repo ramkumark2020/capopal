@@ -252,6 +252,16 @@ service VendorManagementService {
 
   @readonly
   @cds.redirection.target
+  entity PortfolioCategory             as
+    projection on db.PortfolioCategory {
+      parent,
+      code,
+      description.description
+    };
+
+
+  @readonly
+  @cds.redirection.target
   entity SecondarySapNumber            as projection on db.SecondarySapNumber;
 
 
@@ -304,6 +314,9 @@ service VendorManagementService {
 
   @readonly
   entity ProcurementCategoryVH         as projection on db.ProcurementCategoryVH;
+
+  @readonly
+  entity PortfolioCategoryVH           as projection on db.PortfolioCategoryVH;
 
   @readonly
   entity BusinessUnitVH                as projection on db.BusinessUnitVH;

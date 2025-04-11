@@ -200,6 +200,10 @@ export class UserManagementHelperService {
         const { SourcingManagersVH } = cds.entities("opal.esourcing");
         return await cds.run(SELECT.from(SourcingManagersVH));
     }
+    public async getPorfolioManagers() {
+        const { PortfolioManagers } = cds.entities("opal.esourcing");
+        return await cds.run(SELECT.from(PortfolioManagers));
+    }
     /**
      * Method to get sourcing managers for Vendor
      * @param vendorId - Vendor ID
@@ -224,14 +228,16 @@ export class UserManagementHelperService {
         const vendorUsers: UsersList[] = await SELECT.from(UsersList).where({ vendor_ID: vendorId, type: "Vendor Users" });
         return vendorUsers;
     }
+
     /**
-     * Method to get legal team members
+     * Method to get contract level 2 approvers / GM Sourcing
      * @returns List of users
      */
-    public async getLegalReviewers() {
-        const { LegalTeamUsers } = cds.entities("opal.esourcing");
-        return await SELECT.from(LegalTeamUsers);
+    public async getGMSourcing() {
+        const { GMSourcing } = cds.entities("opal.esourcing");
+        return await SELECT.from(GMSourcing);
     }
+
     /**
      * Method to get procurement approvers
      * @returns List of users
