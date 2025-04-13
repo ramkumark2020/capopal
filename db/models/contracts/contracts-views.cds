@@ -24,6 +24,7 @@ view ContractsOverview as
         sites,
         regions,
         procurementCategories,
+        portfolioCategories,
         businessUnits,
         effectiveDate,
         expirationDate,

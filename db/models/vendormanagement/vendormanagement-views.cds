@@ -33,6 +33,7 @@ view VendorOverview as
             ''                as sitesValues                 : String,
             ''                as businessUnitsValues         : String,
             ''                as procurementCategoriesValues : String,
+            ''                as portfolioCategoriesValues   : String,
             ''                as sourcingManagersValues      : String,
             ''                as regionsValues               : String,
             vq.effectiveDate,

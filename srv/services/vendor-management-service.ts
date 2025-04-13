@@ -1156,6 +1156,11 @@ export class VendorService {
                 ?.map((category) => category.description)
                 .filter(Boolean)
                 .join(", ") ?? null;
+        vendor.portfolioCategoriesValues =
+            vendor.portfolioCategories
+                ?.map((category) => category.description)
+                .filter(Boolean)
+                .join(", ") ?? null;
         vendor.sourcingManagersValues =
             vendor.strategicSourcingManagers
                 ?.map((sourcingManager) => sourcingManager.firstName + " " + sourcingManager.lastName)
