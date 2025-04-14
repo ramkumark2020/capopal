@@ -46,7 +46,7 @@ export class EmailService {
         }
     }
     /** Sends an email to GM Sourcing review notifying of contract L2 approval
-     * @param contract - The contract object with required expands e.g. vendor, lawyerReview
+     * @param contract - The contract object with required expands e.g. vendor
      */
     public async sendContractGMSourcingReviewEmail(contract: Contract) {
         try {

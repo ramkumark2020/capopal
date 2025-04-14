@@ -488,9 +488,6 @@ export class ContractService {
                 c.vendor((v: any) => {
                     v("*");
                 });
-                c.lawyerReview((l: any) => {
-                    l("*");
-                });
             });
         }
         const contract = (await cds.run(query)) as Contract;
