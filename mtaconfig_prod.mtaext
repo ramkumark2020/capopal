@@ -13,6 +13,6 @@ modules:
   - name: esourcing-srv
     properties:
       WorkzoneBaseUrl: https://opalprd.launchpad.cfapps.ap20.hana.ondemand.com/site/default
-      VendorPortalUrl: https://opalprd-prd-esource-vendorportal.cfapps.ap20.hana.ondemand.com/aucomopalesourcevendorportal/index.html
+      VendorPortalUrl: https://esource.opalanz.com
       CAPServiceURL: https://opalprd-prd-esourcing-srv.cfapps.ap20.hana.ondemand.com
       CORS_ORIGINS: ["https://opalprd.launchpad.cfapps.ap20.hana.ondemand.com", "https://opalprd-prd-esourcing-srv-approuter.cfapps.ap20.hana.ondemand.com"]

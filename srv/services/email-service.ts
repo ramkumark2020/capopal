@@ -491,7 +491,7 @@ export class EmailService {
             const smContent = `
             <p>Hi,</p>
             <p>{{business.name}}'s certificate has expired.</p>          
-            <p>You can log into the Opal eSOURCE Vendor Management App via Okta to review the details, or upload a certificate on behalf of the vendor.</p>
+            <p>You can log into the Opal eSOURCE Vendor Management App via Okta to review the details.</p>
             <p>Thanks,</p>
             <p>The Opal Sourcing Team</p>
              <img src="cid:companyLogo" alt="Company Logo">`;
