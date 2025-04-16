@@ -62,11 +62,6 @@ export class VendorPortalService extends cds.ApplicationService {
             return await this.vendorManagementService.onBeforeQuestionnaireResultsCreate(req);
         });
 
-        this.on("CREATE", "QuestionnaireAnswers", async (req, next) => {
-            await this.vendorManagementService.onQuestionnaireAnswersCreate(req);
-            return await next();
-        });
-
         this.on("toggleUserStatus", async (req) => {
             try {
                 if (req?.data?.email === req.user.id) {
@@ -80,6 +75,19 @@ export class VendorPortalService extends cds.ApplicationService {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         this.on("getInitialInfo", async (req: any) => {
             return await this.vendorPortalService.getInitialInfo(req.user?.id, req.user?.tokenInfo);
+        });
+
+        this.on("submitQuestionnaire", async (req) => {
+            try {
+                return await this.vendorPortalService.submitQuestionnaire(
+                    req?.data?.resultsId,
+                    req?.data?.departmentId,
+                    req?.data?.isSubmit,
+                    req?.data?.answers
+                );
+            } catch (oError) {
+                await GenericErrorHandler.handleError(oError, req);
+            }
         });
         return super.init();
     }

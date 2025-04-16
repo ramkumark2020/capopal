@@ -262,8 +262,8 @@ export class UserManagementHelperService {
      * @returns List of users
      */
     public async getHealthAndSafetyApprovers() {
-        const { HealthAndSafetyApprovers } = cds.entities("opal.esourcing");
-        return await SELECT.from(HealthAndSafetyApprovers);
+        const { HealthSafetyApprovers } = cds.entities("opal.esourcing");
+        return await SELECT.from(HealthSafetyApprovers);
     }
 
     /**

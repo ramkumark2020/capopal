@@ -218,3 +218,19 @@ export interface DocumentDetails {
     mimeType: string;
     content: Buffer;
 }
+
+export interface QuestionAnswers {
+    questionnaireResults_ID: string;
+    departmentId: string; // Replace with appropriate type
+    questionId: string; // Replace with appropriate type
+    comments: string; // Adjust length constraints in validation logic
+    inputValue: string; // Adjust length constraints in validation logic
+    textAreaValue: string; // Adjust length constraints in validation logic
+    booleanValue: boolean;
+    isSubmit: boolean;
+    isSubmitAll: boolean;
+    responseOptionValue: string; // Replace with appropriate type
+    multiSelectValues: Array<{ parent: string }>; // Replace with appropriate type
+    certificate: { parentId: string }; // Replace with appropriate type
+    attachment: { parentId: string }; // Replace with appropriate type
+}

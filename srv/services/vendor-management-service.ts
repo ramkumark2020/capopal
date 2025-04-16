@@ -18,7 +18,6 @@ import {
     VendorCertificates
 } from "#cds-models/VendorManagementService";
 import cds, { Request } from "@sap/cds";
-import logger from "cf-nodejs-logging-support";
 import { randomUUID } from "crypto";
 import { autoInjectable, container } from "tsyringe";
 import { I18n } from "../i18n/i18n";
@@ -35,7 +34,6 @@ import {
     QuestionnaireActions,
     QuestionnaireDepartments
 } from "../literals/enums";
-import { MyError } from "../types/common-types";
 import { UserManagementHelperService } from "./user-management-service";
 import { EmailService } from "./email-service";
 import moment from "moment";
@@ -371,98 +369,12 @@ export class VendorService {
     public async onBeforeQuestionnaireResultsCreate(req: Request) {
         const { data } = req;
         const { QuestionnaireAnswers, Certificates } = cds.entities("opal.esourcing");
+        //Delete only yhe questionnaire answers for the department
+        await DELETE.from(QuestionnaireAnswers).where({ ID: data.ID });
 
-        // Check if data is an object, if yes look for certificate property is not null
-        if (Array.isArray(data)) {
-            // Get unique department IDs from the data
-            const dataArray = data as QuestionnaireAnswer[];
-            const uniqueDepartmentIds = [
-                ...new Set(
-                    dataArray
-                        .filter((item: QuestionnaireAnswer) => item.isSubmit !== null || item.isSubmitAll === true)
-                        .map((item: QuestionnaireAnswer) => item.departmentId)
-                )
-            ];
-            const questionnaireResultsId = dataArray[0].questionnaireResults_ID;
-            // Delete all previous records of the same department id records. So it will insert new records
-            for (const departmentId of uniqueDepartmentIds) {
-                await DELETE.from(QuestionnaireAnswers).where({ departmentId: departmentId, questionnaireResults_ID: questionnaireResultsId });
-            }
-            //Lopp through the data and delete the certificate if it is not null
-            for (const item of dataArray) {
-                if (item.certificate !== undefined && item.certificate !== null) {
-                    await DELETE.from(Certificates).where({ ID: item.certificate?.ID });
-                }
-            }
-        } else {
-            //Delete only yhe questionnaire answers for the department
-            await DELETE.from(QuestionnaireAnswers).where({ ID: data.ID });
-
-            //Check if data contains certificate property and if yes delete the certificate entry as well
-            if (data.certificate !== null) {
-                await DELETE.from(Certificates).where({ ID: data.certificate.ID });
-            }
-        }
-    }
-
-    /**
-     * Retrieves the answers for a questionnaire based on the provided results ID.
-     *
-     * @param {string} resultsId - The ID of the questionnaire results to retrieve the answers for.
-     * @throws {Error} If the results ID is not provided.
-     * @throws {Error} If no results are found for the provided results ID.
-     */
-    public async onQuestionnaireAnswersCreate(req: Request) {
-        // Check if it is submitting for the first time
-        const { data } = req;
-        if (!Array.isArray(data)) return;
-        const resultsId = data[0].questionnaireResults_ID;
-        if (!resultsId) {
-            throw new Error(await I18n.getTextfromi18n("NO_RESULTS_ID"));
-        }
-        const db = await cds.connect.to("db");
-        const { QuestionnaireResults, VendorQuestionnaire, Vendors } = db.entities("opal.esourcing");
-
-        //Get Vendor Questionnaire from Questionnaire Results
-        try {
-            const questionnaireResults: QuestionnaireResult = await SELECT.one.from(QuestionnaireResults).where({ ID: resultsId });
-
-            //Get Vendor Questionnaire from Questionnaire Results
-            const vendorQuestionnaire: VendorQuestionnaire = await SELECT.one
-                .from(VendorQuestionnaire)
-                .where({ ID: questionnaireResults.vendorQuestionnaire_ID });
-
-            //Get Vendor from Vendor Questionnaire
-            const vendor: Vendor = await SELECT.one.from(Vendors).where({ ID: vendorQuestionnaire.vendor_ID });
-            //Find all the department Ids from the data
-            const uniqueDepartmentIds = [
-                ...new Set(
-                    data
-                        .filter((item: QuestionnaireAnswer) => item.isSubmit !== null || item.isSubmitAll === true)
-                        .map((item: QuestionnaireAnswer) => item.departmentId)
-                )
-            ];
-
-            if (data.length > 0 && data[0].isSubmitAll === true) {
-                await this.questionnaireSubmitAll(resultsId, vendorQuestionnaire, uniqueDepartmentIds as string[]);
-                //Send email to the approvers
-                if (vendor?.ID) this.emailService.sendQuestionnaireSubmissionEmail(vendor?.ID, vendor?.name, resultsId, "All");
-            } else {
-                this.updateQuestionnaireData(data, resultsId, vendor);
-            }
-            // Update the status of the vendor questionnaire
-            this.updateVendorQuestionnaireStatus(vendorQuestionnaire.ID as string, resultsId);
-
-            // Update the status of certificates
-            for (const item of data) {
-                if (item.certificate !== undefined && item.certificate !== null) {
-                    item.certificate.status = this.getCertificateStatus(item.certificate);
-                }
-            }
-        } catch (error) {
-            const err = error as MyError;
-            logger.error(err.response.data.detail);
-            throw new Error(await I18n.getTextfromi18n("ERROR_VENDOR_QUESTIONNAIRE"));
+        //Check if data contains certificate property and if yes delete the certificate entry as well
+        if (data.certificate !== null) {
+            await DELETE.from(Certificates).where({ ID: data.certificate.ID });
         }
     }
 
@@ -481,26 +393,11 @@ export class VendorService {
         const { data } = req;
         const { QuestionnaireDepartmentScores, QuestionnaireScores } = cds.entities("opal.esourcing");
 
-        // Check if data is an object, if yes look for certificate property is not null
-        if (Array.isArray(data)) {
-            // Get unique department IDs from the data
-            const dataArray = data as QuestionnaireDepartmentScore[];
-            // Delete all previous records of the same department id records. So it will insert new records
-            for (const departmentScore of dataArray) {
-                await DELETE.from(QuestionnaireDepartmentScores).where({
-                    ID: departmentScore.ID
-                });
-                await DELETE.from(QuestionnaireScores).where({
-                    department_ID: departmentScore.ID
-                });
-            }
-        } else {
-            //Delete only yhe questionnaire department scores for the department
-            await DELETE.from(QuestionnaireDepartmentScores).where({ ID: data.ID });
+        //Delete only yhe questionnaire department scores for the department
+        await DELETE.from(QuestionnaireDepartmentScores).where({ ID: data.ID });
 
-            //Delete only yhe questionnaire  scores for the department
-            await DELETE.from(QuestionnaireScores).where({ department_ID: data.ID });
-        }
+        //Delete only yhe questionnaire  scores for the department
+        await DELETE.from(QuestionnaireScores).where({ department_ID: data.ID });
     }
 
     /**
@@ -799,7 +696,6 @@ export class VendorService {
         const contractStatusDesc = contractStatusText?.description ?? "No Contracts";
         await UPDATE(Vendors).set({ contractStatus: contractStatusDesc }).where({ ID: vendor.ID });
     }
-    /** PRIVATE METHODS */
 
     /**
      * Determines the prequalification status based on the vendor's questionnaires.
@@ -923,33 +819,7 @@ export class VendorService {
             return true;
         }
     }
-    /**
-     * Submits all the departments for the vendor questionnaire.
-     * @param resultsId
-     * @param vendorQuestionnaire
-     * @param uniqueDepartmentIds
-     */
-    private async questionnaireSubmitAll(resultsId: string, vendorQuestionnaire: VendorQuestionnaire, uniqueDepartmentIds: string[]) {
-        const { QuestionnaireResults, QuestionnaireDepartmentStatus } = cds.entities("opal.esourcing");
 
-        //Update the isSubmittedAlready flag to true
-        await UPDATE(QuestionnaireResults).byKey(resultsId).set({ isSubmittedAlready: true });
-
-        // Update the status of the vendor questionnaire
-        await UPDATE(VendorQuestionnaire).byKey(vendorQuestionnaire.ID).set({ status: PrequalificationStatus.PendingApproval });
-
-        // Update department status to Pending Approval
-        await Promise.all(
-            uniqueDepartmentIds.map(async (departmentId) => {
-                await UPDATE(QuestionnaireDepartmentStatus)
-                    .where({
-                        questionnaireResults_ID: resultsId,
-                        departmentId: departmentId
-                    })
-                    .set({ status: PrequalificationStatus.PendingApproval });
-            })
-        );
-    }
     /**
      * Updates the status of a vendor questionnaire based on the lowest priority status
      * among all associated department statuses.
@@ -1167,49 +1037,5 @@ export class VendorService {
                 .filter(Boolean)
                 .join(", ") ?? null;
         return vendor;
-    }
-    /**
-     * Updates the questionnaire data in the database.
-     * @param data The questionnaire answer data to update.
-     * @param resultsId The ID of the questionnaire results.
-     * @param vendor The vendor associated with the questionnaire.
-     */
-    private async updateQuestionnaireData(data: QuestionnaireAnswer[], resultsId: string, vendor: Vendor) {
-        const { QuestionnaireDepartmentStatus } = cds.entities("opal.esourcing");
-        // Get all the records with isSubmit is not null from data
-        const toUpdateDeptRecords = data.filter((item: QuestionnaireAnswer) => item.isSubmit !== null);
-
-        if (toUpdateDeptRecords.length > 0) {
-            // Assuming UI will send only one department data at a time
-            // Update department status
-            const status = toUpdateDeptRecords[0].isSubmit === true ? PrequalificationStatus.PendingApproval : PrequalificationStatus.Draft;
-            await UPDATE(QuestionnaireDepartmentStatus)
-                .where({
-                    questionnaireResults_ID: resultsId,
-                    departmentId: data[0].departmentId as string
-                })
-                .set({ status: status });
-            //Send email to the approvers
-            if (toUpdateDeptRecords[0].isSubmit === true && vendor?.ID)
-                this.emailService.sendQuestionnaireSubmissionEmail(vendor?.ID ?? "", vendor?.name, resultsId, data[0].departmentId ?? "");
-        }
-    }
-    /**
-     * Determines the certification status of a given certificate based on its expiry date.
-     *
-     * @param certificate - The certificate object containing the expiry date.
-     * @returns {CertificationStatus} - The status of the certificate:
-     * - `CertificationStatus.Expired` if the certificate has already expired.
-     * - `CertificationStatus.Expiring` if the certificate is set to expire within the next 14 days.
-     * - `CertificationStatus.Active` if the certificate is neither expired nor expiring soon.
-     */
-    private async getCertificateStatus(certificate: Certificate) {
-        if (certificate.expiryDate && new Date(certificate.expiryDate) < new Date()) {
-            return CertificationStatus.Expired;
-        } else if (certificate.expiryDate && new Date(certificate.expiryDate) < new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)) {
-            return CertificationStatus.Expiring;
-        } else {
-            return CertificationStatus.Active;
-        }
     }
 }

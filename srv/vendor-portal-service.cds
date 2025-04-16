@@ -128,6 +128,11 @@ service VendorPortalService {
   }])
   action   toggleUserStatus(activate : Boolean, email : String);
 
-  function getInitialInfo() returns db.VendorPortalInitialInfo;
+  action   submitQuestionnaire(resultsId : UUID,
+                               departmentId : db.QuestionnaireId,
+                               isSubmit : Boolean,
+                               answers : array of QuestionnaireAnswers) returns String;
+
+  function getInitialInfo()                                             returns db.VendorPortalInitialInfo;
 
 }

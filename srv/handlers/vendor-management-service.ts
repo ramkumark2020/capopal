@@ -81,11 +81,6 @@ export class VendorManagementService extends cds.ApplicationService {
             return await this.vendorManagementService.onBeforeQuestionnaireResultsCreate(req);
         });
 
-        this.on("CREATE", "QuestionnaireAnswers", async (req, next) => {
-            await this.vendorManagementService.onQuestionnaireAnswersCreate(req);
-            return await next();
-        });
-
         this.before("CREATE", "QuestionnaireDepartmentScores", async (req) => {
             return await this.vendorManagementService.onBeforeScoringCreate(req);
         });
