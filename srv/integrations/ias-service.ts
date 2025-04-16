@@ -280,7 +280,7 @@ export abstract class IdentityAuthentication {
                 givenName: user.name?.givenName
             },
             displayName: user.displayName,
-            userType: isInternalUser ? "employee" : "external",
+            userType: isInternalUser ? "employee" : "public",
             active: user.active,
             emails: [
                 {
