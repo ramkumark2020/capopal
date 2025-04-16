@@ -634,6 +634,37 @@ export class EmailService {
             this.handleEmailError(`Failed to send vendor certificate submitted email`, error);
         }
     }
+
+    /**
+     * Send welcom email to new vendor user
+     */
+    public async sendVendorUserWelcomeEmail(user: UsersList) {
+        try {
+            const subject: string = "Welcome to Opal!";
+            const content = `
+            <p>Hi {{user.firstName}},</p>
+            <p>Welcome to the Opal eSOURCE Vendor Portal.</p>
+            <p>Please activate your account and set your password via the email from SAP IAS, then use the below link to access the Opal eSOURCE Vendor Portal:</p>
+            <p><a href="{{portal.vendorPortal}}" target="_blank">Opal eSOURCE Vendor Portal</a></p>
+            <p>In the Opal eSOURCE Vendor Portal, you can complete questionnaires and upload your certificates.</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
+            const recipients = [{ emailAddress: { address: user.email, name: user.displayName } }];
+            const email = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(content.replaceAll("\n", ""))
+                .addRecipients(recipients)
+                .addAttachments(await this.getOpalLogo());
+            //set replacement tags
+            const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-portal")) + "";
+            email.replaceTag("user.firstName", user?.firstName ?? "");
+            email.replaceTag("portal.vendorPortal", portalUrl);
+            await this.graphService.sendEmail(email.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send vendor user welcome email`, error);
+        }
+    }
     /** PRIVATE METHODS */
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

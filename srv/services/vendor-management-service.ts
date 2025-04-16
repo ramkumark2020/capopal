@@ -83,6 +83,16 @@ export class VendorService {
         }
     }
     /**
+     * This method is called after a user is created to send a welcome email to the user.
+     * It uses the email service to send the email.
+     *
+     * @param data The user data that includes the newly created user information.
+     */
+    public async onAfterUserCreate(data: UsersList) {
+        //Send welcome email to the user
+        this.emailService.sendVendorUserWelcomeEmail(data);
+    }
+    /**
      * Handles the "Vendor Update and Vendor Create " event to perform validation before updating a vendor.
      *
      * This function checks if the provided `sapVendorID` in the request data already exists

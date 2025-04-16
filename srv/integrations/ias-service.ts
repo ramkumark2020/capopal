@@ -290,7 +290,7 @@ export abstract class IdentityAuthentication {
             ],
             "urn:ietf:params:scim:schemas:extension:sap:2.0:User": {
                 targetUrl: targetUrl,
-                sendMail: false
+                sendMail: !isInternalUser
             }
         };
     }
