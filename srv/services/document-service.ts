@@ -13,7 +13,7 @@ export abstract class DocumentService {
      * @throws {GeneralHTTPException} If there is an error reading the document.
      */
     public static async getQuestionnaireDocumentByName(documentType: string) {
-        const filePath = "srv/resources/questionnaire/"; //default path, overwrite in switch if needed
+        const filePath = "srv/resources/questionnaire/"; //default path
         let fileName = "";
         let mimeType = ""; //default type, overwrite in switch if needed
         switch (documentType) {

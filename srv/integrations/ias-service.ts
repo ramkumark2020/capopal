@@ -126,13 +126,14 @@ export abstract class IdentityAuthentication {
     /**
      * Creates a new user account in the IAS system with specific attributes.
      * @param user The user data to create the account with.
+     * @param targetUrl The target URL for the IAS service.
      * @returns A promise resolving to the Axios response from the create operation, or undefined if an error occurs.
      */
-    public static async createIASAccount(user: BTPToIASUser): Promise<IASUserType | undefined> {
+    public static async createIASAccount(user: BTPToIASUser, targetUrl: string): Promise<IASUserType | undefined> {
         try {
             const url = `/scim/Users`;
             const isInternalUser = user.email?.endsWith(OPALCONSTANTS.EMAIL);
-            const payload = this.formatCreatePayload(user, !!isInternalUser);
+            const payload = this.formatCreatePayload(user, !!isInternalUser, targetUrl);
             let retries = 0;
             while (retries < 3) {
                 try {
@@ -162,7 +163,7 @@ export abstract class IdentityAuthentication {
      * @param iasUserData Array of user data conforming to the BTPToIASUser interface.
      * @returns AxiosResponse if successful, undefined if an error occurs after the retry limit is reached.
      */
-    public static async createIASUserInBulk(iasUserData: BTPToIASUser[]): Promise<AxiosResponse | undefined> {
+    public static async createIASUserInBulk(iasUserData: BTPToIASUser[], targetUrl: string): Promise<AxiosResponse | undefined> {
         const url = `/scim/Bulk`;
         const oBulkPayload = {
             schemas: ["urn:ietf:params:scim:api:messages:2.0:BulkRequest"],
@@ -175,7 +176,7 @@ export abstract class IdentityAuthentication {
                 method: "POST",
                 bulkId: randomUUID(),
                 path: "/Users",
-                data: this.formatCreatePayload(user, !!isInternalUser)
+                data: this.formatCreatePayload(user, !!isInternalUser, targetUrl)
             });
         });
         let retries = 0;
@@ -269,7 +270,7 @@ export abstract class IdentityAuthentication {
      * @param user The user data to be formatted.
      * @returns A properly formatted payload for the IAS user creation endpoint.
      */
-    private static formatCreatePayload(user: BTPToIASUser, isInternalUser: boolean) {
+    private static formatCreatePayload(user: BTPToIASUser, isInternalUser: boolean, targetUrl: string) {
         return {
             schemas: ["urn:ietf:params:scim:schemas:core:2.0:User", "urn:ietf:params:scim:schemas:extension:sap:2.0:User"],
             id: user.id,
@@ -288,8 +289,8 @@ export abstract class IdentityAuthentication {
                 }
             ],
             "urn:ietf:params:scim:schemas:extension:sap:2.0:User": {
-                targetUrl: "https://cerpass-cerp.cerpassonline.com",
-                sendMail: !isInternalUser //no email to internal user
+                targetUrl: targetUrl,
+                sendMail: !isInternalUser
             }
         };
     }

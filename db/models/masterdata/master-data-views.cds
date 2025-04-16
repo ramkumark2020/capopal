@@ -33,11 +33,34 @@ view ProcurementCategoryVH as
     select from db.MasterData {
         key code,
             description,
+            category,
+            parent,
             sortOrder
     }
     where
             active   = true
         and category = 'PC';
+
+@readonly
+view PortfolioCategoryVH as
+    select from db.MasterData {
+        key code,
+            description,
+            sortOrder
+    }
+    where
+            active   = true
+        and category = 'PORTFOLIOCAT';
+
+view PortfolioManagerVH as
+    select from db.MasterData {
+        key code,
+            description,
+    }
+    where
+            active   = true
+        and category = '';
+
 
 @readonly
 view BusinessUnitVH as

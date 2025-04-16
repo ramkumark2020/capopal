@@ -15,10 +15,10 @@ view SourcingManagersVH as
             Users.lastName
     }
     where
-        Users.userGroup.iasGroup.groupName = 'SourcingManager';
+        Users.userGroup.iasGroup.groupName = 'SourcingVendorCoordinator';
 
 @readonly
-view LegalTeamUsers as
+view GMSourcing as
     select from db.BTPIASUsers as Users {
             concat(
                 concat(
@@ -31,7 +31,8 @@ view LegalTeamUsers as
             Users.ID as ID
     }
     where
-        Users.userGroup.iasGroup.groupName = 'SourcingLegalTeam';
+        Users.userGroup.iasGroup.groupName = 'GMSourcing';
+
 
 @readonly
 view EnvironmentalApprovers as
@@ -92,10 +93,9 @@ view StakeHoldersList as
             Users.lastName
     }
     where
-           Users.userGroup.iasGroup.groupName = 'SourcingLegalTeam'
-        or Users.userGroup.iasGroup.groupName = 'SourcingManager'
+           Users.userGroup.iasGroup.groupName = 'GMSourcing'
+        or Users.userGroup.iasGroup.groupName = 'PortfolioManager'
         or Users.userGroup.iasGroup.groupName = 'SourcingTeam'
         or Users.userGroup.iasGroup.groupName = 'ContractApprover'
-        or Users.userGroup.iasGroup.groupName = 'LegalApprover'
         or Users.userGroup.iasGroup.groupName = 'SourcingVendorViewer'
         or Users.userGroup.iasGroup.groupName = 'SourcingVendorCoordinator';

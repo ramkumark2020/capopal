@@ -42,7 +42,7 @@ export class ContractManagementService extends cds.ApplicationService {
             return [
                 { code: IASUSERGROUPS.SOURCING_TEAM.ID, description: IASUSERGROUPS.SOURCING_TEAM.DISPLAYNAME },
                 { code: IASUSERGROUPS.SOURCING_MGR.ID, description: IASUSERGROUPS.SOURCING_MGR.DISPLAYNAME },
-                { code: IASUSERGROUPS.LEGAL_TEAM.ID, description: IASUSERGROUPS.LEGAL_TEAM.DISPLAYNAME }
+                { code: IASUSERGROUPS.GM_SOURCING.ID, description: IASUSERGROUPS.GM_SOURCING.DISPLAYNAME }
             ];
         });
 
@@ -128,9 +128,9 @@ export class ContractManagementService extends cds.ApplicationService {
             }
         });
 
-        this.on("legalTeamApproval", async (req: Request) => {
+        this.on("gmSourcingApproval", async (req: Request) => {
             try {
-                return await this.contractService.legalTeamApproval(req.params?.[0] as string, req.user.id, req.data.isApproved, req.data.comment);
+                return await this.contractService.gmSourcingApproval(req.params?.[0] as string, req.user.id, req.data.isApproved, req.data.comment);
             } catch (error) {
                 GenericErrorHandler.handleError(error);
             }

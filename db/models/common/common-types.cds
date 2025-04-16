@@ -76,73 +76,73 @@ type IASUserName {
 
 @assert.range
 type UserType                  : String enum {
-    ![SourcingManager] = 'Sourcing Manager';
-    ![Lawyer]          = 'Lawyer';
-    ![VendorUsers]     = 'Vendor Users';
-    ![VendorAdmin]     = 'Vendor Admin'
+    ![PortfolioManager] = 'Portfolio Manager';
+    ![Lawyer] = 'Lawyer';
+    ![VendorUsers] = 'Vendor Users';
+    ![VendorAdmin] = 'Vendor Admin'
 
 }
 
 @assert.range
 type PreferredSupplierTier     : String enum {
-    ![Tier1]           = 'Tier 1';
-    ![Tier2]           = 'Tier 2';
-    ![Tier3]           = 'Tier 3';
+    ![Tier1] = 'Tier 1';
+    ![Tier2] = 'Tier 2';
+    ![Tier3] = 'Tier 3';
 }
 
 @assert.range
 type FinancialRatings          : String enum {
-    ![Low]             = 'Low';
-    ![Medium]          = 'Medium';
-    ![High]            = 'High';
+    ![Low] = 'Low';
+    ![Medium] = 'Medium';
+    ![High] = 'High';
 }
 
 @asset.range
 type PrequalificationStatus    : String enum {
-    ![NotInvited]      = 'Not Invited';
-    Invited            = 'Invited';
-    Cancelled          = 'Cancelled';
-    Disabled           = 'Disabled';
-    Expired            = 'Expired';
-    Prequalified       = 'Prequalified';
-    Rejected           = 'Rejected';
+    ![NotInvited] = 'Not Invited';
+    Invited = 'Invited';
+    Cancelled = 'Cancelled';
+    Disabled = 'Disabled';
+    Expired = 'Expired';
+    Prequalified = 'Prequalified';
+    Rejected = 'Rejected';
     ![PendingApproval] = 'Pending Approval';
-    Draft              = 'Draft';
-    Expiring           = 'Expiring';
-    RFI                = 'Request for Information';
-    Approved           = 'Approved';
+    Draft = 'Draft';
+    Expiring = 'Expiring';
+    RFI = 'Request for Information';
+    Approved = 'Approved';
 }
 
 @asset.range
 type ContractStatus            : String(20) enum {
-    Draft              = 'DRAFT';
-    Deleted            = 'DELETED';
-    PendingApproval    = 'PENDINGAPPROVAL';
-    LegalReview        = 'LEGALREVIEW';
-    Approved           = 'APPROVED';
-    Rejected           = 'REJECTED';
-    Executed           = 'EXECUTED';
-    Expired            = 'EXPIRED';
-    Expiring           = 'EXPIRING';
-    Closed             = 'CLOSED';
+    Draft = 'DRAFT';
+    Deleted = 'DELETED';
+    PendingApproval = 'PENDINGAPPROVAL';
+    GMSourcingReview = 'GMSOURCINGREVIEW';
+    Approved = 'APPROVED';
+    Rejected = 'REJECTED';
+    Executed = 'EXECUTED';
+    Expired = 'EXPIRED';
+    Expiring = 'EXPIRING';
+    Closed = 'CLOSED';
 }
 
 @asset.range
 type CertificationStatus       : String enum {
-    Expired            = 'Expired';
-    Expiring           = 'Expiring';
-    Active             = 'Active';
+    Expired = 'Expired';
+    Expiring = 'Expiring';
+    Active = 'Active';
 }
 
 @asset.range
 type CertificationType         : String enum {
-    ![CERT01]          = 'Quality Management System';
-    ![CERT02]          = 'Safety Management System';
-    ![CERT03]          = 'Environment Management System';
-    ![CERT04]          = 'Public Liability Insurance';
-    ![CERT05]          = 'Professional Indemnity Insurance';
-    ![CERT06]          = 'Workers Compensation Insurance';
-    ![CERT07]          = 'Labour Hire Licence';
+    ![CERT01] = 'Quality Management System';
+    ![CERT02] = 'Safety Management System';
+    ![CERT03] = 'Environment Management System';
+    ![CERT04] = 'Public Liability Insurance';
+    ![CERT05] = 'Professional Indemnity Insurance';
+    ![CERT06] = 'Workers Compensation Insurance';
+    ![CERT07] = 'Labour Hire Licence';
 }
 
 type ContractApprovers {

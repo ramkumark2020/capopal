@@ -3,8 +3,8 @@ using {sap_gateway as external} from './external/sap-gateway.csn';
 
 @(requires: [
   'SourcingTeam',
-  'SourcingManager',
-  'SourcingLegalTeam',
+  'PortfolioManager',
+  'GMSourcing',
   'ContractViewer',
 ])
 @(path: 'contract-management')
@@ -16,7 +16,7 @@ service ContractManagementService {
   //          Manageable Entities      */
   //************************************/
 
-  @cds.redirection.target
+      @cds.redirection.target
   entity Contracts                     as projection on db.Contracts
     actions {
       action copy()                                                                      returns String;
@@ -38,9 +38,9 @@ service ContractManagementService {
       action sourcingManagerApproval(isApproved : Boolean, comment : db.ContractComment) returns String;
       @(restrict: [{
         grant: ['*'],
-        to   : ['LegalApprover']
+        to   : ['GMSourcing']
       }])
-      action legalTeamApproval(isApproved : Boolean, comment : db.ContractComment)       returns String;
+      action gmSourcingApproval(isApproved : Boolean, comment : db.ContractComment)      returns String;
     };
 
   @cds.redirection.target
@@ -58,6 +58,15 @@ service ContractManagementService {
       code,
       description.description
     };
+
+  @cds.redirection.target
+  entity ContractPortfolioCategories   as
+    projection on db.ContractPortfolioCategories {
+      contract,
+      code,
+      description.description
+    };
+
 
   @cds.redirection.target
   entity ContractBusinessUnits         as
@@ -134,25 +143,25 @@ service ContractManagementService {
 
     };
 
-  @cds.redirection.target
+
   @readonly
   entity BusinessUnitVH                as projection on db.BusinessUnitVH;
 
   @readonly
+  @cds.redirection.target
   entity ProcurementCategoryVH         as projection on db.ProcurementCategoryVH;
+
+  @readonly
+  entity PortfolioCategoryVH           as projection on db.PortfolioCategoryVH;
 
   @readonly
   entity PriceReviewFrequencyVH        as projection on db.PriceReviewFrequencyVH;
 
   @readonly
-  @cds.redirection.target
   entity PartiesVH                     as projection on db.PartiesVH;
 
   @readonly
   entity RebateReviewFrequencyVH       as projection on db.RebateReviewFrequencyVH;
-
-  @readonly
-  entity LegalTeamVH                   as projection on db.LegalTeamUsers;
 
   @cds.redirection.target
   @readonly

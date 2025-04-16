@@ -1,5 +1,6 @@
 import { BTPIASUser, Contract, ContractStakeholder, SourcingManagersVH } from "#cds-models/opal/esourcing";
 import { UsersList } from "#cds-models/VendorManagementService";
+import cds from "@sap/cds";
 import { Recipient } from "@microsoft/microsoft-graph-types";
 import logger from "cf-nodejs-logging-support";
 import { autoInjectable, container } from "tsyringe";
@@ -9,6 +10,7 @@ import SystemService from "./system-service";
 import { UserManagementHelperService } from "./user-management-service";
 import { QuestionnaireDepartments } from "../literals/enums";
 import fs from "fs";
+import { MasterData } from "#cds-models/ManageMasterDataService";
 @autoInjectable()
 export class EmailService {
     graphService: GraphService = container.resolve(GraphService);
@@ -20,11 +22,7 @@ export class EmailService {
      */
     public async sendContractSubmitEmail(contract: Contract) {
         try {
-            const recipients: Recipient[] = [];
-            const sourcingManagers = await this.userService.getSourcingManagers();
-            sourcingManagers.forEach((manager: SourcingManagersVH) =>
-                recipients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
-            );
+            const recipients: Recipient[] = await this.getPorfolioManagers(contract);
             const subject: string = "Contract for {{business.name}} has been Submitted for Review";
             const content = `
             <p>Hi,</p>
@@ -47,30 +45,21 @@ export class EmailService {
             this.handleEmailError(`Failed to send contract submit email for contract - ${contract?.ID}`, error);
         }
     }
-    /** Sends an email to legal team review notifying of contract L2 approval
-     * @param contract - The contract object with required expands e.g. vendor, lawyerReview
+    /** Sends an email to GM Sourcing review notifying of contract L2 approval
+     * @param contract - The contract object with required expands e.g. vendor
      */
-    public async sendContractLegalReviewEmail(contract: Contract) {
+    public async sendContractGMSourcingReviewEmail(contract: Contract) {
         try {
             const recipients: Recipient[] = [];
-            if (contract.lawyerReview?.email) {
-                recipients.push({
-                    emailAddress: {
-                        address: contract.lawyerReview?.email,
-                        name: `${contract.lawyerReview?.firstName} ${contract.lawyerReview?.lastName}`
-                    }
-                });
-            } else {
-                //send to all lawyers if contract lawyer is not found
-                const legalTeam = await this.userService.getLegalReviewers();
-                legalTeam.forEach((lawyer: SourcingManagersVH) =>
-                    recipients.push({ emailAddress: { address: lawyer.email, name: `${lawyer.firstName} ${lawyer.lastName}` } })
-                );
-            }
-            const subject: string = "Contract for {{business.name}} requires Legal Review";
+            //send to all lawyers if contract lawyer is not found
+            const gmSourcing = await this.userService.getGMSourcing();
+            gmSourcing.forEach((lawyer: SourcingManagersVH) =>
+                recipients.push({ emailAddress: { address: lawyer.email, name: `${lawyer.firstName} ${lawyer.lastName}` } })
+            );
+            const subject: string = "Contract for {{business.name}} requires GM Sourcing Review";
             const content = `
             <p>Hi,</p>
-            <p>A contract for {{business.name}} has been submitted for legal review.</p>
+            <p>A contract for {{business.name}} has been submitted for GM Sourcing review.</p>
             <p>You can log into the Opal <a href="{{portal.contract}}" target="_blank">eSOURCE Contract Management</a> App via Okta to review the details and Approve.</p>
             <p>Thanks,</p>
             <p>The Opal Sourcing Team</p>
@@ -502,7 +491,7 @@ export class EmailService {
             const smContent = `
             <p>Hi,</p>
             <p>{{business.name}}'s certificate has expired.</p>          
-            <p>You can log into the Opal eSOURCE Vendor Management App via Okta to review the details, or upload a certificate on behalf of the vendor.</p>
+            <p>You can log into the Opal eSOURCE Vendor Management App via Okta to review the details.</p>
             <p>Thanks,</p>
             <p>The Opal Sourcing Team</p>
              <img src="cid:companyLogo" alt="Company Logo">`;
@@ -645,12 +634,76 @@ export class EmailService {
             this.handleEmailError(`Failed to send vendor certificate submitted email`, error);
         }
     }
+
+    /**
+     * Send welcom email to new vendor user
+     */
+    public async sendVendorUserWelcomeEmail(user: UsersList) {
+        try {
+            const subject: string = "Welcome to Opal!";
+            const content = `
+            <p>Hi {{user.firstName}},</p>
+            <p>Welcome to the Opal eSOURCE Vendor Portal.</p>
+            <p>Please activate your account and set your password via the email from SAP IAS, then use the below link to access the Opal eSOURCE Vendor Portal:</p>
+            <p><a href="{{portal.vendorPortal}}" target="_blank">Opal eSOURCE Vendor Portal</a></p>
+            <p>In the Opal eSOURCE Vendor Portal, you can complete questionnaires and upload your certificates.</p>
+            <p>Thanks,</p>
+            <p>The Opal Sourcing Team</p>
+             <img src="cid:companyLogo" alt="Company Logo">`;
+            const recipients = [{ emailAddress: { address: user.email, name: user.displayName } }];
+            const email = new EmailBuilder()
+                .setSubject(subject)
+                .setContent(content.replaceAll("\n", ""))
+                .addRecipients(recipients)
+                .addAttachments(await this.getOpalLogo());
+            //set replacement tags
+            const portalUrl = (await this.systemService.getFrontEndPortalURL("vendor-portal")) + "";
+            email.replaceTag("user.firstName", user?.firstName ?? "");
+            email.replaceTag("portal.vendorPortal", portalUrl);
+            await this.graphService.sendEmail(email.build());
+        } catch (error) {
+            this.handleEmailError(`Failed to send vendor user welcome email`, error);
+        }
+    }
     /** PRIVATE METHODS */
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     private handleEmailError(message: string, error: any) {
         logger.error(message, error);
     }
+
+    /**
+     * Prepares recipient list for contract submit for L1 approvers
+     * @param contract - Contract object
+     * @returns List of recipients
+     */
+    private async getPorfolioManagers(contract: Contract) {
+        const { MasterData } = cds.entities("opal.esourcing");
+        const portfolioManagers: string[] = [];
+        if (contract.portfolioCategories) {
+            for (const portfolioCategory of contract.portfolioCategories) {
+                const results = await SELECT.from(MasterData)
+                    .where({ category: "PORTFOLIOMGR", parent_code: portfolioCategory.code })
+                    .columns("description");
+                results.forEach((result: MasterData) => {
+                    if (result.description) {
+                        portfolioManagers.push(result.description);
+                    }
+                });
+            }
+        }
+        const recipients: Recipient[] = [];
+        for (const managerEmail of portfolioManagers) {
+            const hanaUser = await this.userService.getHanaUserByEmail(managerEmail);
+            if (hanaUser) {
+                recipients.push({ emailAddress: { address: hanaUser.email, name: `${hanaUser.firstName} ${hanaUser.lastName}` } });
+            } else {
+                recipients.push({ emailAddress: { address: managerEmail, name: managerEmail } });
+            }
+        }
+        return recipients;
+    }
+
     /**
      * Prepares recipient list for contract approval/rejection
      * @param contract - Contract object

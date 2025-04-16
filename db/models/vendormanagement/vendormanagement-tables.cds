@@ -26,6 +26,8 @@ entity Vendors : cuid, managed {
     fax                            : String(20);
     procurementCategories          : Composition[1, * ] of ProcurementCategory
                                          on procurementCategories.parent = $self;
+    portfolioCategories            : Composition[1, * ] of PortfolioCategory
+                                         on portfolioCategories.parent = $self;
     businessUnits                  : Composition[1, * ] of BusinessUnit
                                          on businessUnits.parent = $self;
     businessUnitManager            : db.DisplayName;
@@ -101,6 +103,11 @@ entity SecondarySapNumber {
 
 entity ProcurementCategory : MultiSelect {
     description : Association to one db.ProcurementCategoryVH
+                      on description.code = code;
+}
+
+entity PortfolioCategory : MultiSelect {
+    description : Association to one db.PortfolioCategoryVH
                       on description.code = code;
 }
 

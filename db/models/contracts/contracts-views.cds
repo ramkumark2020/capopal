@@ -24,19 +24,20 @@ view ContractsOverview as
         sites,
         regions,
         procurementCategories,
+        portfolioCategories,
         businessUnits,
         effectiveDate,
         expirationDate,
         contractTerm,
         case
             when
-                status.code = 'LEGALREVIEW'
+                status.code = 'GMSOURCINGREVIEW'
             then
-                'SourcingLegalTeam'
+                'GMSourcing'
             when
                 status.code = 'PENDINGAPPROVAL'
             then
-                'SourcingManager'
+                'PortfolioManager'
             else
                 'SourcingTeam'
         end                           as assignedToTeam : String,

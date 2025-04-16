@@ -2,16 +2,18 @@ import { BTPIASGroup, BTPIASUsersGroup, IASUser } from "#cds-models/opal/esourci
 import { Users, UsersList } from "#cds-models/VendorManagementService";
 import cds from "@sap/cds";
 import { randomUUID } from "crypto";
-import { autoInjectable } from "tsyringe";
+import { autoInjectable, container } from "tsyringe";
 import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 import { I18n } from "../i18n/i18n";
 import { IdentityAuthentication } from "../integrations/ias-service";
 import { OPALCONSTANTS } from "../literals/constants";
 import { ExternalVendorUserRole } from "../literals/enums";
 import { IASGroupUsers, MyError } from "../types/common-types";
+import SystemService from "./system-service";
 
 @autoInjectable()
 export class UserManagementHelperService {
+    readonly systemService: SystemService = container.resolve(SystemService);
     /**
      * Handles daily tasks for the user management service.
      * This method is called once a day to perform tasks such as fetching and updating IAS users and groups.
@@ -130,8 +132,9 @@ export class UserManagementHelperService {
             iasUsers.push(iasUser);
         });
         try {
+            const portalUrl = await this.systemService.getFrontEndPortalURL("vendor-portal");
             if (iasUsers.length == 1) {
-                const user = await IdentityAuthentication.createIASAccount(iasUsers[0]);
+                const user = await IdentityAuthentication.createIASAccount(iasUsers[0], portalUrl ?? "");
                 if (user) {
                     const iasGroupUser: IASGroupUsers = {
                         groupId: iasUsers[0].role ? await this.getIASGroupIdByName(iasUsers[0].role) : "",
@@ -147,7 +150,7 @@ export class UserManagementHelperService {
                     }
                 }
             } else if (iasUsers.length > 1) {
-                await IdentityAuthentication.createIASUserInBulk(iasUsers);
+                await IdentityAuthentication.createIASUserInBulk(iasUsers, portalUrl ?? "");
                 const iasGroupUsers: IASGroupUsers[] = [];
                 iasUsers.forEach(async (iasUser) => {
                     iasGroupUsers.push({
@@ -200,6 +203,10 @@ export class UserManagementHelperService {
         const { SourcingManagersVH } = cds.entities("opal.esourcing");
         return await cds.run(SELECT.from(SourcingManagersVH));
     }
+    public async getPorfolioManagers() {
+        const { PortfolioManagers } = cds.entities("opal.esourcing");
+        return await cds.run(SELECT.from(PortfolioManagers));
+    }
     /**
      * Method to get sourcing managers for Vendor
      * @param vendorId - Vendor ID
@@ -224,14 +231,16 @@ export class UserManagementHelperService {
         const vendorUsers: UsersList[] = await SELECT.from(UsersList).where({ vendor_ID: vendorId, type: "Vendor Users" });
         return vendorUsers;
     }
+
     /**
-     * Method to get legal team members
+     * Method to get contract level 2 approvers / GM Sourcing
      * @returns List of users
      */
-    public async getLegalReviewers() {
-        const { LegalTeamUsers } = cds.entities("opal.esourcing");
-        return await SELECT.from(LegalTeamUsers);
+    public async getGMSourcing() {
+        const { GMSourcing } = cds.entities("opal.esourcing");
+        return await SELECT.from(GMSourcing);
     }
+
     /**
      * Method to get procurement approvers
      * @returns List of users
@@ -253,8 +262,8 @@ export class UserManagementHelperService {
      * @returns List of users
      */
     public async getHealthAndSafetyApprovers() {
-        const { HealthAndSafetyApprovers } = cds.entities("opal.esourcing");
-        return await SELECT.from(HealthAndSafetyApprovers);
+        const { HealthSafetyApprovers } = cds.entities("opal.esourcing");
+        return await SELECT.from(HealthSafetyApprovers);
     }
 
     /**
