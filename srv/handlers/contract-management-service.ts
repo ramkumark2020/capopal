@@ -5,7 +5,7 @@ import { GenericErrorHandler } from "../exceptions/generic-error-handler";
 import { IASUSERGROUPS } from "../literals/constants";
 import { AttachmentService } from "../services/attachment-service";
 import { ContractService } from "../services/contract-management-service";
-import { UserHelperService } from "srv/services/user-helper-service";
+import { UserHelperService } from "../services/user-helper-service";
 
 export class ContractManagementService extends cds.ApplicationService {
     attachmentService: AttachmentService = container.resolve(AttachmentService);
