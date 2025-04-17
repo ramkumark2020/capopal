@@ -5,12 +5,12 @@ import { GenericErrorHandler } from "../exceptions/generic-error-handler";
 import { IASUSERGROUPS } from "../literals/constants";
 import { AttachmentService } from "../services/attachment-service";
 import { ContractService } from "../services/contract-management-service";
-import { UserManagementHelperService } from "../services/user-management-service";
+import { UserHelperService } from "srv/services/user-helper-service";
 
 export class ContractManagementService extends cds.ApplicationService {
     attachmentService: AttachmentService = container.resolve(AttachmentService);
     contractService: ContractService = container.resolve(ContractService);
-    userManagement: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    userHelperService: UserHelperService = container.resolve(UserHelperService);
 
     init() {
         this.on("READ", "SitesVH", async (req: Request) => {
@@ -28,13 +28,13 @@ export class ContractManagementService extends cds.ApplicationService {
         });
 
         this.after("CREATE", "Contracts", async (data, req) => {
-            const loggedInUserID = (await this.userManagement.getHanaUserByEmail(req.user.id))?.ID;
+            const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(req.user.id))?.ID;
             await this.contractService.createChangeLog(data?.ID, loggedInUserID, null, ContractStatus.Draft, "Contract Created", null);
             await this.contractService.onAfterCreateContract(data?.ID);
         });
 
         this.after("UPDATE", "Contracts", async (data, req) => {
-            const loggedInUserID = (await this.userManagement.getHanaUserByEmail(req.user.id))?.ID;
+            const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(req.user.id))?.ID;
             await this.contractService.createChangeLog(data?.ID, loggedInUserID, null, null, "Contract Details Updated", null);
         });
 

@@ -1,14 +1,18 @@
 {
   "requires": {
     "[hybrid]": {
-      "sap_gateway": {
-        "kind": "odata-v2",
-        "model": "srv/external/sap-gateway",
-        "credentials": {
-          "destination": "SAPGatewayBasicAuth",
-          "path": "/sap/opu/odata/SAP/ZSGS_ZM_ESOURCE_SRV",
-          "requestTimeout": 80000,
-          "forwardAuthToken": false
+      "destinations": {
+        "binding": {
+          "type": "cf",
+          "apiEndpoint": "https://api.cf.ap20.hana.ondemand.com",
+          "org": "opaldev",
+          "space": "dev",
+          "instance": "esourcing-destination",
+          "key": "esourcing-destination-key"
+        },
+        "kind": "destinations",
+        "vcap": {
+          "name": "destinations"
         }
       },
       "connectivity": {
@@ -18,27 +22,11 @@
           "org": "opaldev",
           "space": "dev",
           "instance": "esourcing-connectivity",
-          "key": "esourcing-connectivity-key",
-          "resolved": false
+          "key": "esourcing-connectivity-key"
         },
         "kind": "connectivity",
         "vcap": {
           "name": "connectivity"
-        }
-      },
-      "destinations": {
-        "binding": {
-          "type": "cf",
-          "apiEndpoint": "https://api.cf.ap20.hana.ondemand.com",
-          "org": "opaldev",
-          "space": "dev",
-          "instance": "esourcing-destination",
-          "key": "esourcing-destination-key",
-          "resolved": false
-        },
-        "kind": "destinations",
-        "vcap": {
-          "name": "destinations"
         }
       },
       "auth": {
@@ -48,8 +36,7 @@
           "org": "opaldev",
           "space": "dev",
           "instance": "esourcing-auth",
-          "key": "esourcing-auth-key",
-          "resolved": false
+          "key": "esourcing-auth-key"
         },
         "kind": "xsuaa-auth",
         "vcap": {
@@ -63,10 +50,9 @@
           "org": "opaldev",
           "space": "dev",
           "instance": "esourcing-db",
-          "key": "esourcing-db-key",
-          "resolved": false
+          "key": "esourcing-db-key"
         },
-        "kind": "hana",
+        "kind": "hana-cloud",
         "vcap": {
           "name": "db"
         }
@@ -78,8 +64,7 @@
           "org": "opaldev",
           "space": "dev",
           "instance": "esourcing-jobscheduler",
-          "key": "esourcing-jobscheduler-key",
-          "resolved": false
+          "key": "esourcing-jobscheduler-key"
         },
         "vcap": {
           "name": "custom-service:esourcing-jobscheduler"

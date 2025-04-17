@@ -39,6 +39,7 @@ import { EmailService } from "./email-service";
 import moment from "moment";
 import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 import { QuestionnaireTemplate } from "#cds-models/ManageMasterDataService";
+import { UserHelperService } from "./user-helper-service";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -47,6 +48,7 @@ export class VendorService {
     dmsService: DMSService = container.resolve(DMSService);
     graphService: GraphService = container.resolve(GraphService);
     userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    userHelperService: UserHelperService = container.resolve(UserHelperService);
     emailService: EmailService = container.resolve(EmailService);
 
     /**
@@ -299,7 +301,7 @@ export class VendorService {
             throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_USER_NOT_FOUND"), 400);
         }
 
-        const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+        const sourcingManagers = await this.userHelperService.getSourcingManagersByVendor(vendorId);
         // Validate if the same template is already in Prequlified status for the same vendor
         const templateEntriesNotExist = await this.validateQuestionnaireTemplate(vendorId, templateId);
 

@@ -1,8 +1,8 @@
 import { autoInjectable, container } from "tsyringe";
-import { UserManagementHelperService } from "./user-management-service";
+import { UserHelperService } from "./user-helper-service";
 @autoInjectable()
 export class InterceptorHelperService {
-    userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    userService: UserHelperService = container.resolve(UserHelperService);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     public async performLoggedInUserCheck(jwt: any) {
         const sLoggedInUserID = jwt.email;

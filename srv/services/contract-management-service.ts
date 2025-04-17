@@ -9,15 +9,15 @@ import { DMSService } from "../integrations/dms-service";
 import { IASUSERGROUPS, XSSCOPES } from "../literals/constants";
 import Utils from "../utils/util";
 import { EmailService } from "./email-service";
-import { UserManagementHelperService } from "./user-management-service";
 import { VendorService } from "./vendor-management-service";
+import { UserHelperService } from "./user-helper-service";
 /**
  * A helper class for contract-management handlers
  */
 @autoInjectable()
 export class ContractService {
     dmsService: DMSService = container.resolve(DMSService);
-    userManagement: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    userHelperService: UserHelperService = container.resolve(UserHelperService);
     emailService: EmailService = container.resolve(EmailService);
     vendorManagementService: VendorService = container.resolve(VendorService);
 
@@ -32,7 +32,7 @@ export class ContractService {
         const contract = await this.getContractById(contractId, true);
         if (contract.status_code !== ContractStatus.Draft && contract.status_code !== ContractStatus.Rejected)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_ALREADY_SUBMITTED"), 400);
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         const status = contract.isExecutedContract ? ContractStatus.Executed : ContractStatus.PendingApproval;
         await this.saveContract(contractId, { status_code: status, submittedBy_ID: loggedInUserID });
         await this.createChangeLog(
@@ -59,7 +59,7 @@ export class ContractService {
         const contract = await this.getContractById(contractId);
         if (contract.status_code !== ContractStatus.PendingApproval)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         const status = ContractStatus.Draft;
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Withdrawn", null);
@@ -77,7 +77,7 @@ export class ContractService {
         const contract = await this.getContractById(contractId);
         if (contract.status_code !== ContractStatus.Approved && contract.status_code !== ContractStatus.Executed)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         const status = ContractStatus.Closed;
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Closed", null);
@@ -95,7 +95,7 @@ export class ContractService {
         const contract = await this.getContractById(contractId, true);
         if (contract.status_code !== ContractStatus.Closed)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         const changeLogs = contract.changeLogs?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         const lastStatusChangeLog = changeLogs?.find(
             (log: any) => log.newStatus_code !== null && log.newStatus_code !== "" && log.newStatus_code !== ContractStatus.Closed
@@ -118,7 +118,7 @@ export class ContractService {
         const contract = await this.getContractById(contractId);
         if (contract.status_code !== ContractStatus.Approved)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         const status = ContractStatus.Executed;
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Excuted", null);
@@ -138,7 +138,7 @@ export class ContractService {
         const contract = await this.getContractById(contractId, true);
         if (contract.status_code !== ContractStatus.PendingApproval)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         const changeLogActivityTitle = isApproved === true ? "Portfolio Manager Approved" : "Contract Rejected";
         const status: ContractStatus = isApproved === true ? ContractStatus.GMSourcingReview : ContractStatus.Rejected;
         await this.saveContract(contractId, { status_code: status });
@@ -162,7 +162,7 @@ export class ContractService {
         const contract = await this.getContractById(contractId, true);
         if (contract.status_code !== ContractStatus.GMSourcingReview)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         const changeLogActivityTitle = isApproved === true ? "GM Sourcing Approved" : "Contract GM Sourcing Rejected";
         const status: ContractStatus = isApproved === true ? ContractStatus.Approved : ContractStatus.Rejected;
         await this.saveContract(contractId, { status_code: status });
@@ -189,7 +189,7 @@ export class ContractService {
         newContract.changeLogs = [];
         const results = (await this.createContract(newContract)) as any[];
         const newContractId = [...results][0].ID;
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         await this.createChangeLog(newContractId, loggedInUserID, null, ContractStatus.Draft, `Contract Copied from ${contract.contractName}`, null);
         await this.updateVendorContractStatus(contract.vendor_ID);
         return newContractId;
@@ -210,7 +210,7 @@ export class ContractService {
         newContract.changeLogs = [];
         const results = (await this.createContract(newContract)) as any[];
         const newContractId = [...results][0].ID;
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         await this.createChangeLog(
             newContractId,
             loggedInUserID,
@@ -238,7 +238,7 @@ export class ContractService {
         newContract.changeLogs = [];
         const results = (await this.createContract(newContract)) as any[];
         const newContractId = [...results][0].ID;
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         await this.createChangeLog(
             newContractId,
             loggedInUserID,
