@@ -71,7 +71,9 @@ export class VendorService {
             }
         }
         const btpIASUser = await SELECT.one.from(BTPIASUsers).where({ email: data.email });
-        if (btpIASUser) {
+        if (btpIASUser && !btpIASUser.isActive) {
+            await this.userService.toggleUserStatus(btpIASUser.email, true);
+        } else if (btpIASUser && btpIASUser.isActive) {
             return;
         } else {
             const user: Users = [];
@@ -188,7 +190,7 @@ export class VendorService {
         const vendorUsers = await SELECT.from(UsersList).where({ vendor_ID: vendorID });
         if (vendorUsers.length > 0) {
             vendorUsers.forEach(async (user: UsersList) => {
-                await this.userService.toggleUserStatus(user.email as string, false);
+                await this.userService.toggleUserStatus(user.email as string, true);
             });
         }
     }

@@ -103,6 +103,7 @@ export class UserManagementHelperService {
             const userList: UsersList = await SELECT.one.from(UsersList).where({ email: email });
             this.emailService.sendVendorUserWelcomeEmail(userList);
         }
+        await UPDATE(BTPIASUsers).where({ email: email }).set({ isActive: activation });
         return await UPDATE(UsersList).where({ email: email }).set({ isActive: activation });
     }
 

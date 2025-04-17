@@ -9,11 +9,13 @@ import { UserManagementHelperService } from "../services/user-management-service
 import { VendorService } from "../services/vendor-management-service";
 import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 import { I18n } from "../i18n/i18n";
+import { UserHelperService } from "../services/user-helper-service";
 
 export class VendorManagementService extends cds.ApplicationService {
     destService: DestinationService = container.resolve(DestinationService);
     vendorManagementService: VendorService = container.resolve(VendorService);
     userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    userHelperService: UserHelperService = container.resolve(UserHelperService);
     graphService: GraphService = container.resolve(GraphService);
     attachmentService: AttachmentService = container.resolve(AttachmentService);
     init() {
@@ -47,12 +49,18 @@ export class VendorManagementService extends cds.ApplicationService {
                 return await this.vendorManagementService.onBeforeUserCreate(data, req);
             }
         });
-
+        this.on("CREATE", "UsersList", async (req, next) => {
+            const { data } = req;
+            const btpUser = await this.userHelperService.checkVendorUserExist(data.email);
+            if (!btpUser) {
+                return await next();
+            }
+        });
         this.before("UPDATE", "UsersList", async (req) => {
             return await this.vendorManagementService.onBeforeUserUpdate(req);
         });
         this.after("CREATE", "UsersList", async (data) => {
-            if (data.type == UserTypes.VendorUsers) {
+            if (data && data.type == UserTypes.VendorUsers) {
                 return await this.vendorManagementService.onAfterUserCreate(data);
             }
         });
