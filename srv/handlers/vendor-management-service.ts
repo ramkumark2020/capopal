@@ -10,6 +10,7 @@ import { VendorService } from "../services/vendor-management-service";
 import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 import { I18n } from "../i18n/i18n";
 import { UserHelperService } from "../services/user-helper-service";
+import { ContractService } from "../services/contract-management-service";
 
 export class VendorManagementService extends cds.ApplicationService {
     destService: DestinationService = container.resolve(DestinationService);
@@ -18,6 +19,7 @@ export class VendorManagementService extends cds.ApplicationService {
     userHelperService: UserHelperService = container.resolve(UserHelperService);
     graphService: GraphService = container.resolve(GraphService);
     attachmentService: AttachmentService = container.resolve(AttachmentService);
+    contractService: ContractService = container.resolve(ContractService);
     init() {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         this.on("READ", "VendorOverview", async (req: any, next) => {
@@ -29,7 +31,23 @@ export class VendorManagementService extends cds.ApplicationService {
             const results = await next();
             return this.vendorManagementService.addVendorsStatuses(results);
         });
-
+        this.on("READ", "Contracts", async (req, next) => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const user = req.user as any;
+            const isAdminOrApprover = await this.contractService.checkLoggedInUserIsAdminOrApprover(user?.tokenInfo);
+            if (!isAdminOrApprover) {
+                if (req.query?.SELECT) {
+                    req.query.SELECT.limit = { rows: { val: 1000 }, offset: { val: 0 } };
+                }
+            }
+            const data = await next();
+            if (isAdminOrApprover) return data;
+            /** Filter the results based on the User Role and Contract confidentiality*/
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const resultSet: any = await this.contractService.filterContractsByUser(data, req.user.id);
+            if (req.query?.SELECT?.count === true) resultSet.$count = resultSet.length;
+            return resultSet;
+        });
         this.before("CREATE", "Vendors", async (req) => {
             return await this.vendorManagementService.checkSAPVendorIdExist(req);
         });

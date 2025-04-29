@@ -268,6 +268,46 @@ export class ContractService {
     }
 
     /**
+     * Checks if the logged-in user is either an admin or a contract approver.
+     *
+     * @param jwt - The JSON Web Token (JWT) containing user information, including client ID and scopes.
+     * @returns A promise that resolves to `true` if the user is an admin or a contract approver (L1 or L2), otherwise `false`.
+     */
+    public async checkLoggedInUserIsAdminOrApprover(jwt: any): Promise<boolean> {
+        const clientId = jwt.clientId?.replace("sb-", "");
+        const userScopes: string[] = jwt.scopes;
+        const isAdminUser = userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`);
+        const isContractApporover =
+            userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER_L1}`) ||
+            userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER_L2}`);
+        return isAdminUser || isContractApporover;
+    }
+
+    /**
+     * Filters contracts based on user permissions and confidentiality.
+     * @param contracts - The list of contracts to be filtered.
+     * @param userId - The ID of the user to filter contracts for.
+     * @returns A promise that resolves to the filtered list of contracts.
+     */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    public async filterContractsByUser(contracts: Contract[], userId: string): Promise<Contract[]> {
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(userId))?.ID;
+        //If the contract is confidential, then if the logged in user is not the created by user, then filter out the contract,
+        //  and if the user is not the stakeholder, then filter out the contract
+        if (contracts.length === 0) return [];
+        const filteredContracts = contracts.filter((contract) => {
+            if (
+                (contract.isConfidential && contract.createdBy !== userId) ||
+                (contract.stakeholders?.length && !contract.stakeholders.some((stakeholder) => stakeholder.user_ID === loggedInUserID))
+            ) {
+                return false;
+            }
+            return true;
+        });
+        return filteredContracts;
+    }
+
+    /**
      * Enriches the contract data with additional information.
      * @param contract - The contract to be enriched.
      */

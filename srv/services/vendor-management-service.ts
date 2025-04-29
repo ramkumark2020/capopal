@@ -740,13 +740,14 @@ export class VendorService {
     private async determineContractStatus(vendor: VendorOverview) {
         const contracts = await SELECT.from(Contracts).where({ vendor_ID: vendor.ID });
         if (contracts.length > 0) {
-            // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
-            const lowestStatus = contracts.reduce((min, contract) => {
-                const currentPriority = this.getContractStatusPriority(contract.status_code);
-                const minPriority = this.getContractStatusPriority(min.status_code);
-                return currentPriority < minPriority ? contract : min;
-            }, contracts[0]);
-            return lowestStatus.status_code;
+            // Sort contracts by expiration date in descending order
+            contracts.sort((a, b) => {
+                const aDate = new Date(a.expirationDate ?? 0);
+                const bDate = new Date(b.expirationDate ?? 0);
+                return bDate.getTime() - aDate.getTime();
+            });
+            // Return the status of the contract with the latest expiration date
+            return contracts[0]?.status_code;
         } else {
             return "No Contracts"; // or some default value
         }

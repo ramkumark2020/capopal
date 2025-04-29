@@ -122,11 +122,14 @@ export class VendorPortalHelperService {
                 if (vendor?.ID) this.emailService.sendQuestionnaireSubmissionEmail(vendor?.ID, vendor?.name, resultsId, departmentId);
             } else {
                 await UPDATE(QuestionnaireDepartmentStatus)
-                    .where({
-                        questionnaireResults_ID: resultsId,
-                        departmentId: departmentId
-                    })
-                    .set({ status: PrequalificationStatus.Draft });
+                    .where(
+                        departmentId == "All"
+                            ? { questionnaireResults_ID: resultsId }
+                            : { questionnaireResults_ID: resultsId, departmentId: departmentId }
+                    )
+                    .set({
+                        status: PrequalificationStatus.Draft
+                    });
             }
             // Update the status of the vendor questionnaire
             this.updateVendorQuestionnaireStatus(vendorQuestionnaire.ID as string, resultsId);
@@ -138,7 +141,7 @@ export class VendorPortalHelperService {
             return I18n.getTextfromi18n("QUESTIONNAIRE_SUBMITTED");
         } catch (error) {
             const err = error as MyError;
-            logger.error(err.response.data.detail);
+            logger.error(err.message);
             throw new Error(await I18n.getTextfromi18n("ERROR_VENDOR_QUESTIONNAIRE"));
         }
     }

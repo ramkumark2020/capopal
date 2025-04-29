@@ -27,6 +27,24 @@ export class ContractManagementService extends cds.ApplicationService {
             this.contractService.enrichContractData(data?.[0]);
         });
 
+        this.on("READ", "ContractsOverview", async (req, next) => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const user = req.user as any;
+            const isAdminOrApprover = await this.contractService.checkLoggedInUserIsAdminOrApprover(user?.tokenInfo);
+            if (!isAdminOrApprover) {
+                if (req.query?.SELECT) {
+                    req.query.SELECT.limit = { rows: { val: 1000 }, offset: { val: 0 } };
+                }
+            }
+            const data = await next();
+            if (isAdminOrApprover) return data;
+            /** Filter the results based on the User Role and Contract confidentiality*/
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const resultSet: any = await this.contractService.filterContractsByUser(data, req.user.id);
+            if (req.query?.SELECT?.count === true) resultSet.$count = resultSet.length;
+            return resultSet;
+        });
+
         this.after("CREATE", "Contracts", async (data, req) => {
             const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(req.user.id))?.ID;
             await this.contractService.createChangeLog(data?.ID, loggedInUserID, null, ContractStatus.Draft, "Contract Created", null);
@@ -36,6 +54,7 @@ export class ContractManagementService extends cds.ApplicationService {
         this.after("UPDATE", "Contracts", async (data, req) => {
             const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(req.user.id))?.ID;
             await this.contractService.createChangeLog(data?.ID, loggedInUserID, null, null, "Contract Details Updated", null);
+            await this.contractService.onAfterCreateContract(data?.ID);
         });
 
         this.on("READ", "AssignedToTeamVH", async () => {
