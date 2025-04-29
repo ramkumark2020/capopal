@@ -163,6 +163,8 @@ type ContractPermissions {
     copyAllowed      : Boolean;
     renewAllowed     : Boolean;
     extendAllowed    : Boolean;
+    createAllowed    : Boolean;
+    editAllowed      : Boolean;
 }
 
 

@@ -297,8 +297,8 @@ export class ContractService {
         if (contracts.length === 0) return [];
         const filteredContracts = contracts.filter((contract) => {
             if (
-                (contract.isConfidential && contract.createdBy !== userId) ||
-                (contract.stakeholders?.length && !contract.stakeholders.some((stakeholder) => stakeholder.user_ID === loggedInUserID))
+                contract.isConfidential &&
+                !(contract.createdBy === userId || contract.stakeholders?.some((stakeholder) => stakeholder.user_ID === loggedInUserID))
             ) {
                 return false;
             }
@@ -408,14 +408,35 @@ export class ContractService {
      */
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     public async getContractPermissions(contractId: string, jwt: any): Promise<ContractPermissions> {
-        const contract = await this.getContractById(contractId);
-        const clientId = jwt.clientId?.replace("sb-", "");
         const userScopes: string[] = jwt.scopes;
+        const clientId = jwt.clientId?.replace("sb-", "");
+        const isViewOnlyUser = userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_VIEWER}`);
+        if (isViewOnlyUser || !contractId) {
+            return {
+                updatesAllowed: !isViewOnlyUser,
+                deleteAllowed: !isViewOnlyUser,
+                approveAllowed: !isViewOnlyUser,
+                rejectAllowed: !isViewOnlyUser,
+                withdrawAllowed: !isViewOnlyUser,
+                closeAllowed: !isViewOnlyUser,
+                reopenAllowed: !isViewOnlyUser,
+                executionAllowed: !isViewOnlyUser,
+                copyAllowed: !isViewOnlyUser,
+                renewAllowed: !isViewOnlyUser,
+                extendAllowed: !isViewOnlyUser,
+                createAllowed: !isViewOnlyUser,
+                editAllowed: !isViewOnlyUser
+            };
+        }
+        const contract = await this.getContractById(contractId);
+
         const approveAllowed =
             (contract.status_code === ContractStatus.PendingApproval && userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER_L1}`)) ||
             (contract.status_code === ContractStatus.GMSourcingReview && userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER_L2}`));
 
         return {
+            createAllowed: true,
+            editAllowed: true,
             updatesAllowed: contract.status_code === ContractStatus.Draft || contract.status_code === ContractStatus.PendingApproval,
             deleteAllowed: contract.status_code === ContractStatus.Draft,
             approveAllowed: approveAllowed,
