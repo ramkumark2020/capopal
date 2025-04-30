@@ -12,13 +12,25 @@ File or Folder | Purpose
 `package.json` | project metadata and configuration
 `readme.md` | this getting started guide
 
+## Debugging
+add this in .vscode configuration
+  {
+      "command": "cds-tsx watch --profile hybrid",
+      "name": "cds-tsx run hybrid local",
+      "request": "launch",
+      "type": "node-terminal",
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
+    },
+## login to cf
+npm run cf-login
 
-## Next Steps
+## deploy
 
-- Open a new terminal and run `cds watch`
-- (in VS Code simply choose _**Terminal** > Run Task > cds watch_)
-- Start adding content, for example, a [db/schema.cds](db/schema.cds).
-
+DEV: npm run deploy:dev
+QAS : npm run deploy:qas
+PROD : npm run deploy:prod
 
 ## Learn More
 
