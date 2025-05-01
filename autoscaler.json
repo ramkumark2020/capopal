@@ -1,0 +1,52 @@
+{
+    "instance_min_count": 1,
+    "instance_max_count": 5,
+    "schedules": {
+        "timezone": "Australia/Sydney",
+        "recurring_schedule": [
+            {
+                "start_time": "10:00",
+                "end_time": "22:00",
+                "days_of_week": [1, 2, 3, 4, 5],
+                "instance_min_count": 1,
+                "instance_max_count": 2,
+                "initial_min_instance_count": 1
+            }
+        ]
+    },
+    "scaling_rules": [
+        {
+            "metric_type": "cpu",
+            "threshold": 70,
+            "operator": ">=",
+            "breach_duration_secs": 60,
+            "cool_down_secs": 600,
+            "adjustment": "+1"
+        },
+        {
+            "metric_type": "cpu",
+            "threshold": 30,
+            "operator": "<",
+            "breach_duration_secs": 120,
+            "cool_down_secs": 120,
+            "adjustment": "-1"
+        },
+        {
+            "metric_type": "memoryutil",
+            "threshold": 70,
+            "operator": ">=",
+            "breach_duration_secs": 60,
+            "cool_down_secs": 600,
+            "adjustment": "+1"
+        },
+
+        {
+            "metric_type": "memoryutil",
+            "threshold": 30,
+            "operator": "<",
+            "breach_duration_secs": 120,
+            "cool_down_secs": 120,
+            "adjustment": "-1"
+        }
+    ]
+}

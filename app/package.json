@@ -1,0 +1,14 @@
+{
+  "name": "approuter",
+  "dependencies": {
+    "@sap/approuter": "^18.0.0",
+    "@sap/xsenv": "^5.4.0",
+    "@sap/xssec": "^4.2.7"
+  },
+  "engines": {
+    "node": "^20"
+  },
+  "scripts": {
+    "start": "node node_modules/@sap/approuter/approuter.js"
+  }
+}

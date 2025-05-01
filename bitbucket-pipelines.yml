@@ -1,0 +1,125 @@
+image: node:latest # Choose an image matching your project needs
+
+clone:
+    depth: full # SonarCloud scanner needs the full history to assign issues properly
+
+definitions:
+    services:
+        docker:
+            memory: 4096
+    caches:
+        sonar: ~/.sonar/cache # Caching SonarCloud artifacts will speed up your build
+    steps:
+        - step: &build-test-sonarcloud
+              name: Build, test and analyze on SonarCloud
+              caches:
+                  - sonar
+              script:
+                  - pipe: sonarsource/sonarcloud-scan:3.0.0
+              services:
+                  - docker
+        - step: &check-quality-gate-sonarcloud
+              name: Check the Quality Gate on SonarCloud
+              script:
+                  - pipe: sonarsource/sonarcloud-quality-gate:0.1.6
+              services:
+                  - docker
+        - step: &manualdeployment
+              name: Deploy to test
+              deployment: test
+              trigger: manual # Uncomment to make this a manual deployment.
+              script:
+                  - echo "Not deploying anywhere"
+              services:
+                  - docker
+        # - step: &build-mta
+        #       name: Build MTA Project
+        #       caches:
+        #           - maven
+        #           - node
+        #       script:
+        #           - npm install -g mbt
+        #           - mbt --version
+        #           - mbt build
+        #           - export APP_NAME=$(cat mta.yaml | grep -E '^ID:' | awk '{print $2}')
+        #           - export APP_VERSION=$(cat mta.yaml | grep -E '^version:' | awk '{print $2}')
+        #           - export MTAR_FILE_NAME=${APP_NAME}_${APP_VERSION}.mtar
+        #           - echo "MTA build complete"
+        #           - echo $MTAR_FILE_NAME
+        #       artifacts: # Define the artifacts produced by this step
+        #           - mta_archives/*.mtar
+
+options:
+    docker: true
+    size: 2x
+pipelines: # More info here: https://confluence.atlassian.com/bitbucket/configure-bitbucket-pipelines-yml-792298910.html
+    branches:
+        # master:
+        #     - step: *build-test-sonarcloud
+        #     - step: *check-quality-gate-sonarcloud
+        #     - step: *build-mta
+            # - step:
+            #       name: Deploy MTA to SAP BTP - Prod
+            #       deployment: Prod
+            #       script:
+            #           - apt-get clean
+            #           - apt-get update -y
+            #           - apt-get install -y curl
+            #           - curl -L "https://packages.cloudfoundry.org/stable?release=linux64-binary&version=v8&source=github" | tar -zx
+            #           - mv cf8 /usr/local/bin
+            #           - mv cf /usr/local/bin
+            #           - cf install-plugin multiapps -r CF-Community -f
+            #           - cf api https://api.cf.ap10.hana.ondemand.com # Replace with your SAP BTP CF API endpoint
+            #           - cf login -u $CF_USERNAME -p $CF_PASSWORD -o $CF_ORG -s $CF_SPACE # Use environment variables to store sensitive information
+            #           - MTAR_FILE=$(find ./mta_archives -type f -name "*.mtar" | head -n 1)
+            #           - echo $MTAR_FILE
+            #           - cf deploy $MTAR_FILE -e=mtaconfig_prod.mtaext -f
+        development:
+            - step: *build-test-sonarcloud
+            - step: *check-quality-gate-sonarcloud
+            # - step: *build-mta
+            # - step:
+            #       name: Deploy MTA to SAP BTP - Dev
+            #       deployment: Dev
+            #       script:
+            #           - apt-get clean
+            #           - apt-get update -y
+            #           - apt-get install -y curl
+            #           - curl -L "https://packages.cloudfoundry.org/stable?release=linux64-binary&version=v8&source=github" | tar -zx
+            #           - mv cf8 /usr/local/bin
+            #           - mv cf /usr/local/bin
+            #           - cf --version
+            #           - cf install-plugin multiapps -r CF-Community -f
+            #           - cf api https://api.cf.ap10.hana.ondemand.com # Replace with your SAP BTP CF API endpoint
+            #           - cf login -u $CF_USERNAME -p $CF_PASSWORD -o $CF_ORG -s $CF_SPACE # Use environment variables to store sensitive information
+            #           - MTAR_FILE=$(find ./mta_archives -type f -name "*.mtar" | head -n 1)
+            #           - echo $MTAR_FILE
+            #           - cf deploy $MTAR_FILE -e=mtaconfig_dev.mtaext -f
+        quality:
+            - step: *build-test-sonarcloud
+            - step: *check-quality-gate-sonarcloud
+            # - step: *build-mta
+            - step:
+                  name: Deploy MTA to SAP BTP - Test
+                  deployment: Test
+                  script:
+                      - apt-get clean
+                      - apt-get update -y
+                      - apt-get install -y curl
+                      - curl -L "https://packages.cloudfoundry.org/stable?release=linux64-binary&version=v8&source=github" | tar -zx
+                      - mv cf8 /usr/local/bin
+                      - mv cf /usr/local/bin
+                      - cf --version
+                      - cf install-plugin multiapps -r CF-Community -f
+                      - cf api https://api.cf.ap10.hana.ondemand.com # Replace with your SAP BTP CF API endpoint
+                      - cf login -u $CF_USERNAME -p $CF_PASSWORD -o $CF_ORG -s $CF_SPACE # Use environment variables to store sensitive information
+                      - MTAR_FILE=$(find ./mta_archives -type f -name "*.mtar" | head -n 1)
+                      - echo $MTAR_FILE
+                      - cf deploy $MTAR_FILE -e=mtaconfig_test.mtaext -f
+        sonar_cloud-fixes:
+            - step: *build-test-sonarcloud
+            - step: *check-quality-gate-sonarcloud
+    pull-requests:
+        '**':
+            - step: *build-test-sonarcloud
+            - step: *check-quality-gate-sonarcloud

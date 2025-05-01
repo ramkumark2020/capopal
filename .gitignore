@@ -4,7 +4,6 @@ _out
 *.sqlite
 connection.properties
 default-*.json
-.cdsrc-private.json
 gen/
 node_modules/
 target/
@@ -16,6 +15,7 @@ target/
 # MTA
 *_mta_build_tmp
 *.mtar
+Makefile_*.mta
 mta_archives/
 
 # Other
@@ -32,3 +32,66 @@ mta_archives/
 
 # @cap-js/cds-typer
 @cds-models
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json
+
+# added by cds
+.cdsrc-private.json

@@ -1,29 +1,159 @@
 {
-  "name": "esourcing",
-  "version": "1.0.0",
-  "description": "A simple CAP project.",
-  "repository": "<Add your repository here>",
-  "license": "UNLICENSED",
-  "private": true,
-  "dependencies": {
-    "@sap/cds": "^8",
-    "express": "^4",
-    "@sap/xssec": "^4",
-    "@cap-js/hana": "^1"
-  },
-  "devDependencies": {
-    "@cap-js/sqlite": "^1",
-    "@cap-js/cds-types": "^0.8.0"
-  },
-  "scripts": {
-    "start": "cds-serve"
-  },
-  "cds": {
-    "requires": {
-      "auth": "xsuaa"
+    "$schema": "https://json.schemastore.org/package",
+    "name": "esourcing",
+    "version": "1.0.0",
+    "description": "A simple CAP project.",
+    "repository": "<Add your repository here>",
+    "license": "UNLICENSED",
+    "private": true,
+    "type": "commonjs",
+    "scripts": {
+        "start": "cds-serve",
+        "bind-services": "cds bind --to esourcing-auth,esourcing-db,esourcing-destination,esourcing-connectivity,esourcing-jobscheduler",
+        "watch": "cds-tsx w --profile hybrid",
+        "lint": "eslint ./srv",
+        "format": "prettier --write ./srv",
+        "deploy:dev": "cf target -o opaldev -s dev && mbt build && cf bg-deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_dev.mtaext --retries 1 --skip-testing-phase --no-confirm",
+        "deploy:qa": "cf target -o opalqas -s qas && mbt build && cf bg-deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_qas.mtaext --retries 1 --skip-testing-phase --no-confirm",
+        "deploy:prod": "cf target -o opalprd -s prd && mbt build && cf bg-deploy mta_archives/opal-esourcing_1.0.0.mtar -e mtaconfig_prod.mtaext --retries 1 --skip-testing-phase --no-confirm",
+        "cf-login": "cf login -a https://api.cf.ap20.hana.ondemand.com --sso",
+        "ssh-tunnel": "cf ssh esourcing-srv-blue -L 20003:10.0.4.5:20003",
+        "fetch:defaultEnv": "cf de esourcing-srv-blue",
+        "remote-debug:nodeKill": "cf ssh esourcing-srv-blue",
+        "remote-debug:start": "cf ssh -N -L 9229:127.0.0.1:9229 esourcing-srv-blue",
+        "add:remote-ecc-service": "cds import sap-gateway.edmx"
     },
-    "sql": {
-      "native_hana_associations": false
+    "lint-staged": {
+        "srv/**/*.{ts,tsx}": [
+            "eslint --quiet --fix"
+        ],
+        "srv/**/*.{json,ts,tsx,html}": [
+            "prettier --write --ignore-unknown"
+        ]
+    },
+    "dependencies": {
+        "@cap-js-community/odata-v2-adapter": "^1.14.0",
+        "@cap-js/hana": "^1",
+        "@microsoft/microsoft-graph-client": "^3.0.7",
+        "@sap-cloud-sdk/connectivity": "^3.26.0",
+        "@sap-cloud-sdk/http-client": "^3.26.0",
+        "@sap-cloud-sdk/resilience": "^3.26.0",
+        "@sap-cloud-sdk/util": "^3.26.0",
+        "@sap/cds": "^8.9.1",
+        "@sap/cds-dk": "^8.7.1",
+        "@sap/textbundle": "^5.3.0",
+        "@sap/xsenv": "^5.4.0",
+        "@sap/xssec": "^4.2.8",
+        "@types/cors": "^2.8.17",
+        "@types/luxon": "^3.4.2",
+        "axios": "^1.8.1",
+        "cookie-parser": "^1.4.7",
+        "cors": "^2.8.5",
+        "csrf": "^3.1.0",
+        "express": "^4",
+        "express-rate-limit": "^7.5.0",
+        "helmet": "^8.0.0",
+        "i": "^0.3.7",
+        "isomorphic-fetch": "^3.0.0",
+        "jwt-decode": "^4.0.0",
+        "moment": "^2.30.1",
+        "morgan": "^1.10.0",
+        "multer": "^1.4.5-lts.1",
+        "npm": "^11.0.0",
+        "reflect-metadata": "^0.2.2",
+        "sap-cf-axios": "^1.0.2",
+        "tsyringe": "^4.8.0",
+        "xlsx": "^0.18.5"
+    },
+    "devDependencies": {
+        "@babel/core": "^7.26.0",
+        "@babel/eslint-parser": "^7.25.9",
+        "@babel/preset-env": "^7.26.0",
+        "@babel/preset-typescript": "^7.26.0",
+        "@cap-js/cds-typer": "^0.30.0",
+        "@cap-js/sqlite": "^1",
+        "@eslint/js": "^9.18.0",
+        "@microsoft/microsoft-graph-types": "^2.40.0",
+        "@sap/cds-dk": "^8.7.1",
+        "@sap/eslint-plugin-cds": "^3.1.2",
+        "@types/cookie-parser": "^1.4.8",
+        "@types/csurf": "^1.11.5",
+        "@types/express": "^4.17.21",
+        "@types/moment": "^2.11.29",
+        "@types/morgan": "^1.9.9",
+        "@types/multer": "^1.4.12",
+        "@types/node": "^22.0.0",
+        "@types/sap__xsenv": "^3.3.2",
+        "@typescript-eslint/eslint-plugin": "^8.20.0",
+        "@typescript-eslint/parser": "^8.20.0",
+        "cds-swagger-ui-express": "^0.10.0",
+        "eslint": "^9.18.0",
+        "eslint-config-prettier": "^9.1.0",
+        "eslint-plugin-prettier": "^5.2.1",
+        "husky": "^9.1.7",
+        "lint-staged": "^15.3.0",
+        "tsx": "^4.19.2",
+        "typescript": "^5.7.3",
+        "typescript-eslint": "^8.20.0"
+    },
+    "cds": {
+        "cov2ap": {
+            "plugin": true
+        },
+        "server": {
+            "index": true
+        },
+        "requires": {
+            "db": {
+                "kind": "hana-cloud",
+                "pool": {
+                    "acquireTimeoutMillis": 5000,
+                    "min": 0,
+                    "max": 1000
+                }
+            },
+            "auth": {
+                "kind": "xsuaa"
+            },
+            "destination": {
+                "kind": "destination"
+            },
+            "sap_gateway": {
+                "kind": "odata-v2",
+                "model": "srv/external/sap-gateway",
+                "credentials": {
+                    "destination": "SAPGatewayBasicAuth",
+                    "path": "/sap/opu/odata/SAP/ZSGS_ZM_ESOURCE_SRV"
+                }
+            }
+        },
+        "auth": {
+            "passport": {
+                "strategy": "JWT",
+                "restrict_all_services": false
+            }
+        },
+        "hana": {
+            "deploy-format": "hdbtable",
+            "syntax": "hdi"
+        },
+        "features": {
+            "kibana_formatter": true
+        },
+        "log": {
+            "user": true
+        },
+        "swagger": {
+            "basePath": "/api-docs",
+            "apiPath": "/",
+            "diagram": true,
+            "odataVersion": "4.0"
+        },
+        "sql": {
+            "native_hana_associations": false
+        }
+    },
+    "imports": {
+        "#cds-models/*": "./@cds-models/*/index.js"
     }
-  }
 }

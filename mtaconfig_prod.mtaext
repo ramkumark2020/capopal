@@ -1,0 +1,18 @@
+_schema-version: "3.1"
+ID: opal-esourcing-prod
+extends: opal-esourcing
+parameters:
+  opal-esourcing-srv_memory: 4G
+  opal-esourcing-srv_disk: 8G
+  opal-esourcing-srv_instances: 1
+  opal-esourcing-srv_health_check_timeout: 150
+properties:
+  ENV_TYPE: production
+  
+modules:
+  - name: esourcing-srv
+    properties:
+      WorkzoneBaseUrl: https://opalprd.launchpad.cfapps.ap20.hana.ondemand.com/site/default
+      VendorPortalUrl: https://esource.opalanz.com
+      CAPServiceURL: https://opalprd-prd-esourcing-srv.cfapps.ap20.hana.ondemand.com
+      CORS_ORIGINS: ["https://opalprd.launchpad.cfapps.ap20.hana.ondemand.com", "https://opalprd-prd-esourcing-srv-approuter.cfapps.ap20.hana.ondemand.com"]

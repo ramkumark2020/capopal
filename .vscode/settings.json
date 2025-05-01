@@ -1,11 +1,14 @@
 {
-  // uncomment entries once all libraries have been installed via 'npm install'
   "eslint.validate": [
-    // "cds",
-    // "csn",
-    // "csv",
-    // "csv (semicolon)",
-    // "tab",
-    // "tsv"
-  ]
+    "cds",
+    "csn",
+    "csv",
+    "csv (semicolon)",
+    "tsv",
+    "tab"
+  ],
+  "sonarlint.connectedMode.project": {
+    "connectionId": "bournedigitalaustralia-1",
+    "projectKey": "bournedigitalaustralia_cap-opal-esourcing"
+  }
 }

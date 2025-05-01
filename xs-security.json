@@ -1,6 +1,167 @@
 {
-  "scopes": [],
-  "attributes": [],
-  "role-templates": [],
-  "authorities-inheritance": false
+    "xsappname": "ESourcing",
+    "tenant-mode": "dedicated",
+    "scopes": [
+        {
+            "name": "uaa.user",
+            "description": "UAA"
+        },
+        {
+            "name": "$XSAPPNAME.SourcingTeam",
+            "description": "Scope for the sourcing team"
+        },
+        {
+            "name": "$XSAPPNAME.PortfolioManager",
+            "description": "Scope for the portfolio manager L1 approver"
+        },
+        {
+            "name": "$XSAPPNAME.GMSourcing",
+            "description": "Scope for the GM Sourcing L2 approver"
+        },
+        {
+            "name": "$XSAPPNAME.ContractSubmitter",
+            "description": "Scope to grant access to esourcing for the contract submissions"
+        },
+        {
+            "name": "$XSAPPNAME.ContractViewer",
+            "description": "Scope to grant access to esourcing for the contract submissions"
+        },
+        {
+            "name": "$XSAPPNAME.ContractApprover",
+            "description": "Scope to grant access to esourcing for the contract approvals"
+        },
+        {
+            "name": "$XSAPPNAME.SourcingVendorManager",
+            "description": "Scope for the sourcing vendor manager"
+        },
+        {
+            "name": "$XSAPPNAME.SourcingVendorAdmin",
+            "description": "Scope for the sourcing vendor admin"
+        },
+        {
+            "name": "$XSAPPNAME.SourcingVendorUser",
+            "description": "Scope for the sourcing vendor user"
+        },
+        {
+            "name": "$XSAPPNAME.SourcingVendorCoordinator",
+            "description": "Scope for the sourcing vendor coordinator"
+        },
+        {
+            "name": "$XSAPPNAME.SourcingVendorViewer",
+            "description": "Scope for the sourcing vendor viewer"
+        },
+        {
+            "name": "$XSAPPNAME.HealthSafetyApprover",
+            "description": "Scope for the sourcing haealth and safety approver"
+        },
+        {
+            "name": "$XSAPPNAME.EnvironmentalApprover",
+            "description": "Scope for the sourcing Environmental approver"
+        },
+        {
+            "name": "$XSAPPNAME.ProcurementApprover",
+            "description": "Scope for the sourcing procurement approver"
+        },
+        {
+            "name": "$XSAPPNAME.jobscheduler",
+            "description": "Scope to grant access to esourcing for the job scheduler service",
+            "grant-as-authority-to-apps": ["$XSSERVICENAME(esourcing-jobscheduler)"]
+        }
+    ],
+    "authorities": ["$XSAPPNAME.jobscheduler"],
+    "attributes": [],
+    "role-templates": [
+        {
+            "name": "Token_Exchange",
+            "description": "UAA",
+            "scope-references": ["uaa.user"]
+        },
+        {
+            "name": "SourcingTeam",
+            "description": "Role template for the sourcing team",
+            "scope-references": ["$XSAPPNAME.SourcingTeam"]
+        },
+        {
+            "name": "PortfolioManager",
+            "description": "Role template for the portfolio manager contract  L1 approver",
+            "scope-references": ["$XSAPPNAME.PortfolioManager"]
+        },
+        {
+            "name": "GMSourcing",
+            "description": "Role template for the GM Sourcing contract L2 approver",
+            "scope-references": ["$XSAPPNAME.GMSourcing"]
+        },
+        {
+            "name": "ContractSubmitter",
+            "description": "Role template for Contract Submitter",
+            "scope-references": ["$XSAPPNAME.ContractSubmitter"]
+        },
+        {
+            "name": "ContractViewer",
+            "description": "Role template for Contract Viewer",
+            "scope-references": ["$XSAPPNAME.ContractViewer"]
+        },
+        {
+            "name": "ContractApprover",
+            "description": "Role template for Contract Approver",
+            "scope-references": ["$XSAPPNAME.ContractApprover"]
+        },
+        {
+            "name": "SourcingVendorManager",
+            "description": "Role template for the sourcing vendor manager",
+            "scope-references": ["$XSAPPNAME.SourcingVendorManager"]
+        },
+        {
+            "name": "SourcingVendorAdmin",
+            "description": "Role template for the sourcing vendor admin",
+            "scope-references": ["$XSAPPNAME.SourcingVendorAdmin"]
+        },
+        {
+            "name": "SourcingVendorUser",
+            "description": "Role template for the sourcing vendor user",
+            "scope-references": ["$XSAPPNAME.SourcingVendorUser"]
+        },
+        {
+            "name": "SourcingVendorCoordinator",
+            "description": "Role template for the sourcing vendor coordinator",
+            "scope-references": ["$XSAPPNAME.SourcingVendorCoordinator"]
+        },
+        {
+            "name": "SourcingVendorViewer",
+            "description": "Role template for the sourcing vendor viewer",
+            "scope-references": ["$XSAPPNAME.SourcingVendorViewer"]
+        },
+        {
+            "name": "HealthSafetyApprover",
+            "description": "Role template for the sourcing health and safety approver",
+            "scope-references": ["$XSAPPNAME.HealthSafetyApprover"]
+        },
+        {
+            "name": "EnvironmentalApprover",
+            "description": "Role template for the sourcing environmental approver",
+            "scope-references": ["$XSAPPNAME.EnvironmentalApprover"]
+        },
+        {
+            "name": "ProcurementApprover",
+            "description": "Role template for the sourcing procurement approver",
+            "scope-references": ["$XSAPPNAME.ProcurementApprover"]
+        },
+        {
+            "name": "jobscheduler",
+            "description": "Job Scheduler",
+            "scope-references": ["$XSAPPNAME.jobscheduler"]
+        }
+    ],
+    "oauth2-configuration": {
+        "token-validity": 43200,
+        "refresh-token-validity": 1800,
+        "redirect-uris": [
+            "https://**.cfapps.ap20.hana.ondemand.com/**",
+            "https://**.ap20.applicationstudio.cloud.sap/**",
+            "https://**.authentication.ap20.hana.ondemand.com/**",
+            "http://localhost:5000/login/callback",
+            "https://oauth.pstmn.io/v1/browser-callback",
+            "https://oauth.pstmn.io/v1/callback"
+        ]
+    }
 }
