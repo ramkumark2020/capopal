@@ -17,6 +17,7 @@ import {
     VendorQuestionnaire,
     VendorCertificates
 } from "#cds-models/VendorManagementService";
+import logger from "cf-nodejs-logging-support";
 import cds, { Request } from "@sap/cds";
 import { randomUUID } from "crypto";
 import { autoInjectable, container } from "tsyringe";
@@ -40,6 +41,7 @@ import moment from "moment";
 import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 import { QuestionnaireTemplate } from "#cds-models/ManageMasterDataService";
 import { UserHelperService } from "./user-helper-service";
+import { MyError } from "srv/types/common-types";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -170,10 +172,15 @@ export class VendorService {
         await UPDATE(Vendor).byKey(vendorID).set({ isActive: false });
         //Find all the vendor Users and deactivate them
         const { UsersList } = cds.entities("opal.esourcing");
-        const vendorUsers = await SELECT.from(UsersList).where({ vendor_ID: vendorID });
+        const vendorUsers = await SELECT.from(UsersList).where({ vendor_ID: vendorID, type: "Vendor Users" });
         if (vendorUsers.length > 0) {
             vendorUsers.forEach(async (user: UsersList) => {
-                await this.userService.toggleUserStatus(user.email as string, false);
+                try {
+                    await this.userService.toggleUserStatus(user.email as string, false);
+                } catch (error) {
+                    const e = error as MyError;
+                    logger.error(user.email + " User not found in IAS " + e?.message);
+                }
             });
         }
     }
@@ -187,10 +194,15 @@ export class VendorService {
         await UPDATE(Vendor).byKey(vendorID).set({ isActive: true });
         //Find all the vendor Users and activate them
         const { UsersList } = cds.entities("opal.esourcing");
-        const vendorUsers = await SELECT.from(UsersList).where({ vendor_ID: vendorID });
+        const vendorUsers = await SELECT.from(UsersList).where({ vendor_ID: vendorID, type: "Vendor Users" });
         if (vendorUsers.length > 0) {
             vendorUsers.forEach(async (user: UsersList) => {
-                await this.userService.toggleUserStatus(user.email as string, true);
+                try {
+                    await this.userService.toggleUserStatus(user.email as string, true);
+                } catch (error) {
+                    const e = error as MyError;
+                    logger.error(user.email + " User not found in IAS " + e?.message);
+                }
             });
         }
     }
