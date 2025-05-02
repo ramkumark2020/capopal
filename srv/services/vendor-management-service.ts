@@ -524,10 +524,10 @@ export class VendorService {
                     .set({ status: PrequalificationStatus.Approved });
                 break;
             case QuestionnaireActions.Reject:
+                //Update all the department status to rejected
                 await UPDATE(QuestionnaireDepartmentStatus)
                     .where({
-                        questionnaireResults_ID: resultsId,
-                        departmentId: departmentId
+                        questionnaireResults_ID: resultsId
                     })
                     .set({ status: PrequalificationStatus.Rejected });
                 //If any department is rejected then update the vendor questionnaire status to Rejected

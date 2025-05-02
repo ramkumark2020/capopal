@@ -121,7 +121,7 @@ export class ContractService {
         const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         const status = ContractStatus.Executed;
         await this.saveContract(contractId, { status_code: status });
-        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Excuted", null);
+        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Executed", null);
         await this.updateVendorContractStatus(contract.vendor_ID);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
