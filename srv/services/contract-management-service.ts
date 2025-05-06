@@ -341,8 +341,14 @@ export class ContractService {
         const futureDate = new Date();
         futureDate.setDate(futureDate.getDate() + 1);
         const query = SELECT.from(Contracts).where({ expirationDate: { "<": moment(futureDate).format("YYYY-MM-DD") } });
+
         const contracts = await cds.run(query);
-        for (const contract of contracts) {
+
+        // Get contracts status is Expiring and Executed
+        const filteredContracts = contracts.filter(
+            (contract: Contract) => contract.status_code == ContractStatus.Expiring || contract.status_code == ContractStatus.Executed
+        );
+        for (const contract of filteredContracts) {
             await this.saveContract(contract.ID, { status_code: ContractStatus.Expired });
             await this.createChangeLog(contract.ID, "System", contract.status_code, ContractStatus.Expired, "Marked Contract as Expired", null);
         }
@@ -377,15 +383,11 @@ export class ContractService {
         futureDate.setDate(futureDate.getDate() + 90);
         const contracts = await cds.run(
             SELECT.from(Contracts)
-                .where({ expirationDate: { "<": moment(futureDate).format("YYYY-MM-DD") } })
+                .where({ expirationDate: { "<": moment(futureDate).format("YYYY-MM-DD") }, status_code: ContractStatus.Executed })
                 .columns(["ID", "expirationDate", "status_code"])
         );
-        // Get contracts status is not expired and expiring
-        const filteredContracts = contracts.filter(
-            (contract: Contract) => contract.status_code !== ContractStatus.Expired && contract.status_code !== ContractStatus.Expiring
-        );
 
-        for (const contract of filteredContracts) {
+        for (const contract of contracts) {
             const expiringContract = await this.getContractById(contract.ID, true);
             await this.saveContract(contract.ID, { status_code: ContractStatus.Expiring });
             await this.emailService.sendContractExpiringEmail(expiringContract);
