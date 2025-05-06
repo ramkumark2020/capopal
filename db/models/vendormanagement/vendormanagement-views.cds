@@ -27,7 +27,14 @@ view VendorOverview as
             *,
             vq.templateName,
             qd.departmentName as departmentName              : String,
-            vq.status         as preQualificationStatus      : String,
+            case
+                when
+                    v.isActive = false
+                then
+                    'Disabled'
+                else
+                    vq.status
+            end               as preQualificationStatus      : String,
             v.certificateStatus,
             v.contractStatus,
             ''                as sitesValues                 : String,
