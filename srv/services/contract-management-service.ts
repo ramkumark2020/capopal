@@ -439,7 +439,10 @@ export class ContractService {
         return {
             createAllowed: true,
             editAllowed: true,
-            updatesAllowed: contract.status_code === ContractStatus.Draft || contract.status_code === ContractStatus.PendingApproval,
+            updatesAllowed:
+                contract.status_code === ContractStatus.Draft ||
+                contract.status_code === ContractStatus.PendingApproval ||
+                contract.status_code === ContractStatus.Rejected,
             deleteAllowed: contract.status_code === ContractStatus.Draft,
             approveAllowed: approveAllowed,
             rejectAllowed: approveAllowed,
