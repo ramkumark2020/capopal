@@ -5,12 +5,12 @@ import { GenericErrorHandler } from "../exceptions/generic-error-handler";
 import { IASUSERGROUPS } from "../literals/constants";
 import { AttachmentService } from "../services/attachment-service";
 import { ContractService } from "../services/contract-management-service";
-import { UserManagementHelperService } from "../services/user-management-service";
+import { UserHelperService } from "../services/user-helper-service";
 
 export class ContractManagementService extends cds.ApplicationService {
     attachmentService: AttachmentService = container.resolve(AttachmentService);
     contractService: ContractService = container.resolve(ContractService);
-    userManagement: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    userHelperService: UserHelperService = container.resolve(UserHelperService);
 
     init() {
         this.on("READ", "SitesVH", async (req: Request) => {
@@ -27,15 +27,34 @@ export class ContractManagementService extends cds.ApplicationService {
             this.contractService.enrichContractData(data?.[0]);
         });
 
+        this.on("READ", "ContractsOverview", async (req, next) => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const user = req.user as any;
+            const isAdminOrApprover = await this.contractService.checkLoggedInUserIsAdminOrApprover(user?.tokenInfo);
+            if (!isAdminOrApprover) {
+                if (req.query?.SELECT) {
+                    req.query.SELECT.limit = { rows: { val: 1000 }, offset: { val: 0 } };
+                }
+            }
+            const data = await next();
+            if (isAdminOrApprover) return data;
+            /** Filter the results based on the User Role and Contract confidentiality*/
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const resultSet: any = await this.contractService.filterContractsByUser(data, req.user.id);
+            if (req.query?.SELECT?.count === true) resultSet.$count = resultSet.length;
+            return resultSet;
+        });
+
         this.after("CREATE", "Contracts", async (data, req) => {
-            const loggedInUserID = (await this.userManagement.getHanaUserByEmail(req.user.id))?.ID;
+            const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(req.user.id))?.ID;
             await this.contractService.createChangeLog(data?.ID, loggedInUserID, null, ContractStatus.Draft, "Contract Created", null);
             await this.contractService.onAfterCreateContract(data?.ID);
         });
 
         this.after("UPDATE", "Contracts", async (data, req) => {
-            const loggedInUserID = (await this.userManagement.getHanaUserByEmail(req.user.id))?.ID;
+            const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(req.user.id))?.ID;
             await this.contractService.createChangeLog(data?.ID, loggedInUserID, null, null, "Contract Details Updated", null);
+            await this.contractService.onAfterCreateContract(data?.ID);
         });
 
         this.on("READ", "AssignedToTeamVH", async () => {

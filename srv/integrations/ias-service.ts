@@ -290,7 +290,10 @@ export abstract class IdentityAuthentication {
             ],
             "urn:ietf:params:scim:schemas:extension:sap:2.0:User": {
                 targetUrl: targetUrl,
-                sendMail: !isInternalUser
+                sendMail: !isInternalUser,
+                passwordDetails: {
+                    policy: "https://aakdktbgv.accounts.ondemand.com/service/password/policy/67a0118797888246d728abbf/1.0"
+                }
             }
         };
     }

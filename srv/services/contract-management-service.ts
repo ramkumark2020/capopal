@@ -9,15 +9,15 @@ import { DMSService } from "../integrations/dms-service";
 import { IASUSERGROUPS, XSSCOPES } from "../literals/constants";
 import Utils from "../utils/util";
 import { EmailService } from "./email-service";
-import { UserManagementHelperService } from "./user-management-service";
 import { VendorService } from "./vendor-management-service";
+import { UserHelperService } from "./user-helper-service";
 /**
  * A helper class for contract-management handlers
  */
 @autoInjectable()
 export class ContractService {
     dmsService: DMSService = container.resolve(DMSService);
-    userManagement: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    userHelperService: UserHelperService = container.resolve(UserHelperService);
     emailService: EmailService = container.resolve(EmailService);
     vendorManagementService: VendorService = container.resolve(VendorService);
 
@@ -32,7 +32,7 @@ export class ContractService {
         const contract = await this.getContractById(contractId, true);
         if (contract.status_code !== ContractStatus.Draft && contract.status_code !== ContractStatus.Rejected)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("CONTRACT_ALREADY_SUBMITTED"), 400);
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         const status = contract.isExecutedContract ? ContractStatus.Executed : ContractStatus.PendingApproval;
         await this.saveContract(contractId, { status_code: status, submittedBy_ID: loggedInUserID });
         await this.createChangeLog(
@@ -59,7 +59,7 @@ export class ContractService {
         const contract = await this.getContractById(contractId);
         if (contract.status_code !== ContractStatus.PendingApproval)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         const status = ContractStatus.Draft;
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Withdrawn", null);
@@ -77,7 +77,7 @@ export class ContractService {
         const contract = await this.getContractById(contractId);
         if (contract.status_code !== ContractStatus.Approved && contract.status_code !== ContractStatus.Executed)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         const status = ContractStatus.Closed;
         await this.saveContract(contractId, { status_code: status });
         await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Closed", null);
@@ -95,7 +95,7 @@ export class ContractService {
         const contract = await this.getContractById(contractId, true);
         if (contract.status_code !== ContractStatus.Closed)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         const changeLogs = contract.changeLogs?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         const lastStatusChangeLog = changeLogs?.find(
             (log: any) => log.newStatus_code !== null && log.newStatus_code !== "" && log.newStatus_code !== ContractStatus.Closed
@@ -118,10 +118,10 @@ export class ContractService {
         const contract = await this.getContractById(contractId);
         if (contract.status_code !== ContractStatus.Approved)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         const status = ContractStatus.Executed;
         await this.saveContract(contractId, { status_code: status });
-        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Excuted", null);
+        await this.createChangeLog(contractId, loggedInUserID, contract.status_code, status, "Contract Executed", null);
         await this.updateVendorContractStatus(contract.vendor_ID);
         return await I18n.getTextfromi18n("SUCCESS_MESSAGE");
     }
@@ -138,7 +138,7 @@ export class ContractService {
         const contract = await this.getContractById(contractId, true);
         if (contract.status_code !== ContractStatus.PendingApproval)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         const changeLogActivityTitle = isApproved === true ? "Portfolio Manager Approved" : "Contract Rejected";
         const status: ContractStatus = isApproved === true ? ContractStatus.GMSourcingReview : ContractStatus.Rejected;
         await this.saveContract(contractId, { status_code: status });
@@ -162,7 +162,7 @@ export class ContractService {
         const contract = await this.getContractById(contractId, true);
         if (contract.status_code !== ContractStatus.GMSourcingReview)
             throw new GeneralHTTPException(await I18n.getTextfromi18n("UEXPECTED_WORKFLOW_ACTION_ERROR"), 400);
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         const changeLogActivityTitle = isApproved === true ? "GM Sourcing Approved" : "Contract GM Sourcing Rejected";
         const status: ContractStatus = isApproved === true ? ContractStatus.Approved : ContractStatus.Rejected;
         await this.saveContract(contractId, { status_code: status });
@@ -189,7 +189,7 @@ export class ContractService {
         newContract.changeLogs = [];
         const results = (await this.createContract(newContract)) as any[];
         const newContractId = [...results][0].ID;
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         await this.createChangeLog(newContractId, loggedInUserID, null, ContractStatus.Draft, `Contract Copied from ${contract.contractName}`, null);
         await this.updateVendorContractStatus(contract.vendor_ID);
         return newContractId;
@@ -210,7 +210,7 @@ export class ContractService {
         newContract.changeLogs = [];
         const results = (await this.createContract(newContract)) as any[];
         const newContractId = [...results][0].ID;
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         await this.createChangeLog(
             newContractId,
             loggedInUserID,
@@ -238,7 +238,7 @@ export class ContractService {
         newContract.changeLogs = [];
         const results = (await this.createContract(newContract)) as any[];
         const newContractId = [...results][0].ID;
-        const loggedInUserID = (await this.userManagement.getHanaUserByEmail(submittingUserEmail))?.ID;
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(submittingUserEmail))?.ID;
         await this.createChangeLog(
             newContractId,
             loggedInUserID,
@@ -265,6 +265,46 @@ export class ContractService {
             if (document.attachment_ID) await DELETE.from(Attachments).byKey(document.attachment_ID);
             await DELETE.from(ContractReferenceDocuments).byKey(document.ID);
         }
+    }
+
+    /**
+     * Checks if the logged-in user is either an admin or a contract approver.
+     *
+     * @param jwt - The JSON Web Token (JWT) containing user information, including client ID and scopes.
+     * @returns A promise that resolves to `true` if the user is an admin or a contract approver (L1 or L2), otherwise `false`.
+     */
+    public async checkLoggedInUserIsAdminOrApprover(jwt: any): Promise<boolean> {
+        const clientId = jwt.clientId?.replace("sb-", "");
+        const userScopes: string[] = jwt.scopes;
+        const isAdminUser = userScopes.includes(`${clientId}.${XSSCOPES.VENDOR_MANAGER}`);
+        const isContractApporover =
+            userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER_L1}`) ||
+            userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER_L2}`);
+        return isAdminUser || isContractApporover;
+    }
+
+    /**
+     * Filters contracts based on user permissions and confidentiality.
+     * @param contracts - The list of contracts to be filtered.
+     * @param userId - The ID of the user to filter contracts for.
+     * @returns A promise that resolves to the filtered list of contracts.
+     */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    public async filterContractsByUser(contracts: Contract[], userId: string): Promise<Contract[]> {
+        const loggedInUserID = (await this.userHelperService.getHanaUserByEmail(userId))?.ID;
+        //If the contract is confidential, then if the logged in user is not the created by user, then filter out the contract,
+        //  and if the user is not the stakeholder, then filter out the contract
+        if (contracts.length === 0) return [];
+        const filteredContracts = contracts.filter((contract) => {
+            if (
+                contract.isConfidential &&
+                !(contract.createdBy === userId || contract.stakeholders?.some((stakeholder) => stakeholder.user_ID === loggedInUserID))
+            ) {
+                return false;
+            }
+            return true;
+        });
+        return filteredContracts;
     }
 
     /**
@@ -301,8 +341,14 @@ export class ContractService {
         const futureDate = new Date();
         futureDate.setDate(futureDate.getDate() + 1);
         const query = SELECT.from(Contracts).where({ expirationDate: { "<": moment(futureDate).format("YYYY-MM-DD") } });
+
         const contracts = await cds.run(query);
-        for (const contract of contracts) {
+
+        // Get contracts status is Expiring and Executed
+        const filteredContracts = contracts.filter(
+            (contract: Contract) => contract.status_code == ContractStatus.Expiring || contract.status_code == ContractStatus.Executed
+        );
+        for (const contract of filteredContracts) {
             await this.saveContract(contract.ID, { status_code: ContractStatus.Expired });
             await this.createChangeLog(contract.ID, "System", contract.status_code, ContractStatus.Expired, "Marked Contract as Expired", null);
         }
@@ -337,15 +383,11 @@ export class ContractService {
         futureDate.setDate(futureDate.getDate() + 90);
         const contracts = await cds.run(
             SELECT.from(Contracts)
-                .where({ expirationDate: { "<": moment(futureDate).format("YYYY-MM-DD") } })
+                .where({ expirationDate: { "<": moment(futureDate).format("YYYY-MM-DD") }, status_code: ContractStatus.Executed })
                 .columns(["ID", "expirationDate", "status_code"])
         );
-        // Get contracts status is not expired and expiring
-        const filteredContracts = contracts.filter(
-            (contract: Contract) => contract.status_code !== ContractStatus.Expired && contract.status_code !== ContractStatus.Expiring
-        );
 
-        for (const contract of filteredContracts) {
+        for (const contract of contracts) {
             const expiringContract = await this.getContractById(contract.ID, true);
             await this.saveContract(contract.ID, { status_code: ContractStatus.Expiring });
             await this.emailService.sendContractExpiringEmail(expiringContract);
@@ -368,15 +410,39 @@ export class ContractService {
      */
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     public async getContractPermissions(contractId: string, jwt: any): Promise<ContractPermissions> {
-        const contract = await this.getContractById(contractId);
-        const clientId = jwt.clientId?.replace("sb-", "");
         const userScopes: string[] = jwt.scopes;
+        const clientId = jwt.clientId?.replace("sb-", "");
+        const isViewOnlyUser = userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_VIEWER}`);
+        if (isViewOnlyUser || !contractId) {
+            return {
+                updatesAllowed: !isViewOnlyUser,
+                deleteAllowed: !isViewOnlyUser,
+                approveAllowed: !isViewOnlyUser,
+                rejectAllowed: !isViewOnlyUser,
+                withdrawAllowed: !isViewOnlyUser,
+                closeAllowed: !isViewOnlyUser,
+                reopenAllowed: !isViewOnlyUser,
+                executionAllowed: !isViewOnlyUser,
+                copyAllowed: !isViewOnlyUser,
+                renewAllowed: !isViewOnlyUser,
+                extendAllowed: !isViewOnlyUser,
+                createAllowed: !isViewOnlyUser,
+                editAllowed: !isViewOnlyUser
+            };
+        }
+        const contract = await this.getContractById(contractId);
+
         const approveAllowed =
             (contract.status_code === ContractStatus.PendingApproval && userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER_L1}`)) ||
             (contract.status_code === ContractStatus.GMSourcingReview && userScopes.includes(`${clientId}.${XSSCOPES.CONTRACT_APPROVER_L2}`));
 
         return {
-            updatesAllowed: contract.status_code === ContractStatus.Draft || contract.status_code === ContractStatus.PendingApproval,
+            createAllowed: true,
+            editAllowed: true,
+            updatesAllowed:
+                contract.status_code === ContractStatus.Draft ||
+                contract.status_code === ContractStatus.PendingApproval ||
+                contract.status_code === ContractStatus.Rejected,
             deleteAllowed: contract.status_code === ContractStatus.Draft,
             approveAllowed: approveAllowed,
             rejectAllowed: approveAllowed,

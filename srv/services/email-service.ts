@@ -7,14 +7,14 @@ import { autoInjectable, container } from "tsyringe";
 import { GraphService } from "../integrations/graph-service";
 import { EmailBuilder } from "../utils/email-builder";
 import SystemService from "./system-service";
-import { UserManagementHelperService } from "./user-management-service";
 import { QuestionnaireDepartments } from "../literals/enums";
 import fs from "fs";
 import { MasterData } from "#cds-models/ManageMasterDataService";
+import { UserHelperService } from "./user-helper-service";
 @autoInjectable()
 export class EmailService {
     graphService: GraphService = container.resolve(GraphService);
-    userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    userHelperService: UserHelperService = container.resolve(UserHelperService);
     systemService: SystemService = container.resolve(SystemService);
 
     /** Sends an email to sourcing managers notifying of contract submission
@@ -52,7 +52,7 @@ export class EmailService {
         try {
             const recipients: Recipient[] = [];
             //send to all lawyers if contract lawyer is not found
-            const gmSourcing = await this.userService.getGMSourcing();
+            const gmSourcing = await this.userHelperService.getGMSourcing();
             gmSourcing.forEach((lawyer: SourcingManagersVH) =>
                 recipients.push({ emailAddress: { address: lawyer.email, name: `${lawyer.firstName} ${lawyer.lastName}` } })
             );
@@ -251,7 +251,7 @@ export class EmailService {
         try {
             const smRecepients: Recipient[] = [];
 
-            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const sourcingManagers = await this.userHelperService.getSourcingManagersByVendor(vendorId);
             sourcingManagers.forEach((manager: UsersList) =>
                 smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
             );
@@ -310,7 +310,7 @@ export class EmailService {
      */
     public async sendQuestionnaireApprovalEmail(vendorId: string, vendorName: string | undefined | null) {
         try {
-            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const sourcingManagers = await this.userHelperService.getSourcingManagersByVendor(vendorId);
             const smRecepients: Recipient[] = [];
             sourcingManagers.forEach((manager: UsersList) =>
                 smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
@@ -339,7 +339,7 @@ export class EmailService {
             await this.graphService.sendEmail(emailSMs.build());
 
             const recipients: Recipient[] = [];
-            const vendorUsers = await this.userService.getVendorUsers(vendorId);
+            const vendorUsers = await this.userHelperService.getVendorUsers(vendorId);
             vendorUsers.forEach((user: UsersList) =>
                 recipients.push({ emailAddress: { address: user.email, name: `${user.firstName} ${user.lastName}` } })
             );
@@ -364,7 +364,7 @@ export class EmailService {
      */
     public async sendQuestionnaireRejectionEmail(vendorId: string, vendorName: string | undefined | null, resultsId: string) {
         try {
-            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const sourcingManagers = await this.userHelperService.getSourcingManagersByVendor(vendorId);
             const smRecepients: Recipient[] = [];
             sourcingManagers.forEach((manager: UsersList) =>
                 smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
@@ -403,7 +403,7 @@ export class EmailService {
             <p>The Opal Sourcing Team</p>
              <img src="cid:companyLogo" alt="Company Logo">`;
             const recipients: Recipient[] = [];
-            const vendorUsers = await this.userService.getVendorUsers(vendorId);
+            const vendorUsers = await this.userHelperService.getVendorUsers(vendorId);
             vendorUsers.forEach((user: UsersList) =>
                 recipients.push({ emailAddress: { address: user.email, name: `${user.firstName} ${user.lastName}` } })
             );
@@ -444,13 +444,13 @@ export class EmailService {
             let sourcingManagers: UsersList[] = [];
             let assitanceMessage = "";
             if (vendorId) {
-                sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+                sourcingManagers = await this.userHelperService.getSourcingManagersByVendor(vendorId);
                 if (sourcingManagers.length > 0) {
                     assitanceMessage = `If you need any assistance, please reach out to ${sourcingManagers[0].firstName} ${sourcingManagers[0].lastName} at ${sourcingManagers[0].email}`;
                 }
             }
             const recipients: Recipient[] = [];
-            const vendorUsers = await this.userService.getVendorUsers(vendorId);
+            const vendorUsers = await this.userHelperService.getVendorUsers(vendorId);
             vendorUsers.forEach((user: UsersList) =>
                 recipients.push({ emailAddress: { address: user.email, name: `${user.firstName} ${user.lastName}` } })
             );
@@ -478,7 +478,7 @@ export class EmailService {
      */
     public async sendCertificateExpiredEmail(vendorId: string, vendorName: string | undefined | null) {
         try {
-            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const sourcingManagers = await this.userHelperService.getSourcingManagersByVendor(vendorId);
             const smRecepients: Recipient[] = [];
             sourcingManagers.forEach((manager: UsersList) =>
                 smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
@@ -515,7 +515,7 @@ export class EmailService {
             <p>The Opal Sourcing Team</p>
              <img src="cid:companyLogo" alt="Company Logo">`;
             const recipients: Recipient[] = [];
-            const vendorUsers = await this.userService.getVendorUsers(vendorId);
+            const vendorUsers = await this.userHelperService.getVendorUsers(vendorId);
             vendorUsers.forEach((user: UsersList) =>
                 recipients.push({ emailAddress: { address: user.email, name: `${user.firstName} ${user.lastName}` } })
             );
@@ -541,7 +541,7 @@ export class EmailService {
      */
     public async sendVendorQuestionnaireExpiredEmail(vendorId: string, vendorName: string | undefined | null) {
         try {
-            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const sourcingManagers = await this.userHelperService.getSourcingManagersByVendor(vendorId);
             const smRecepients: Recipient[] = [];
             sourcingManagers.forEach((manager: UsersList) =>
                 smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
@@ -573,7 +573,7 @@ export class EmailService {
      */
     public async sendVendorQuestionnaireExpiringEmail(vendorId: string, vendorName: string | undefined | null) {
         try {
-            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const sourcingManagers = await this.userHelperService.getSourcingManagersByVendor(vendorId);
             const smRecepients: Recipient[] = [];
             sourcingManagers.forEach((manager: UsersList) =>
                 smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
@@ -606,7 +606,7 @@ export class EmailService {
      */
     public async sendVendorCertificateSubmittedEmail(vendorId: string, vendorName: string | undefined | null) {
         try {
-            const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+            const sourcingManagers = await this.userHelperService.getSourcingManagersByVendor(vendorId);
             const smRecepients: Recipient[] = [];
             sourcingManagers.forEach((manager: UsersList) =>
                 smRecepients.push({ emailAddress: { address: manager.email, name: `${manager.firstName} ${manager.lastName}` } })
@@ -694,7 +694,7 @@ export class EmailService {
         }
         const recipients: Recipient[] = [];
         for (const managerEmail of portfolioManagers) {
-            const hanaUser = await this.userService.getHanaUserByEmail(managerEmail);
+            const hanaUser = await this.userHelperService.getHanaUserByEmail(managerEmail);
             if (hanaUser) {
                 recipients.push({ emailAddress: { address: hanaUser.email, name: `${hanaUser.firstName} ${hanaUser.lastName}` } });
             } else {
@@ -711,7 +711,7 @@ export class EmailService {
      */
     private async getContractApprovalRecipients(contract: Contract) {
         const recipients: Recipient[] = [];
-        const createByUser = await this.userService.getHanaUserByEmail(contract.createdBy as string);
+        const createByUser = await this.userHelperService.getHanaUserByEmail(contract.createdBy as string);
         if (createByUser)
             recipients.push({ emailAddress: { address: createByUser.email, name: `${createByUser.firstName} ${createByUser.lastName}` } });
         contract.stakeholders?.forEach((stakeholder: ContractStakeholder) => {
@@ -727,18 +727,17 @@ export class EmailService {
         const usersList: UsersList[] = [];
         switch (departmentId) {
             case QuestionnaireDepartments.ENVIRONMENT:
-                usersList.push(...(await this.userService.getEnvironmentalApprovers()));
+                usersList.push(...(await this.userHelperService.getEnvironmentalApprovers()));
                 break;
             case QuestionnaireDepartments.HEALTH_SAFETY:
-                usersList.push(...(await this.userService.getHealthAndSafetyApprovers()));
+                usersList.push(...(await this.userHelperService.getHealthAndSafetyApprovers()));
                 break;
             case QuestionnaireDepartments.PROCUREMENT:
-                usersList.push(...(await this.userService.getProcurementApprovers()));
+                // No approvers will be added for the procurement department as per the new requirement.
                 break;
             default:
-                usersList.push(...(await this.userService.getEnvironmentalApprovers()));
-                usersList.push(...(await this.userService.getHealthAndSafetyApprovers()));
-                usersList.push(...(await this.userService.getProcurementApprovers()));
+                usersList.push(...(await this.userHelperService.getEnvironmentalApprovers()));
+                usersList.push(...(await this.userHelperService.getHealthAndSafetyApprovers()));
                 break;
         }
         return usersList;

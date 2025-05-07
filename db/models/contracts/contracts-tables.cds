@@ -37,7 +37,7 @@ entity Contracts : cuid, managed {
             regions                       : Composition[1, * ] of ContractRegions
                                                 on regions.contract = $self;
             contractSize                  : Association to db.ContractSizeVH;
-            briefDescription              : String(100)           @title: 'Brief Description';
+            briefDescription              : String                @title: 'Brief Description';
             lawyerReview                  : String(100)           @title: 'Lawyer Review';
             isOpalPrecedent               : Boolean               @title: 'Opal Precedent';
             isDepartureFromOpalPrecedent  : Boolean               @title: 'Departure From Opal Precedent';

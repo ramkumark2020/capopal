@@ -8,11 +8,13 @@ import { VendorService } from "../services/vendor-management-service";
 import { VendorPortalHelperService } from "../services/vendor-portal-service";
 import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 import { I18n } from "../i18n/i18n";
+import { UserHelperService } from "../services/user-helper-service";
 
 export class VendorPortalService extends cds.ApplicationService {
     vendorManagementService: VendorService = container.resolve(VendorService);
     vendorPortalService: VendorPortalHelperService = container.resolve(VendorPortalHelperService);
     userManagement: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    userHelperService: UserHelperService = container.resolve(UserHelperService);
     attachmentService: AttachmentService = container.resolve(AttachmentService);
     init() {
         this.before("CREATE", "UsersList", async (req) => {
@@ -21,18 +23,27 @@ export class VendorPortalService extends cds.ApplicationService {
                 return await this.vendorManagementService.onBeforeUserCreate(data, req);
             }
         });
+        this.on("CREATE", "UsersList", async (req, next) => {
+            const { data } = req;
+            const btpUser = await this.userHelperService.checkVendorUserExist(data.email);
+            if (!btpUser) {
+                return await next();
+            }
+        });
         this.after("CREATE", "UsersList", async (data) => {
-            if (data.type == UserTypes.VendorUsers) {
+            if (data && data.type == UserTypes.VendorUsers) {
                 return await this.vendorManagementService.onAfterUserCreate(data);
             }
         });
+
+        this.before("UPDATE", "UsersList", async (req) => {
+            return await this.vendorManagementService.onBeforeUserUpdate(req);
+        });
+
         this.on("READ", "Vendors", async (req, next) => {
             const results = await next();
             results.certificates = await this.vendorManagementService.enrichCertificateData(results.certificates);
             return this.vendorManagementService.addVendorsStatuses(results);
-        });
-        this.before("UPDATE", "UsersList", async (req) => {
-            return await this.vendorManagementService.onBeforeUserUpdate(req);
         });
         this.before("CREATE", "Certificates", async (req) => {
             const { data } = req;

@@ -17,6 +17,7 @@ import {
     VendorQuestionnaire,
     VendorCertificates
 } from "#cds-models/VendorManagementService";
+import logger from "cf-nodejs-logging-support";
 import cds, { Request } from "@sap/cds";
 import { randomUUID } from "crypto";
 import { autoInjectable, container } from "tsyringe";
@@ -39,6 +40,8 @@ import { EmailService } from "./email-service";
 import moment from "moment";
 import { GeneralHTTPException } from "../exceptions/custom-exceptions";
 import { QuestionnaireTemplate } from "#cds-models/ManageMasterDataService";
+import { UserHelperService } from "./user-helper-service";
+import { MyError } from "srv/types/common-types";
 /**
  * A helper class for managing vendor-management handlers
  */
@@ -47,6 +50,7 @@ export class VendorService {
     dmsService: DMSService = container.resolve(DMSService);
     graphService: GraphService = container.resolve(GraphService);
     userService: UserManagementHelperService = container.resolve(UserManagementHelperService);
+    userHelperService: UserHelperService = container.resolve(UserHelperService);
     emailService: EmailService = container.resolve(EmailService);
 
     /**
@@ -69,7 +73,9 @@ export class VendorService {
             }
         }
         const btpIASUser = await SELECT.one.from(BTPIASUsers).where({ email: data.email });
-        if (btpIASUser) {
+        if (btpIASUser && !btpIASUser.isActive) {
+            await this.userService.toggleUserStatus(btpIASUser.email, true);
+        } else if (btpIASUser && btpIASUser.isActive) {
             return;
         } else {
             const user: Users = [];
@@ -166,10 +172,15 @@ export class VendorService {
         await UPDATE(Vendor).byKey(vendorID).set({ isActive: false });
         //Find all the vendor Users and deactivate them
         const { UsersList } = cds.entities("opal.esourcing");
-        const vendorUsers = await SELECT.from(UsersList).where({ vendor_ID: vendorID });
+        const vendorUsers = await SELECT.from(UsersList).where({ vendor_ID: vendorID, type: "Vendor Users" });
         if (vendorUsers.length > 0) {
             vendorUsers.forEach(async (user: UsersList) => {
-                await this.userService.toggleUserStatus(user.email as string, false);
+                try {
+                    await this.userService.toggleUserStatus(user.email as string, false);
+                } catch (error) {
+                    const e = error as MyError;
+                    logger.error(user.email + " User not found in IAS " + e?.message);
+                }
             });
         }
     }
@@ -183,10 +194,15 @@ export class VendorService {
         await UPDATE(Vendor).byKey(vendorID).set({ isActive: true });
         //Find all the vendor Users and activate them
         const { UsersList } = cds.entities("opal.esourcing");
-        const vendorUsers = await SELECT.from(UsersList).where({ vendor_ID: vendorID });
+        const vendorUsers = await SELECT.from(UsersList).where({ vendor_ID: vendorID, type: "Vendor Users" });
         if (vendorUsers.length > 0) {
             vendorUsers.forEach(async (user: UsersList) => {
-                await this.userService.toggleUserStatus(user.email as string, false);
+                try {
+                    await this.userService.toggleUserStatus(user.email as string, true);
+                } catch (error) {
+                    const e = error as MyError;
+                    logger.error(user.email + " User not found in IAS " + e?.message);
+                }
             });
         }
     }
@@ -299,7 +315,7 @@ export class VendorService {
             throw new GeneralHTTPException(await I18n.getTextfromi18n("ERR_USER_NOT_FOUND"), 400);
         }
 
-        const sourcingManagers = await this.userService.getSourcingManagersByVendor(vendorId);
+        const sourcingManagers = await this.userHelperService.getSourcingManagersByVendor(vendorId);
         // Validate if the same template is already in Prequlified status for the same vendor
         const templateEntriesNotExist = await this.validateQuestionnaireTemplate(vendorId, templateId);
 
@@ -508,10 +524,10 @@ export class VendorService {
                     .set({ status: PrequalificationStatus.Approved });
                 break;
             case QuestionnaireActions.Reject:
+                //Update all the department status to rejected
                 await UPDATE(QuestionnaireDepartmentStatus)
                     .where({
-                        questionnaireResults_ID: resultsId,
-                        departmentId: departmentId
+                        questionnaireResults_ID: resultsId
                     })
                     .set({ status: PrequalificationStatus.Rejected });
                 //If any department is rejected then update the vendor questionnaire status to Rejected
@@ -736,13 +752,14 @@ export class VendorService {
     private async determineContractStatus(vendor: VendorOverview) {
         const contracts = await SELECT.from(Contracts).where({ vendor_ID: vendor.ID });
         if (contracts.length > 0) {
-            // Assuming a function `statusToPriority` maps statuses to numeric values where lower means more critical
-            const lowestStatus = contracts.reduce((min, contract) => {
-                const currentPriority = this.getContractStatusPriority(contract.status_code);
-                const minPriority = this.getContractStatusPriority(min.status_code);
-                return currentPriority < minPriority ? contract : min;
-            }, contracts[0]);
-            return lowestStatus.status_code;
+            // Sort contracts by expiration date in descending order
+            contracts.sort((a, b) => {
+                const aDate = new Date(a.expirationDate ?? 0);
+                const bDate = new Date(b.expirationDate ?? 0);
+                return bDate.getTime() - aDate.getTime();
+            });
+            // Return the status of the contract with the latest expiration date
+            return contracts[0]?.status_code;
         } else {
             return "No Contracts"; // or some default value
         }

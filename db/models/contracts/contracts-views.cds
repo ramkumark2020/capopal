@@ -12,6 +12,7 @@ view ContractsOverview as
         status.code                   as status,
         status.description            as statusDescription,
         contractName,
+        isConfidential,
         contractHierarchy.code        as contractHierarchy,
         contractHierarchy.description as contractHierarchyDescription,
         contractType.code             as contractType,
@@ -29,6 +30,7 @@ view ContractsOverview as
         effectiveDate,
         expirationDate,
         contractTerm,
+        stakeholders,
         case
             when
                 status.code = 'GMSOURCINGREVIEW'
