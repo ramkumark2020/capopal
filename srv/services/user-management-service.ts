@@ -40,8 +40,11 @@ export class UserManagementHelperService {
         const userAndGroup = await IdentityAuthentication.getUsers();
         const { BTPIASUsers, BTPIASUsersGroups } = cds.entities("opal.esourcing");
         if (userAndGroup != undefined) {
-            await cds.run(UPSERT.into(BTPIASUsers).entries(userAndGroup?.btpIASUsers));
-            await cds.run(UPSERT.into(BTPIASUsersGroups).entries(userAndGroup?.btpIASUsersGroups));
+            //delete the existing users and groups
+            await cds.run(DELETE.from(BTPIASUsers));
+            await cds.run(DELETE.from(BTPIASUsersGroups));
+            await cds.run(INSERT.into(BTPIASUsers).entries(userAndGroup?.btpIASUsers));
+            await cds.run(INSERT.into(BTPIASUsersGroups).entries(userAndGroup?.btpIASUsersGroups));
         }
     }
 
@@ -67,7 +70,9 @@ export class UserManagementHelperService {
             btpIASGroup.push(group);
         }
         const { BTPIASGroups } = cds.entities("opal.esourcing");
-        await UPSERT.into(BTPIASGroups).entries(btpIASGroup);
+        //delete the existing groups
+        await cds.run(DELETE.from(BTPIASGroups));
+        await INSERT.into(BTPIASGroups).entries(btpIASGroup);
     }
 
     /**

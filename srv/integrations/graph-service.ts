@@ -1,5 +1,5 @@
 import { Client } from "@microsoft/microsoft-graph-client";
-import { Message } from "@microsoft/microsoft-graph-types";
+import { Message, Recipient } from "@microsoft/microsoft-graph-types";
 import { getDestination } from "@sap-cloud-sdk/connectivity";
 import logger from "cf-nodejs-logging-support";
 import "isomorphic-fetch";
@@ -9,6 +9,8 @@ import { I18n } from "../i18n/i18n";
 import { DESTINATIONS, MSGRAPH } from "../literals/constants";
 import { MyError } from "../types/common-types";
 import { DestinationService } from "./destination-service";
+import { ApprovedEmailUser } from "#cds-models/opal/esourcing";
+import cds from "@sap/cds";
 
 @autoInjectable()
 export class GraphService {
@@ -48,6 +50,27 @@ export class GraphService {
         try {
             if (!mailContent.toRecipients?.length) {
                 logger.warn(`No recipient provided for email. Email will be discarded`, mailContent);
+                return;
+            }
+            const { ApprovedEmailUsers } = cds.entities("opal.esourcing");
+            const users: ApprovedEmailUser[] = await SELECT.from(ApprovedEmailUsers);
+            if (users.length > 0) {
+                const recipients = mailContent.toRecipients;
+                const approvedReceipients: Recipient[] = [];
+                for (const recipient of recipients) {
+                    const recipientEmail = recipient.emailAddress;
+                    const isApproved =
+                        recipientEmail &&
+                        recipientEmail.address &&
+                        users.some((user) => user.email?.toLowerCase() === recipientEmail?.address?.toLowerCase());
+                    if (isApproved) {
+                        approvedReceipients.push(recipient);
+                    }
+                }
+                mailContent.toRecipients = approvedReceipients;
+            }
+            if (!mailContent.toRecipients?.length) {
+                logger.warn(`No approved recipient provided for email. Email will be discarded`, mailContent);
                 return;
             }
             const destination = await getDestination({
