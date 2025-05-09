@@ -179,6 +179,9 @@ export class VendorService {
                     await this.userService.toggleUserStatus(user.email as string, false);
                 } catch (error) {
                     const e = error as MyError;
+                    if (e.message?.includes("not found")) {
+                        await DELETE.from(UsersList).where({ email: user.email });
+                    }
                     logger.error(user.email + " User not found in IAS " + e?.message);
                 }
             });
