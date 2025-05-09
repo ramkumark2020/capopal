@@ -436,7 +436,7 @@ export class EmailService {
             <p>Opal has requested more information on your questionnaire answers.</p>
             <p>{{rfiComments}}</p>
             <p>Please use the below link to access the Opal eSOURCE Vendor Portal and resubmit the questionnaire.</p>
-            <p><a href="{{portal.vendorPortal}}" target="_blank">Vendor Portal</a></p>
+            <p><a href="{{portal.vendorPortal}}" target="_blank">Questionnaire</a></p>
             <p>{{assitanceMessage}}</p>
             <p>Thanks,</p>
             <p>The Opal Sourcing Team</p>
