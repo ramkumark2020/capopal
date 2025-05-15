@@ -100,11 +100,6 @@ export class VendorService {
     }
     /**
      * Handles the "Vendor Update and Vendor Create " event to perform validation before updating a vendor.
-     *
-     * This function checks if the provided `sapVendorID` in the request data already exists
-     * in the `Vendors` entity. If a vendor with the same `sapVendorID` is found, the request
-     * is rejected with a 400 status code and an appropriate error message.
-     *
      * @param req - The request object containing the data for the vendor update.
      * @throws Will reject the request with a 400 status code if the `sapVendorID` already exists.
      */
@@ -118,6 +113,38 @@ export class VendorService {
             }
         }
     }
+
+    /**
+     * Handles the logic to be executed before updating a vendor.
+     *
+     * This method performs the following tasks:
+     * 1. Checks if the SAP Vendor ID exists by invoking the `checkSAPVendorIdExist` method.
+     * 2. Validates that the strategic sourcing managers provided in the request exist in the IAS (Identity Authentication Service).
+     *    - If sourcing managers are provided in the request data, it iterates through them.
+     *    - For each manager, it checks if the manager's email exists in the `BTPIASUsers` entity.
+     *    - If the manager exists, they are added to the list of updated sourcing managers.
+     *
+     * @param req - The request object containing the data for the vendor update operation.
+     * @returns A promise that resolves when the pre-update checks are completed.
+     */
+    public async onBeforeVendorUpdate(req: Request) {
+        await this.checkSAPVendorIdExist(req);
+        //Check Vendor strategic sourcing managers user exist in IAS
+        const { data } = req;
+        const { BTPIASUsers } = cds.entities("opal.esourcing");
+        const sourcingManagers = data.strategicSourcingManagers;
+        const updatedSourcingManagers = [];
+        if (sourcingManagers && sourcingManagers.length > 0) {
+            for (const manager of sourcingManagers) {
+                const btpIASUser = await SELECT.one.from(BTPIASUsers).where({ email: manager.email });
+                if (btpIASUser) {
+                    updatedSourcingManagers.push(manager);
+                }
+            }
+        }
+        data.strategicSourcingManagers = updatedSourcingManagers;
+    }
+
     /**
      * Intercepts before user data is updated to manage user roles and group memberships in an external IAM system.
      * This method is triggered before a user's data is updated in the local database, and it adjusts the user's group
@@ -225,13 +252,18 @@ export class VendorService {
     public async enrichVendorOverviewData(results: VendorOverview[] | VendorOverview) {
         //For each Vendor site, businessUnits array convert in to comma separated string
         if (Array.isArray(results)) {
-            results.forEach((vendor: VendorOverview) => {
+            const uniqueResults = results.filter(
+                (vendor, index, self) => index === self.findIndex((v) => v.ID === vendor.ID && v.departmentId === vendor.departmentId)
+            );
+
+            uniqueResults.forEach((vendor: VendorOverview) => {
                 this.enrichVendorData(vendor);
             });
+            return uniqueResults;
         } else if (results) {
             this.enrichVendorData(results);
+            return results;
         }
-        return results;
     }
 
     /**
@@ -837,7 +869,7 @@ export class VendorService {
                 const questionnaireStatus: string = questionnaire.status ? questionnaire.status : "None";
                 if (
                     questionnaire.templateId === templateId &&
-                    this.getPrequalificationStatusPriority(questionnaireStatus) >
+                    this.getPrequalificationStatusPriority(questionnaireStatus) <
                         this.getPrequalificationStatusPriority(PrequalificationStatus.Expiring)
                 ) {
                     return false;

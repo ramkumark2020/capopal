@@ -12,7 +12,8 @@ export enum AllowedMimeTypes {
     WEBM = "video/webm",
     ICON = "image/x-icon",
     BASE64 = "application/base64",
-    PLAIN_TEXT = "text/plain"
+    PLAIN_TEXT = "text/plain",
+    MSG = "application/vnd.ms-outlook"
 }
 
 export enum AllowedExtensions {
@@ -30,7 +31,8 @@ export enum AllowedExtensions {
     WEBM = "webm",
     ICO = "ico",
     BASE64 = "base;64", // Note the semicolon, please confirm if this is correct.
-    TXT = "txt"
+    TXT = "txt",
+    MSG = "msg"
 }
 
 export enum CertificateStatusPriorities {

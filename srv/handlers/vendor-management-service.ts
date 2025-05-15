@@ -23,8 +23,16 @@ export class VendorManagementService extends cds.ApplicationService {
     init() {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         this.on("READ", "VendorOverview", async (req: any, next) => {
+            const expResults = await cds.run(req.query);
+            const hasFilter = !!req.query?.SELECT?.where;
+            if (hasFilter) {
+                req.query.SELECT.limit.rows.val = expResults?.$count ? expResults.$count : 1000;
+            }
             const results = await next();
-            return await this.vendorManagementService.enrichVendorOverviewData(results);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const resultSet: any = await this.vendorManagementService.enrichVendorOverviewData(results);
+            if (req.query?.SELECT?.count === true) resultSet.$count = resultSet.length;
+            return resultSet;
         });
 
         this.on("READ", "Vendors", async (req, next) => {
@@ -53,7 +61,7 @@ export class VendorManagementService extends cds.ApplicationService {
         });
 
         this.before("UPDATE", "Vendors", async (req) => {
-            return await this.vendorManagementService.checkSAPVendorIdExist(req);
+            return await this.vendorManagementService.onBeforeVendorUpdate(req);
         });
 
         this.on("READ", "VendorCertificates", async (req, next) => {
