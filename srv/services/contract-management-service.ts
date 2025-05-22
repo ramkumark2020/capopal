@@ -440,6 +440,7 @@ export class ContractService {
             createAllowed: true,
             editAllowed: true,
             updatesAllowed:
+                (contract.isMigrated && contract.status_code !== ContractStatus.Closed) ||
                 contract.status_code === ContractStatus.Draft ||
                 contract.status_code === ContractStatus.PendingApproval ||
                 contract.status_code === ContractStatus.Rejected,

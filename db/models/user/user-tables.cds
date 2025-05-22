@@ -23,3 +23,8 @@ entity BTPIASGroups {
         groupName        : String;
         groupDisplayName : String;
 }
+
+entity ApprovedEmailUsers {
+    key email : db.Email;
+        name  : String;
+}

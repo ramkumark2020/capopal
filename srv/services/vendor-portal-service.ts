@@ -81,6 +81,19 @@ export class VendorPortalHelperService {
         this.emailService.sendVendorCertificateSubmittedEmail(vendor.ID as string, vendor.name as string);
     }
 
+    /**
+     * Submits a questionnaire by processing the provided answers, updating the database,
+     * and optionally sending an email notification to approvers.
+     *
+     * @param resultsId - The unique identifier for the questionnaire results.
+     * @param departmentId - The department identifier. Use "All" to target all departments.
+     * @param isSubmit - A boolean indicating whether the questionnaire is being submitted or saved as a draft.
+     * @param answers - An array of questionnaire answers to be processed and inserted into the database.
+     *
+     * @returns A promise that resolves to a string message indicating the result of the operation.
+     *
+     * @throws Will throw an error if the `resultsId` is not provided or if there is an issue with processing the vendor questionnaire.
+     */
     public async submitQuestionnaire(resultsId: string, departmentId: string, isSubmit: boolean, answers: QuestionnaireAnswer[]): Promise<string> {
         const { QuestionnaireAnswers, Certificates, QuestionnaireDepartmentStatus } = cds.entities("opal.esourcing");
         const questionnaireResultsId = resultsId;
